@@ -194,7 +194,7 @@ def _target(item: dict, route: dict) -> dict:
         "creative_statement": "ai_generated",
     }
     if platform == 'bilibili' and item.get('business_line') == 'finance':
-        target.update(category='知识', ai_chapters=True, thumbnail_path=item['cover_path'], widescreen_thumbnail_path=item['widescreen_cover_path'])
+        target.update(category='知识', thumbnail_path=item['cover_path'], widescreen_thumbnail_path=item['widescreen_cover_path'])
     if platform == "douyin" and item.get("business_line") == "finance":
         target.update(ai_chapters=True, thumbnail_path=item["cover_path"],
                       portrait_thumbnail_path=item["portrait_cover_path"])

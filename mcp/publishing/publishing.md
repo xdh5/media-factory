@@ -68,6 +68,6 @@ python -m media_factory_mcp.publishing
 
 头条文章和微头条使用独立的 `toutiao-类型-request.json`，包含明确的 `title`、`description`、`tags`、`creative_statement`、素材路径和 `publish_options`。微头条 `micro_text` 已含完整话题文本，执行器不拼文案。文章首发、同步微头条和引用 AI 分别由 `first_publish`、`sync_micro`、`quote_ai` 指定。视频 `generate_image_text` 通过 CLI 布尔参数传递；不传参数时执行器不改变平台选项。
 
-视频号原创使用 `declare_original`；抖音、B站章节使用 `ai_chapters`；头条系统封面使用业务指定的 `system_cover_index`。YouTube 的 `youtube_options` 指定可见性、分类、语言和儿童受众声明。YouTube 去重与动漫上传恢复只返回已有作品和真实状态，不更新其公开状态或封面。
+视频号原创使用 `declare_original`；抖音章节使用 `ai_chapters`；头条系统封面使用业务指定的 `system_cover_index`。YouTube 的 `youtube_options` 指定可见性、分类、语言和儿童受众声明。YouTube 去重与动漫上传恢复只返回已有作品和真实状态，不更新其公开状态或封面。
 
 取消官方平台预约使用 `publishing_start_cancel`，传业务线、计划日期、账号组和平台，随后用 `publishing_poll_task` 查询结果。平台撤销并确认成功后同步删除对应回执；失败项保留回执。YouTube 取消定时公开后保留私密视频，Zernio 删除预约帖子。没有数据库回执不能推断平台没有孤立预约，需另行查询平台。
