@@ -60,8 +60,8 @@ def publish_finance_toutiao_contents(publish_date: str, account_group: str, prod
                 if publish_mode == "scheduled":
                     arguments.extend(["--publish-at", datetime.fromisoformat(publish_at).strftime("%Y-%m-%d %H:%M:%S")])
                 receipt = run_browser_publish(arguments, log_path=output / f"toutiao-{kind}-execution.log")
-                if receipt.get('status') is not True or not receipt.get('id'):
-                    raise RuntimeError(receipt.get('message') or f'头条{kind}未返回成功状态和作品ID，禁止登记成功')
+                if receipt.get('status') is not True:
+                    raise RuntimeError(receipt.get('message') or f'头条{kind}未返回提交成功状态，禁止登记成功')
                 saved = _save_publication({'item': {**item, 'production_id': publication_id}, 'route': task['route']},
                                          {'result': receipt, 'publish_mode': publish_mode,
                                           'publish_at': publish_at if publish_mode == 'scheduled' else datetime.now().astimezone().isoformat()}, 'finance')
