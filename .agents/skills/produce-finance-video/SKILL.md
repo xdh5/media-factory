@@ -1,6 +1,6 @@
 ---
 name: produce-finance-video
-description: 使用财经库定稿制作大鹅认知口播长视频及 YouTube Shorts，支持生图和实拍素材。
+description: 使用财经库定稿制作大鹅认知口播长视频及 YouTube Shorts，使用已登记的分镜图片完成整条生产。
 ---
 
 # 制作财经视频
@@ -9,27 +9,16 @@ description: 使用财经库定稿制作大鹅认知口播长视频及 YouTube S
 
 - 确认北京时间计划日期，缺失或有歧义时询问。`finance_get_config` 读取生产配置，`finance_get_inventory` 查询库存与缺片。
 - 正文、分镜、SSML、发布文案和三版封面均使用稿库定稿；缺项先按 `collect-finance-copy` 补齐。生产不现场改稿、重做封面或代码叠字。
-- 按用户要求选择素材模式：生图传 `generate_images=true`，实拍传 `false`；接口默认实拍，不能覆盖用户选择。同一工作流恢复原模式。
+- 启动前用 `finance_manage_storyboard_images(aweme_id)` 领取分镜图片任务。宿主读取参考图和指令，逐镜生成后按顺序提交 `image_paths`，上传 R2 并登记。全部分镜图片必须与当前定稿版本一致。
+- 生图仅包含正文，末句复用预制片尾。MCP 和工作流不调用生图模型。
 
-## 启动与续跑
+## 完整生产
 
-每天默认制作一篇，调用 `finance_start_production(publish_date, content_part=1, generate_images)`。保存返回的 `workflow_id`，用 `finance_get_task(workflow_id=...)` 跟进。
+每天默认制作一篇，调用 `finance_start_production(publish_date, content_part=1)`。保存返回的 `workflow_id`，用 `finance_get_task(workflow_id=...)` 跟进。
 
-| 阶段 | 操作 |
-| --- | --- |
-| `preparing` | 等待配音准备完成 |
-| `ready_to_search` | 调用 `finance_continue_production(workflow_id)` |
-| `awaiting_images` | 按下节完成全部图片，再调用续跑工具；另存位置时按镜头顺序传 `image_paths` |
-| `ready_to_render` | 调用续跑工具合成 |
-| `completed` | 核对产物并交付 |
+工作流自动读取定稿、从 R2 下载分镜图片、准备配音与时间轴、制作图片运镜与字幕、合成长短视频、上传 R2 并登记产物。启动后持续运行，不需要宿主调用续跑工具。
 
-失败沿用原 `workflow_id` 和稿库分镜恢复；只有 `stage=completed` 才代表整条流程完成。
-
-## 分镜生图
-
-- 读取任务返回的参考图、生图指令与 `image_requests`；宿主把参考图作为图像输入，逐镜生成并保存到对应 `output_path`。MCP 和工作流不调用生图模型。
-- 为 GitHub 预制图片时，用 `finance_manage_storyboard_images(aweme_id)` 领取任务，完成后向同一工具按顺序提交 `image_paths`。图片上传 R2，运行器按稿件及分镜版本恢复。
-- 生图仅包含正文，末句复用预制片尾。工作流负责图片运镜、字幕、音乐和合成；无需宿主重复实现渲染。
+只有 `stage=completed` 才代表整条流程完成。失败时核实错误，缺图先生成并登记，再按原日期和分片重新启动；运行中的任务会复用。生产不搜索或下载实拍视频。
 
 ## 交付与核对
 

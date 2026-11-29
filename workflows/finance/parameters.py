@@ -47,9 +47,10 @@ AUTOMATION_DAILY_OUTPUT_COUNT = 1
 # 正文每行对应一个分镜，字幕显示层按词边界换行。
 ARTICLE_MAX_LINE_LENGTH = 60
 
-# 财经生产使用正版实拍视频。
+# 财经生产使用已入库的分镜图片，实拍策略供独立素材工具使用。
 MATERIAL_STOCK_VIDEO = "stock_video"
-MATERIAL_STRATEGIES = (MATERIAL_STOCK_VIDEO,)
+MATERIAL_GENERATED_IMAGES = "generated_images"
+MATERIAL_STRATEGIES = (MATERIAL_GENERATED_IMAGES, MATERIAL_STOCK_VIDEO)
 
 # 正文配音和预制片尾使用同一份资源配置。
 _PREPARED_OUTRO_CONFIG = json.loads(
@@ -59,7 +60,7 @@ _PREPARED_OUTRO_CONFIG = json.loads(
 
 # 财经生产参数由 workflow 统一维护。
 DEFAULT_PRODUCTION_CONFIG = {
-    "material_strategy": MATERIAL_STOCK_VIDEO,
+    "material_strategy": MATERIAL_GENERATED_IMAGES,
     "tts_config": {
         "voice": _PREPARED_OUTRO_CONFIG["voice"],
         "rate": _PREPARED_OUTRO_CONFIG["rate"],

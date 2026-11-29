@@ -44,7 +44,7 @@ def main() -> None:
             parser.error("finance_render 必须指定 aweme-id 和 publish-date")
         from workflows.finance.production import run
         result = asyncio.run(run(arguments.publish_date, aweme_id=arguments.aweme_id,
-                                 generate_images=True, production_source="github_workflow"))
+                                 production_source="github_workflow"))
         payload = {"status": "succeeded", "run_id": result["manifest"]["run_id"], "r2": result["r2"]}
     elif arguments.workflow in {"finance_preflight", "language_learning_preflight"}:
         business_line = "finance" if arguments.workflow == "finance_preflight" else "language_learning"

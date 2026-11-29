@@ -9,9 +9,9 @@ description: 采集认知提升口播，审核并完成大鹅正文、分镜、�
 
 ## 素材模式
 
-收集财经材料默认使用生图模式，无需再次询问素材模式；用户明确要求实拍时使用实拍。生图模式定稿完成后，除三版封面外，还需用 `finance_manage_storyboard_images(aweme_id)` 领取分镜生图任务，由宿主生成逐镜图片，再按顺序提交 `image_paths` 上传 R2。报告分镜图片预制状态，未完成时明确列为待处理。
+定稿完成后，除三版封面外，还需用 `finance_manage_storyboard_images(aweme_id)` 领取分镜生图任务，由宿主生成逐镜图片，再按顺序提交 `image_paths` 上传 R2。报告分镜图片预制状态，未完成时明确列为待处理。
 
-本次采集稿继续制作视频时显式传 `generate_images=true`；实拍模式传 `false`，不依赖生产接口的默认值。同一工作流续跑保持原模式。
+本次采集稿继续制作视频时，先确保三版封面和全部分镜图片已登记，再调用 `finance_start_production(publish_date, content_part)` 启动完整生产。
 
 ## 采集和审核
 

@@ -89,12 +89,9 @@ def finance_manage_drafts(action: str = "list", missing_only: bool = True,
     raise WorkflowStepError("稿件操作必须为 list 或携带 records 的 save")
 
 
-def finance_start_production(publish_date: str, content_part: int=1, generate_images: bool = False) -> dict:
-    """领取定稿并准备配音。默认搜索实拍；generate_images=true 时由宿主参考风格图生图，交回后合成。重复启动恢复原流程。"""
-    result = _task(_production.finance_start_production(publish_date, content_part, generate_images=generate_images))
-    if result["generate_images"]:
-        result["image_generation_reference"] = image_generation_reference()
-    return result
+def finance_start_production(publish_date: str, content_part: int = 1) -> dict:
+    """领取定稿和 R2 分镜图片，自动完成配音、合成及 R2 交付；用 workflow_id 查询整条生产结果。"""
+    return _production.finance_start_production(publish_date, content_part)
 
 
 def finance_manage_cover(aweme_id: str, image_paths: dict[str, str] | None = None) -> dict:
@@ -160,11 +157,9 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
 
 
 def finance_get_task(task_path: str = "", workflow_id: str = "") -> dict:
-    """查询采集、配音、素材和合成任务；done=true 只代表当前步骤完成，采集须另核对 completed。"""
+    """查询采集任务或完整视频生产；视频以 stage=completed 确认交付，采集须另核对 completed。"""
     if workflow_id:
         result = _production.get_production(workflow_id)
-        if result["stage"] == "awaiting_images":
-            result["image_generation_reference"] = image_generation_reference()
         return result
     result = finance_poll_task(task_path)
     if isinstance(result.get("result"), dict):
@@ -182,12 +177,7 @@ def finance_get_inventory(publish_date: str = "") -> dict:
     return result
 
 
-def finance_continue_production(workflow_id: str, image_paths: list[str] | None = None) -> dict:
-    """按所选模式继续合成和 R2 交付。生图模式读取约定输出位置，或接收按镜头顺序排列的 image_paths。"""
-    return _task(_production.continue_production(workflow_id, image_paths=image_paths))
-
-
 BUSINESS_TOOLS = (
     finance_get_config, finance_manage_authors, finance_start_collection, finance_finalize_collection,
-    finance_manage_drafts, finance_manage_cover, finance_manage_storyboard_images, finance_start_production, finance_continue_production, finance_get_task, finance_get_inventory,
+    finance_manage_drafts, finance_manage_cover, finance_manage_storyboard_images, finance_start_production, finance_get_task, finance_get_inventory,
 )

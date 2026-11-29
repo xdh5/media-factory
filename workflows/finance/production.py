@@ -9,13 +9,13 @@ from pathlib import Path
 from functools import wraps
 from threading import Event, Thread
 from .tools import drafts as a, assemble_finance_video as d
-from workflows.finance.parameters import MATERIAL_STOCK_VIDEO, SOURCE_RESERVATION_MINUTES, normalize_publish_date, production_dirs
+from workflows.finance.parameters import MATERIAL_GENERATED_IMAGES, SOURCE_RESERVATION_MINUTES, normalize_publish_date, production_dirs
 from workflows.finance.errors.exceptions import WorkflowStepError
 from tools.task_runner import submit_task as runner_submit_task
-from workflows.finance.tools.storyboard import prepare_storyboard, parse_storyboard
+from workflows.finance.tools.storyboard import prepare_storyboard
 from workflows.finance.tools.assemble_finance_video import upload_finance_assets_to_r2
 from tools.task_runner import poll_task
-from workflows.finance.tools.storyboard_images import restore_storyboard_images, bind_storyboard_images
+from workflows.finance.tools.storyboard_images import restore_storyboard_images
 from workflows.finance.infrastructure.scripts import release_source_script, renew_source_script
 
 def finance_get_config():
@@ -80,37 +80,51 @@ def _renew_source(state: dict) -> dict:
                                reservation_minutes=SOURCE_RESERVATION_MINUTES)
 
 
-def _submit_preparation(state_path: Path, state: dict) -> dict:
+def _submit_production(state_path: Path, state: dict, production_source: str) -> dict:
     config = finance_get_config()
-    def work():
-        current = json.loads(state_path.read_text(encoding="utf-8"))
-        result = prepare_storyboard(current["draft_path"], tts_config=config["tts_config"], material_strategy=MATERIAL_STOCK_VIDEO)
+
+    def work(progress=None):
+        from workflows.finance.tools.materials import prepare_image_materials
+
+        current = _read_state(state["workflow_id"])
         draft = json.loads(Path(current["draft_path"]).read_text(encoding="utf-8"))
         image_root = state_path.parent / "generated-images"
         image_root.mkdir(parents=True, exist_ok=True)
+        if progress:
+            progress("从 R2 下载定稿分镜图片")
         restored = restore_storyboard_images(draft["source_aweme_id"], draft["storyboard"], image_root)
-        if restored:
-            bind_storyboard_images(draft)
         shot_count = len([row for row in draft["storyboard"].splitlines() if row.strip()]) - 1
-        needs_images = current["generate_images"] and not {f"shot-{i:03d}" for i in range(1, shot_count + 1)}.issubset(restored)
-        current["stage"] = "awaiting_images" if needs_images else "ready_to_search"
-        if needs_images:
-            result["image_requests"] = [
-                {"id": shot["id"], "narration": shot["subtitle"], "description": shot["description"],
-                 "output_path": str(image_root / f"{shot['id']}.png")}
-                for shot in parse_storyboard(result["storyboard_text"], result["timeline"])[:-1]
-            ]
-        current["storyboard_context"] = {key: value for key, value in result.items()
-                                         if key not in {"draft_path", "context_path"}}
+        shot_ids = [f"shot-{i:03d}" for i in range(1, shot_count + 1)]
+        missing = [shot_id for shot_id in shot_ids if shot_id not in restored]
+        if missing:
+            raise WorkflowStepError("定稿分镜图片未齐全，请先生成并登记：" + "、".join(missing))
+        if progress:
+            progress("准备配音和分镜时间轴")
+        current["stage"] = "preparing"
         _save_state(state_path, current)
-        return {**current["storyboard_context"], "workflow_id": current["workflow_id"],
-                "stage": current["stage"], "next_tool": "finance_continue_production"}
-    task = runner_submit_task(cache_dir=state_path.parent, run_id=state["run_id"], step="prepare_production", fn=_release_on_failure(state_path, work))
+        prepare_storyboard(current["draft_path"], tts_config=config["tts_config"],
+                           material_strategy=MATERIAL_GENERATED_IMAGES)
+        materials = prepare_image_materials(current["draft_path"], [restored[shot_id] for shot_id in shot_ids])
+        current.update({"material_manifest_path": materials["manifest_path"], "stage": "rendering"})
+        _save_state(state_path, current)
+        result = d._finish_video_and_commit_source_usage(current["draft_path"],
+            production_config=config["production_config"], material_manifest_path=materials["manifest_path"],
+            production_source=production_source, progress=progress)
+        if progress:
+            progress("上传成片和发布资产到 R2")
+        remote = upload_finance_assets_to_r2(result["manifest_path"])
+        current["stage"] = "completed"
+        _save_state(state_path, current)
+        return {**result, "r2": remote, "stage": "completed", "workflow_id": current["workflow_id"]}
+
+    task = runner_submit_task(cache_dir=state_path.parent, run_id=state["run_id"],
+                              step="production", fn=_release_on_failure(state_path, work))
     _save_state(state_path.with_name("production-task.json"), {"task_path": task["task_path"]})
-    return {"workflow_id": state["workflow_id"], "status": task["status"], "generate_images": state["generate_images"]}
+    return {"workflow_id": state["workflow_id"], "status": task["status"]}
 
 
-def finance_start_production(publish_date: str, content_part: int = 1, *, generate_images: bool = False, aweme_id: str = "") -> dict:
+def finance_start_production(publish_date: str, content_part: int = 1, *, aweme_id: str = "",
+                             production_source: str = "local_mcp") -> dict:
     """按日期和分片启动或恢复同一生产流程，只返回 workflow_id。"""
     date = calendar_date.fromisoformat(publish_date).isoformat()
     if content_part < 1:
@@ -128,14 +142,13 @@ def finance_start_production(publish_date: str, content_part: int = 1, *, genera
                 state = _read_state(workflow_id)
             if aweme_id and state.get("source") and str(state["source"]["aweme_id"]) != aweme_id:
                 raise WorkflowStepError("该日期生产任务已绑定其他稿件")
+            if state["stage"] == "completed":
+                return {"workflow_id": workflow_id, "stage": "completed"}
             if "draft_path" in state:
-                if state["stage"] == "preparing":
-                    return _submit_preparation(state_path, state)
-                return {"workflow_id": workflow_id, "stage": state["stage"], "generate_images": state["generate_images"]}
+                return _submit_production(state_path, state, production_source)
         else:
             state = {"workflow_id": workflow_id, "run_id": f"run-{date.replace('-', '')}",
-                     "publish_date": date, "content_part": content_part, "stage": "reserving",
-                     "generate_images": generate_images}
+                     "publish_date": date, "content_part": content_part, "stage": "reserving"}
             _save_state(state_path, state)
         if "source" not in state:
             selected = a.finance_get_source_script(aweme_id)
@@ -171,7 +184,7 @@ def finance_start_production(publish_date: str, content_part: int = 1, *, genera
             draft_path.write_text(json.dumps(saved_draft, ensure_ascii=False, indent=2), encoding="utf-8")
             state.update({"draft_path": draft["draft_path"], "stage": "preparing"})
             _save_state(state_path, state)
-            return _submit_preparation(state_path, state)
+            return _submit_production(state_path, state, production_source)
         except BaseException:
             _return_failed_source(state_path)
             raise
@@ -204,69 +217,10 @@ def _save_state(path: Path, state: dict) -> None:
     temporary.replace(path)
 
 
-def continue_production(workflow_id: str, *, image_paths: list[str] | None = None,
-                        production_source: str = "local_mcp") -> dict:
-    """读取定稿分镜，搜索实拍素材、合成并上传 R2。"""
-    state_path = _state_path(workflow_id)
-    state = json.loads(state_path.read_text(encoding="utf-8"))
-    if state.get("reservation") and state["stage"] != "completed" and not _renew_source(state)["renewed"]:
-        _return_failed_source(state_path)
-        state = _read_state(workflow_id)
-    if state["stage"] in {"reserving", "preparing"}:
-        return finance_start_production(state["publish_date"], state["content_part"], generate_images=state["generate_images"])
-    if state["stage"] == "completed":
-        raise WorkflowStepError("该生产流程已经完成")
-    config = finance_get_config()
-
-    def work(progress=None):
-        from workflows.finance.tools.materials import prepare_video_searches, download_selected_videos, prepare_image_materials
-        current = json.loads(state_path.read_text(encoding="utf-8"))
-        if current["stage"] == "awaiting_images":
-            paths = image_paths if image_paths is not None else [
-                request["output_path"] for request in current["storyboard_context"]["image_requests"]]
-            materials = prepare_image_materials(current["draft_path"], paths)
-            current.update({"material_manifest_path": materials["manifest_path"], "stage": "ready_to_render"})
-            _save_state(state_path, current)
-        if current["stage"] == "ready_to_search":
-            storyboard_text = current["storyboard_context"]["storyboard_text"]
-            searched = prepare_video_searches(current["draft_path"], storyboard_text,
-                video_config=config["video_config"], progress=progress)
-            materials = download_selected_videos(searched["context_path"], progress=progress)
-            current.update({"storyboard_text": storyboard_text,
-                            "material_manifest_path": materials["manifest_path"], "stage": "ready_to_render"})
-            _save_state(state_path, current)
-        if current["stage"] != "ready_to_render":
-            raise WorkflowStepError("生产流程阶段不支持继续")
-        result = d._finish_video_and_commit_source_usage(current["draft_path"],
-            production_config=config["production_config"], material_manifest_path=current["material_manifest_path"],
-            production_source=production_source, progress=progress)
-        remote = upload_finance_assets_to_r2(result["manifest_path"])
-        current["stage"] = "completed"
-        _save_state(state_path, current)
-        return {**result, "r2": remote, "stage": "completed", "workflow_id": workflow_id}
-    task = runner_submit_task(cache_dir=state_path.parent, run_id=state["run_id"], step="continue_production", fn=_release_on_failure(state_path, work))
-    _save_state(state_path.with_name("production-task.json"), {"task_path": task["task_path"]})
-    return {"workflow_id": workflow_id, "status": task["status"]}
-
-
 async def run(publish_date: str, content_part: int = 1, *,
-              production_source: str = "local_mcp", aweme_id: str = "",
-              generate_images: bool = False) -> dict:
-    """读取稿库定稿与分镜，通过统一生产协议完成交付。"""
+              production_source: str = "local_mcp", aweme_id: str = "") -> dict:
+    """读取定稿和 R2 分镜图片，等待完整生产交付。"""
     started = await asyncio.to_thread(finance_start_production, publish_date, content_part,
-                                      aweme_id=aweme_id, generate_images=generate_images)
-    workflow_id = started["workflow_id"]
-    state = _read_state(workflow_id)
-    if state["stage"] == "completed":
-        manifest = get_production(workflow_id)["result"]
-        return {"manifest": manifest, "r2": manifest["r2"], "production_outputs": manifest["r2"]["production_outputs"]}
-    if state["stage"] == "ready_to_render":
-        await asyncio.to_thread(continue_production, workflow_id, production_source=production_source)
-        manifest = await _wait_phase(workflow_id)
-        return {"manifest": manifest, "r2": manifest["r2"], "production_outputs": manifest["r2"]["production_outputs"]}
-    if state["stage"] != "ready_to_search":
-        await _wait_phase(workflow_id)
-    started = await asyncio.to_thread(continue_production, workflow_id,
-        production_source=production_source)
-    manifest = await _wait_phase(workflow_id)
+                                      aweme_id=aweme_id, production_source=production_source)
+    manifest = await _wait_phase(started["workflow_id"])
     return {"manifest": manifest, "r2": manifest["r2"], "production_outputs": manifest["r2"]["production_outputs"]}

@@ -170,7 +170,7 @@ def prepare_storyboard(draft_path: str | Path, *, tts_config: dict, material_str
     tts_result = compose_tts(str(draft["article"]), cache_root, tts_config, draft.get('ssml'))
     context_path = cache_root / STORYBOARD_CONTEXT_FILE_NAME
     context = {
-        "status": "ready_to_search",
+        "status": "prepared",
         "line": MCP_ID,
         "material_strategy": strategy,
         "draft_path": str(resolved_draft),
