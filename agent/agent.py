@@ -15,7 +15,7 @@ from .approval_policy import APPROVAL_REQUIRED_TOOLS, policy_instruction
 from .business import BUSINESSES
 from .context import business_context
 from .diagnostics.knowledge import diagnostic_search_tool
-from .llm import create_chat_model
+from .llm import create_chat_model, model_input_capacity
 from .middleware import BusinessExecutionMiddleware
 from .streaming import ActivityMiddleware
 from .time_context import TimeContextMiddleware, agent_calculate_datetime
@@ -54,6 +54,20 @@ async def agent_request_input(question: str) -> dict:
     return {"answer": interrupt({"kind": "input", "question": question})}
 
 
+def context_management_middleware(model, agent_tools):
+    """按模型最大输入容量配置原生裁剪和摘要。"""
+    capacity = model_input_capacity(model)
+    protected_tools = [item.name for item in agent_tools if item.name not in CONTEXT_CLEARABLE_TOOLS]
+    return [
+        ContextEditingMiddleware(edits=[ClearToolUsesEdit(
+            trigger=capacity * 2 // 5, keep=10, clear_tool_inputs=False, exclude_tools=protected_tools,
+            placeholder="较早的查询结果已从本轮模型上下文省略，需要时可重新查询。",
+        )]),
+        SummarizationMiddleware(model=model, trigger=("fraction", 0.6), keep=("messages", 20),
+            summary_prompt="用中文总结任务目标、已确认规则、已完成操作、待办和异常。准确保留 workflow_id、task_path、job_path、execution_id、稿件标识、产物路径、发布回执、操作结果不确定的记录及恢复所需参数，不重复执行已完成操作。\n{messages}"),
+    ]
+
+
 def create_media_agent(tools, journal, saver, settings, task_id, *, store=None, memory_owner="local",
                        streaming=False, business=None):
     usage = UsageMetadataCallbackHandler()
@@ -67,7 +81,6 @@ def create_media_agent(tools, journal, saver, settings, task_id, *, store=None, 
         business_prompt = f"你只负责{label}业务。\n{BUSINESS_PROMPTS[business]}\n"
     agent_tools = [*registered_tools, *context_tools, agent_request_input, agent_calculate_datetime,
                    *([diagnostic_search_tool(settings.database)] if tools else [])]
-    protected_tools = [item.name for item in agent_tools if item.name not in CONTEXT_CLEARABLE_TOOLS]
     approval = [HumanInTheLoopMiddleware(interrupt_on={
         item.name: {"allowed_decisions": ["approve", "reject"]}
         for item in registered_tools if item.name in APPROVAL_REQUIRED_TOOLS
@@ -82,12 +95,7 @@ def create_media_agent(tools, journal, saver, settings, task_id, *, store=None, 
         state_schema=MediaAgentState,
         middleware=[
             *context_middleware,
-            ContextEditingMiddleware(edits=[ClearToolUsesEdit(
-                trigger=40000, keep=10, clear_tool_inputs=False, exclude_tools=protected_tools,
-                placeholder="较早的查询结果已从本轮模型上下文省略，需要时可重新查询。",
-            )]),
-            SummarizationMiddleware(model=model, trigger=("tokens", 60000), keep=("messages", 20),
-                summary_prompt="用中文总结任务目标、已确认规则、已完成操作、待办和异常。准确保留 workflow_id、task_path、job_path、execution_id、稿件标识、产物路径、发布回执、操作结果不确定的记录及恢复所需参数，不重复执行已完成操作。\n{messages}"),
+            *(context_management_middleware(model, agent_tools) if tools is not None else []),
             *approval,
             ActivityMiddleware(),
             TimeContextMiddleware(),
