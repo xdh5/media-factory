@@ -69,6 +69,12 @@ async function jobLease(env, b) {
   return job;
 }
 async function dispatch(action, b, env) {
+  if (action === 'writing_sources') {
+    const cursor = String(b.cursor || '');
+    const limit = positiveInteger(b.limit ?? 50, 'limit', 100);
+    const records = await rows(env.DB.prepare("SELECT aweme_id,author_name,published_at,caption,transcript_corrected,aweme_url FROM douyin_research_contents WHERE replace(author_name,'@','')='认知觉醒' AND aweme_id>? ORDER BY aweme_id LIMIT ?").bind(cursor,limit));
+    return {author:'@认知觉醒',records,next_cursor:records.length===limit?records[records.length-1].aweme_id:''};
+  }
   if (action === 'bases') return { bases: (await rows(env.DB.prepare('SELECT * FROM knowledge_bases ORDER BY id'))).map(baseOutput) };
   if (action === 'register') {
     const id = text(b.knowledge_base, 'knowledge_base');
@@ -170,12 +176,15 @@ async function dispatch(action, b, env) {
       if (!/^[a-f0-9]{64}$/.test(c.id)) fail('片段 ID 格式错误');
       const identity='['+[kb.id,doc.id,job.revision,job.profile_id,chunkIndex].map(x=>JSON.stringify(x)).join(', ')+']';
       if(c.chunk_index!==chunkIndex || c.id!==await sha256(identity)) fail('片段 ID 与任务身份不一致');
-      if (!Number.isInteger(c.start_index) || !Number.isInteger(c.end_index) || c.start_index < 0 || c.end_index <= c.start_index || Array.from(doc.content).slice(c.start_index,c.end_index).join('') !== c.content) fail('片段原文位置不一致');
+      if (config.splitter_version === 'unstructured-title-v1') {
+        if (c.start_index !== 0 || c.end_index !== Array.from(doc.content).length || !c.content || typeof c.content !== 'string') fail('结构化片段必须指向完整原文范围');
+        if (!c.metadata || c.metadata.source_scope !== 'document' || !Array.isArray(c.metadata.source_elements) || !c.metadata.source_elements.length || JSON.stringify(c.metadata).length > 64000) fail('结构化片段缺少有效原始元素元数据');
+      } else if (!Number.isInteger(c.start_index) || !Number.isInteger(c.end_index) || c.start_index < 0 || c.end_index <= c.start_index || Array.from(doc.content).slice(c.start_index,c.end_index).join('') !== c.content) fail('片段原文位置不一致');
       if (!Array.isArray(c.values) || c.values.length !== config.dimensions || c.values.some(x => typeof x !== 'number' || !Number.isFinite(x))) fail('向量维度或数值格式错误');
     }
     // 在任何向量副作用前持久记录 ID，失败或租约回收仍可清理。
-    if (chunks.length) await env.DB.batch(chunks.map(c => env.DB.prepare('INSERT INTO knowledge_chunks(id,job_id,document_id,knowledge_base,revision,profile_id,chunk_index,start_index,end_index,content) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING')
-      .bind(c.id,job.id,doc.id,kb.id,job.revision,job.profile_id,c.chunk_index,c.start_index,c.end_index,c.content)));
+    if (chunks.length) await env.DB.batch(chunks.map(c => env.DB.prepare('INSERT INTO knowledge_chunks(id,job_id,document_id,knowledge_base,revision,profile_id,chunk_index,start_index,end_index,content,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING')
+      .bind(c.id,job.id,doc.id,kb.id,job.revision,job.profile_id,c.chunk_index,c.start_index,c.end_index,c.content,JSON.stringify(c.metadata || {}))));
     const old = await rows(env.DB.prepare('SELECT id FROM knowledge_chunks WHERE document_id=? AND profile_id=? AND (revision<? OR (?=0 AND revision=?))').bind(doc.id, job.profile_id, job.revision, current ? 1 : 0, job.revision));
     let mutation;
     for (let i=0; i<old.length; i+=500) mutation = await index.deleteByIds(old.slice(i,i+500).map(c=>c.id));
@@ -188,7 +197,7 @@ async function dispatch(action, b, env) {
       .bind(mutation?.mutationId || null, submittedAt, job.id,b.lease_token).first();
     if (!result) {
       // 迟到的旧进程留下可追溯 ID，并重新排入清理；不覆盖其他进程的有效租约。
-      if(chunks.length) await env.DB.batch(chunks.map(c=>env.DB.prepare('INSERT INTO knowledge_chunks(id,job_id,document_id,knowledge_base,revision,profile_id,chunk_index,start_index,end_index,content) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(c.id,job.id,doc.id,kb.id,job.revision,job.profile_id,c.chunk_index,c.start_index,c.end_index,c.content)));
+      if(chunks.length) await env.DB.batch(chunks.map(c=>env.DB.prepare('INSERT INTO knowledge_chunks(id,job_id,document_id,knowledge_base,revision,profile_id,chunk_index,start_index,end_index,content,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(c.id,job.id,doc.id,kb.id,job.revision,job.profile_id,c.chunk_index,c.start_index,c.end_index,c.content,JSON.stringify(c.metadata || {}))));
       await env.DB.prepare("UPDATE knowledge_index_jobs SET status=CASE WHEN status='processing' THEN status ELSE 'pending' END,error='LATE_MUTATION_CLEANUP',mutation_id=NULL WHERE id=?").bind(job.id).run();
       fail('向量写入已受理，但租约已失效；请恢复同步',409);
     }
@@ -233,10 +242,10 @@ async function dispatch(action, b, env) {
     const candidates=[];
     for(let offset=0;offset<ids.length;offset+=90) {
       const page=ids.slice(offset,offset+90);
-      candidates.push(...await rows(env.DB.prepare(`SELECT c.*,d.title,d.metadata_json FROM knowledge_chunks c JOIN knowledge_documents d ON d.id=c.document_id WHERE c.id IN (${page.map(()=>'?').join(',')}) AND c.knowledge_base=? AND c.profile_id=? AND d.deleted=0 AND d.revision=c.revision`).bind(...page,kb.id,profileId)));
+      candidates.push(...await rows(env.DB.prepare(`SELECT c.*,d.title,d.metadata_json AS document_metadata_json FROM knowledge_chunks c JOIN knowledge_documents d ON d.id=c.document_id WHERE c.id IN (${page.map(()=>'?').join(',')}) AND c.knowledge_base=? AND c.profile_id=? AND d.deleted=0 AND d.revision=c.revision`).bind(...page,kb.id,profileId)));
     }
     const scores=new Map(query.matches.map(x=>[x.id,x.score]));
-    return {matches:candidates.map(x=>({...x,metadata:JSON.parse(x.metadata_json),metadata_json:undefined,score:scores.get(x.id)})).filter(x=>Object.entries(filter).every(([k,v])=>['knowledge_base','profile_id'].includes(k)||x.metadata[k]===v)),profile_id:profileId,metric:config.metric};
+    return {matches:candidates.map(x=>({...x,metadata:{...JSON.parse(x.document_metadata_json),chunk_metadata:JSON.parse(x.metadata_json)},metadata_json:undefined,document_metadata_json:undefined,score:scores.get(x.id)})).filter(x=>Object.entries(filter).every(([k,v])=>['knowledge_base','profile_id'].includes(k)||x.metadata[k]===v)),profile_id:profileId,metric:config.metric};
   }
   fail('知识接口不存在',404);
 }

@@ -28,7 +28,7 @@ class EmbeddingProfile(BaseModel):
     metric: Literal["cosine", "euclidean", "dot-product"] = "cosine"
     chunk_size: int = Field(default=800, ge=64, le=8000)
     chunk_overlap: int = Field(default=120, ge=0)
-    splitter_version: Literal["recursive-zh-v1"] = "recursive-zh-v1"
+    splitter_version: Literal["recursive-zh-v1", "unstructured-title-v1"] = "unstructured-title-v1"
     request_dimensions: bool = True
     batch_size: int = Field(default=8, ge=1, le=100)
     timeout_seconds: float = Field(default=60, gt=0, le=300)

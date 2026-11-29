@@ -1,6 +1,6 @@
 # 独立 RAG 知识库
 
-Python 使用 LangChain 的 `Document`、中文递归切片与 `Embeddings` 抽象，自行编排预处理、向量化、过滤检索和结果处理。D1 保存原文及元数据，Vectorize 保存向量；不使用托管 RAG，不生成回答，不依赖 Codex 或 LangChain Agent 的运行时。
+Python 使用 LangChain 的 `Document`、Unstructured 官方文档解析与标题切分与 `Embeddings` 抽象，自行编排预处理、向量化、过滤检索和结果处理。D1 保存原文及元数据，Vectorize 保存向量；不使用托管 RAG，不生成回答，不依赖 Codex 或 LangChain Agent 的运行时。
 
 ## 安装与启动
 
@@ -131,3 +131,26 @@ LangChain 可用标准 MCP 客户端加载同一 stdio 工具；`langchain-mcp-a
 - [Vectorize 限额](https://developers.cloudflare.com/vectorize/platform/limits/)
 - [Workers AI 兼容接口](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/)
 - [DashScope 文本向量 API](https://www.alibabacloud.com/help/en/model-studio/text-embedding-synchronous-api)
+
+## 写作知识库与标准切分
+
+`writing-cases` 的精选清单在 `writing-case-selections.json`，只使用 D1 已保存的「@认知觉醒」原文，按作品 ID 和字符范围核对摘录，附宿主写作观察及使用边界；不依据未知播放量宣称爆款。`writing-methods.json` 保存六类有来源的编辑方法：开头、悬念、冲突、结构、情绪和节奏。财经创作 Skill 要求写作前分别检索两库，必要时读取原文，不能照抄、冒充亲历或把案例观点当事实。
+
+`writing-default` 使用 `unstructured-title-v1`。Markdown、HTML 和纯文本内容分别由 Unstructured `partition_md`、`partition_html`、`partition_text` 解析，统一调用官方 `chunk_by_title`；不调用推理模型。`document_format` 元数据指定格式，默认 markdown。保留文档标题、章节标题、原始元素 ID、类别和元数据，向量内容为官方 chunk 文本。
+
+结构化解析可能去掉标记并合并段落，新切片的 `start_index/end_index` 表示整篇原文范围，`metadata.chunk_metadata.source_scope=document` 明确其为文档级来源，不伪造精确字符位置。章节及原始元素记录在 `metadata.chunk_metadata`。旧 `recursive-zh-v1` profile 和精确字符定位保持兼容，不自动重建、激活或删除旧索引。迁移 `0044` 只新增片段元数据列。
+
+先准备官方解析器语言资源，再通过标准 MCP 导入：
+
+```powershell
+.venv-agent/Scripts/python.exe -m nltk.downloader -d .venv-agent/nltk_data punkt_tab averaged_perceptron_tagger_eng
+.venv-agent/Scripts/python.exe ops/knowledge/import_writing_knowledge.py
+```
+
+导入按正文指纹幂等；摘录与当前原文不一致时停止。脚本有限同步并核实 ready，原文落库不等于向量可见。Docker 和桌面构建会准备语言资源，现有已打包桌面程序需重新构建后使用新代码。
+
+财经 Agent 已注册 Knowledge MCP，仅向其开放知识查询工具。Agent extra 包含 rag 依赖；继续使用同一个数据 API、D1、Vectorize 和 Embedding Profile，不在 Agent 或 Codex 保存第二套知识数据。
+
+## Codex 共享配置
+
+本机 `~/.codex/config.toml` 的 `mcp_servers.knowledge` 指向项目 `.venv-agent/Scripts/python.exe -m media_factory_mcp.knowledge`，工作目录为项目根目录；`MEDIA_FACTORY_KNOWLEDGE_CONFIG` 指向与财经 Agent 相同的本地配置。密钥从项目 `.env` 或显式本机凭据文件读取，不复制到仓库配置。可移植示例见 `codex-mcp.example.toml`。配置后需要 Codex 重新加载 MCP；独立客户端验证成功不代表当前聊天已自动加载。

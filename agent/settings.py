@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 from tools.paths import PROJECT_DATA_ROOT, PROJECT_ROOT as ROOT
 SERVERS = {name: f"media_factory_mcp.{name}" for name in (
-    "finance", "language_learning", "anime", "publishing"
+    "finance", "language_learning", "anime", "publishing", "knowledge"
 )}
 
 

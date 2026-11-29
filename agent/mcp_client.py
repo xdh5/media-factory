@@ -20,6 +20,7 @@ from .streaming import tool_event
 
 # 只列经业务代码确认无写入的查询，用于重试和回执去重。
 READ_ONLY = {
+    "knowledge_list_writing_sources", "knowledge_list_bases", "knowledge_search", "knowledge_get", "knowledge_list", "knowledge_index_status",
     "finance_prepare_editorial", "finance_get_config", "finance_get_inventory",
     "finance_get_task", "language_learning_get_production_config",
     "language_learning_poll_task", "anime_get_production_config",
@@ -164,7 +165,8 @@ class ScopedTools:
     def __init__(self, parent, servers, anime_tools):
         self.parent = parent
         self.names = {name for name, server in parent.tool_servers.items()
-                      if server in servers and (server != "anime" or name in anime_tools)}
+                      if server in servers and (server != "anime" or name in anime_tools)
+                      and (server != "knowledge" or name in READ_ONLY)}
         self.instructions = [instructions for server, instructions in zip(parent.servers, parent.instructions)
                              if server in servers]
 

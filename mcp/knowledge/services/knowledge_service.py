@@ -111,13 +111,13 @@ class KnowledgeService:
                 if not document["deleted"] and document["revision"] == job["revision"]:
                     profile = self._profile_by_id(job["profile_id"])
                     parts = split_document(knowledge_base, document["id"], document["revision"],
-                                           document["content"], document["metadata"], profile)
+                                           document["content"], {**document["metadata"], "document_title": document["title"]}, profile)
                     if len(parts) > 256:
                         raise ValueError("切片数量超过 256，请使用更大的 chunk_size 创建新 profile")
                     vectors = create_embeddings(profile).embed_documents([part.page_content for part in parts])
                     chunks = [{"id": part.metadata["chunk_id"], "content": part.page_content,
                                "chunk_index": part.metadata["chunk_index"], "start_index": part.metadata["start_index"],
-                               "end_index": part.metadata["end_index"], "values": vector} for part, vector in zip(parts, vectors, strict=True)]
+                               "end_index": part.metadata["end_index"], "metadata": part.metadata.get("chunk_metadata", {}), "values": vector} for part, vector in zip(parts, vectors, strict=True)]
                 receipt = request("submit", **identity, chunks=chunks)
                 results.append({"job_id": job["id"], **receipt})
             except (ValueError, RuntimeError, DatabaseError, OpenAIError) as exc:

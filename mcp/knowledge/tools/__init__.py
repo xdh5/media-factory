@@ -43,6 +43,12 @@ def register_tools(server: FastMCP) -> None:
         return service.list_bases()
 
     @tool
+    def knowledge_list_writing_sources(cursor: str = "", limit: Annotated[int, Field(ge=1, le=100)] = 50) -> dict:
+        """只读列出已经保存的认知觉醒原文，不采集新作者，不占用生产稿件。"""
+        from ..infrastructure.data_api import knowledge_request
+        return knowledge_request("writing_sources", cursor=cursor, limit=limit)
+
+    @tool
     def knowledge_register_base(knowledge_base: str, profile_name: str,
                                 kind: Literal["generic", "publisher-errors"] = "generic") -> dict:
         """显式注册独立知识库；同名不同配置返回冲突。"""

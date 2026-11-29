@@ -35,6 +35,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     else \
         uv sync --locked --no-editable --no-dev --extra mcp --extra publishing $knowledge_extra; \
     fi
+RUN if [ "$INSTALL_AGENT" = "true" ] || [ "$INSTALL_KNOWLEDGE" = "true" ]; then \
+        python -m nltk.downloader -d /opt/nltk_data punkt_tab averaged_perceptron_tagger_eng; \
+    fi
+ENV NLTK_DATA=/opt/nltk_data
 ENV MEDIA_FACTORY_WORKSPACE=/app \
     MEDIA_PUBLISHER_DIR=/app/integrations/media-publisher \
     PYTHONSAFEPATH=1

@@ -24,7 +24,7 @@ def document_fingerprint(knowledge_base: str, content: str, metadata: dict) -> s
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
-def split_document(knowledge_base: str, document_id: str, revision: int, content: str,
+def _split_legacy_document(knowledge_base: str, document_id: str, revision: int, content: str,
                    metadata: dict, profile: EmbeddingProfile) -> list[Document]:
     """片段位置相对于规范化后的权威原文，ID 可用于幂等向量写入。"""
     text = normalize_text(content)
@@ -52,4 +52,48 @@ def split_document(knowledge_base: str, document_id: str, revision: int, content
             chunk_id=hashlib.sha256(identity.encode("utf-8")).hexdigest(),
             end_index=start + len(document.page_content),
         )
+    return documents
+
+
+def parse_document(content: str, document_format: str = "markdown"):
+    """由 Unstructured 官方解析器识别标题、章节、正文与表格。"""
+    if document_format == "markdown":
+        from unstructured.partition.md import partition_md
+        return partition_md(text=content, languages=["zho", "eng"])
+    if document_format == "html":
+        from unstructured.partition.html import partition_html
+        return partition_html(text=content, languages=["zho", "eng"])
+    if document_format == "text":
+        from unstructured.partition.text import partition_text
+        return partition_text(text=content, languages=["zho", "eng"])
+    raise ValueError("文档格式仅支持 markdown、html 和 text")
+
+
+def split_document(knowledge_base: str, document_id: str, revision: int, content: str,
+                   metadata: dict, profile: EmbeddingProfile) -> list[Document]:
+    """新 profile 使用官方标题切分，旧 profile 保持原有切片及定位语义。"""
+    if profile.splitter_version == "recursive-zh-v1":
+        return _split_legacy_document(knowledge_base, document_id, revision, content, metadata, profile)
+    from unstructured.chunking.title import chunk_by_title
+    elements = parse_document(content, metadata.get("document_format", "markdown"))
+    chunks = chunk_by_title(elements, max_characters=profile.chunk_size,
+        new_after_n_chars=profile.chunk_size, combine_text_under_n_chars=0,
+        overlap=profile.chunk_overlap, include_orig_elements=True)
+    documents = []
+    for index, chunk in enumerate(chunks):
+        original = chunk.metadata.orig_elements or []
+        chunk_metadata = chunk.metadata.to_dict()
+        chunk_metadata.pop("orig_elements", None)
+        chunk_metadata.update(source_scope="document", document_title=metadata.get("document_title", ""),
+            section_titles=[str(element) for element in original if element.category == "Title"],
+            source_elements=[{"id": element.id, "category": element.category,
+                              "metadata": element.metadata.to_dict()} for element in original])
+        identity = json.dumps([knowledge_base, document_id, revision, profile.profile_id, index], ensure_ascii=False)
+        documents.append(Document(page_content=str(chunk), metadata={**metadata,
+            "chunk_metadata": chunk_metadata, "knowledge_base": knowledge_base,
+            "document_id": document_id, "revision": revision, "profile_id": profile.profile_id,
+            "chunk_index": index, "chunk_id": hashlib.sha256(identity.encode("utf-8")).hexdigest(),
+            "start_index": 0, "end_index": len(content)}))
+    if not documents:
+        raise ValueError("文档解析后没有可索引的正文")
     return documents
