@@ -93,7 +93,7 @@ async def execute_command(arguments):
                 business = snapshot.values["business"]
             _, servers, _ = BUSINESSES[business]
             config["metadata"]["business"] = business
-            async with (MCPTools(servers, session_timeout=settings.llm_timeout) as tools,
+            async with (MCPTools(servers, session_timeout=settings.tool_timeout, tool_timeout=settings.tool_timeout) as tools,
                         AsyncSqliteStore.from_conn_string(str(settings.database)) as store):
                 await store.setup()
                 graph = create_media_agent(business_tools(tools, business), journal, saver, settings,

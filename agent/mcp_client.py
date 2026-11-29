@@ -1,16 +1,22 @@
-"""复用项目 stdio 客户端，动态发现业务工具和服务说明。"""
+"""通过官方 MCP Adapter 加载业务工具并复用长连接。"""
 
-from contextlib import AsyncExitStack
 import asyncio
+import base64
 import json
+import os
+import sys
+from contextlib import AsyncExitStack
+from datetime import timedelta
+from pathlib import Path
 
-from langchain_core.tools import StructuredTool, ToolException
+from langchain_core.utils.function_calling import convert_to_openai_tool
+from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain_mcp_adapters.tools import load_mcp_tools
 from langgraph.config import get_stream_writer
+from mcp.types import ImageContent, ResourceLink, TextContent
 
-from .streaming import tool_event
-
-from media_factory_mcp.client import ProjectMCP
 from .settings import ROOT, SERVERS
+from .streaming import tool_event
 
 # 只列经业务代码确认无写入的查询，用于重试和回执去重。
 READ_ONLY = {
@@ -41,25 +47,95 @@ def compact_schema(schema):
     return result
 
 
+def business_payload(result):
+    """兼容项目服务的结构化回执和 JSON 文本回执。"""
+    if isinstance(result.structuredContent, dict):
+        return result.structuredContent
+    text = "\n".join(block.text for block in result.content if block.type == "text")
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+class BusinessToolInterceptor:
+    """在官方工具转换前处理后台等待、发布摘要和业务图片。"""
+
+    def __init__(self, timeout):
+        self.timeout = timeout
+
+    async def __call__(self, request, handler):
+        async def execute():
+            return await asyncio.wait_for(handler(request), self.timeout)
+
+        result = await execute()
+        payload = business_payload(result)
+        while ((request.name.endswith("_poll_task") or request.name in {"finance_get_task", "anime_get_task"})
+               and isinstance(payload, dict) and payload.get("done") is False
+               and not result.isError and not payload.get("error")
+               and payload.get("status") not in {"failed", "cancelled"}):
+            if request.runtime is not None:
+                get_stream_writer()(tool_event(request.name, payload))
+            await asyncio.sleep(15)
+            result = await execute()
+            payload = business_payload(result)
+        if not isinstance(payload, dict):
+            return result
+        if request.name == "publishing_preview" and "tasks" in payload:
+            from media_factory_mcp.publishing.workflows.responses import preview_summary
+            payload = preview_summary(payload)
+            result = result.model_copy(update={
+                "structuredContent": payload,
+                "content": [TextContent(type="text", text=json.dumps(payload, ensure_ascii=False)),
+                            *[block for block in result.content if block.type != "text"]],
+            })
+        details = payload.get("result", payload)
+        content = list(result.content)
+        if isinstance(details, dict):
+            for row in details.get("login_states", []):
+                if row.get("screenshot_path"):
+                    content.append(ImageContent(type="image", mimeType="image/png",
+                        data=base64.b64encode(Path(row["screenshot_path"]).read_bytes()).decode()))
+            for row in details.get("evidence", []):
+                if row.get("cover"):
+                    content.append(ResourceLink(type="resource_link", name="作品封面",
+                        uri=row["cover"]["image_url"], mimeType="image/jpeg"))
+        return result.model_copy(update={"content": content, "structuredContent": payload,
+            "isError": bool(result.isError or payload.get("error") or payload.get("status") == "failed")})
+
+
 class MCPTools:
-    def __init__(self, servers: list[str], session_timeout: float = 180):
+    """使用 Adapter 管理会话和工具，保存服务说明与业务归属。"""
+
+    def __init__(self, servers: list[str], session_timeout: float = 180, tool_timeout: float = 180):
         self.servers = servers
         self.stack = AsyncExitStack()
         self.tools = {}
         self.tool_servers = {}
         self.instructions = []
-        self.session_timeout = session_timeout
+        self.interceptor = BusinessToolInterceptor(tool_timeout)
+        environment = dict(os.environ)
+        environment.update({"PYTHONSAFEPATH": "1", "PYTHONPYCACHEPREFIX": str(ROOT / "cache/pycache"),
+                            "MEDIA_FACTORY_WORKSPACE": str(ROOT)})
+        environment.setdefault("MEDIA_PUBLISHER_DIR", str(ROOT / "integrations/media-publisher"))
+        self.client = MultiServerMCPClient({name: {
+            "transport": "stdio", "command": sys.executable, "args": ["-m", SERVERS[name]],
+            "env": environment, "cwd": str(ROOT),
+            "session_kwargs": {"read_timeout_seconds": timedelta(seconds=session_timeout)},
+        } for name in servers})
 
     async def __aenter__(self):
         try:
             for name in self.servers:
-                client = await self.stack.enter_async_context(ProjectMCP(
-                    SERVERS[name], ROOT, session_timeout_seconds=self.session_timeout))
-                self.instructions.append(await client.instructions())
-                for tool in await client.list_tools():
+                session = await self.stack.enter_async_context(self.client.session(name, auto_initialize=False))
+                initialization = await session.initialize()
+                self.instructions.append(initialization.instructions or "")
+                for tool in await load_mcp_tools(session, server_name=name,
+                                                 tool_interceptors=[self.interceptor]):
                     if tool.name in self.tools:
                         raise ValueError(f"MCP 工具名称重复：{tool.name}")
-                    self.tools[tool.name] = (client, tool)
+                    self.tools[tool.name] = tool.model_copy(update={"args_schema": compact_schema(tool.args_schema)})
                     self.tool_servers[tool.name] = name
             return self
         except BaseException:
@@ -69,93 +145,34 @@ class MCPTools:
     async def __aexit__(self, *args):
         await self.stack.aclose()
 
-    def definitions(self):
-        definitions = [{"type": "function", "function": {
-            "name": tool.name, "description": tool.description or "",
-            "parameters": compact_schema(tool.inputSchema),
-        }} for _, tool in self.tools.values()]
-        return definitions
+    def registered_tools(self):
+        return list(self.tools.values())
 
-    def instructions_for(self, names):
-        return [instructions for server, instructions in zip(self.servers, self.instructions)
-                if any(name.startswith(server + "_") for name in names)]
+    def definitions(self):
+        return [convert_to_openai_tool(tool) for tool in self.registered_tools()]
 
     def read_only(self, name):
         return name in READ_ONLY
-
-    def schema(self, name):
-        return next(item["function"]["parameters"] for item in self.definitions() if item["function"]["name"] == name)
-
-    async def call(self, name, arguments, timeout):
-        return await self.tools[name][0].call(name, arguments, read_timeout_seconds=timeout)
 
     def scoped(self, servers, anime_tools):
         return ScopedTools(self, servers, anime_tools)
 
 
 class ScopedTools:
-    """仅向模型暴露当前业务工具，底层 MCP 会话继续共享。"""
+    """仅向模型暴露当前业务的官方 Adapter 工具。"""
+
     def __init__(self, parent, servers, anime_tools):
         self.parent = parent
         self.names = {name for name, server in parent.tool_servers.items()
                       if server in servers and (server != "anime" or name in anime_tools)}
-        self.instructions = [instructions for server, instructions in zip(parent.servers, parent.instructions) if server in servers]
+        self.instructions = [instructions for server, instructions in zip(parent.servers, parent.instructions)
+                             if server in servers]
+
+    def registered_tools(self):
+        return [tool for tool in self.parent.registered_tools() if tool.name in self.names]
 
     def definitions(self):
-        return [definition for definition in self.parent.definitions() if definition["function"]["name"] in self.names]
-
-    def instructions_for(self, names):
-        return self.parent.instructions_for(names)
-
-    def schema(self, name):
-        if name not in self.names:
-            raise KeyError(name)
-        return self.parent.schema(name)
+        return [convert_to_openai_tool(tool) for tool in self.registered_tools()]
 
     def read_only(self, name):
         return self.parent.read_only(name)
-
-    async def call(self, name, arguments, timeout):
-        if name not in self.names:
-            raise KeyError(name)
-        return await self.parent.call(name, arguments, timeout)
-
-
-def adapt_mcp_tool(definition, mcp_tools, settings):
-    """将 MCP JSON Schema 与异步调用注册为可执行的 LangChain 工具。"""
-    function = definition["function"]
-    name = function["name"]
-
-    async def invoke(**arguments):
-        result = await asyncio.wait_for(
-            mcp_tools.call(name, arguments, settings.tool_timeout), settings.tool_timeout)
-        # 后台轮询在工具内部等待，避免为每次进度查询请求模型。
-        while ((name.endswith("_poll_task") or name in {"finance_get_task", "anime_get_task"}) and isinstance(result, dict)
-               and result.get("done") is False and not result.get("error")
-               and result.get("status") not in {"failed", "cancelled"}):
-            get_stream_writer()(tool_event(name, result))
-            await asyncio.sleep(15)
-            result = await asyncio.wait_for(
-                mcp_tools.call(name, arguments, settings.tool_timeout), settings.tool_timeout)
-        if name == "publishing_preview" and isinstance(result, dict) and "tasks" in result:
-            from media_factory_mcp.publishing.workflows.responses import preview_summary
-            result = preview_summary(result)
-        if isinstance(result, dict) and (result.get("error") or result.get("status") == "failed"):
-            raise ToolException(json.dumps(result, ensure_ascii=False))
-        if isinstance(result, dict):
-            from pathlib import Path
-            import base64
-            screenshots = [row.get("screenshot_path") for row in result.get("result", result).get("login_states", []) if row.get("screenshot_path")]
-            if screenshots:
-                return [{"type": "text", "text": json.dumps(result, ensure_ascii=False)},
-                        *[{"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(Path(path).read_bytes()).decode()}} for path in screenshots]]
-        payload = result.get("result", result) if isinstance(result, dict) else {}
-        covers = [item["cover"] for item in payload.get("evidence", []) if item.get("cover")] if isinstance(payload, dict) else []
-        if covers:
-            return [{"type": "text", "text": json.dumps(result, ensure_ascii=False)},
-                    *[{"type": "image_url", "image_url": {"url": cover["image_url"]}} for cover in covers]]
-        return result
-
-    return StructuredTool.from_function(name=name, description=function["description"],
-        args_schema=function["parameters"], coroutine=invoke)
-

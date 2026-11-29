@@ -56,7 +56,7 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 
 - `agent/agent.py`：组合模型、工具、系统提示词和检查点，`create_media_agent` 返回 LangChain 实例。
 - `agent/llm.py`：创建 `ChatOpenAI`；用量统计使用官方 `UsageMetadataCallbackHandler`。
-- `agent/mcp_client.py`：连接 MCP、发现工具并适配为可执行的 `StructuredTool`。
+- `agent/mcp_client.py`：通过官方 MCP Adapter 复用会话、发现工具并处理业务拦截。
 - `agent/middleware.py`：处理业务参数校验、暂停、预算和调用回执；MCP 客户端保存在 `mcp_tools`，框架保留的 `tools` 属性仅用于注册工具列表。
 - `agent/streaming.py`：消费框架 `astream` 的消息、工具更新和业务进度，转换为聊天事件。
 - `agent/diagnostics/tracing.py`：配置 LangSmith 客户端及追踪项目。
@@ -176,3 +176,7 @@ Agent 接收发布预览时，将完整嵌套任务转换为摘要，相同成�
 上下文达到约 60000 Token 时，LangChain `SummarizationMiddleware` 使用当前模型总结历史，保留最近 20 条消息；摘要会产生模型调用。工具原始回执继续保存在业务日志中，不再使用虚拟文件系统卸载工具结果。工具 Schema 保留参数描述、默认值和校验约束；所有业务工具仍注册。
 
 框架切换后旧线程检查点需要新建任务；已有业务产物、调用回执和长期偏好保留。
+
+Agent 的 MCP 接入使用官方 `langchain-mcp-adapters`：`MultiServerMCPClient.session` 保持 stdio 长连接，`load_mcp_tools` 负责工具发现、Schema 及多模态结果转换。业务拦截器仅处理后台轮询等待、发布预览摘要和图片附件；结构化回执从 Adapter 的工具产物读取。独立命令行脚本继续使用 `media_factory_mcp.client.ProjectMCP`。
+
+接入方式参考 [LangChain 官方 MCP Adapter](https://github.com/langchain-ai/langchain-mcp-adapters)，使用显式会话加载工具，避免每次调用重新启动 stdio 服务。

@@ -15,7 +15,6 @@ from .business import BUSINESSES
 from .context import business_context
 from .diagnostics.knowledge import diagnostic_search_tool
 from .llm import create_chat_model
-from .mcp_client import adapt_mcp_tool
 from .middleware import BusinessExecutionMiddleware
 from .streaming import ActivityMiddleware
 from .time_context import TimeContextMiddleware, agent_calculate_datetime
@@ -51,7 +50,7 @@ def create_media_agent(tools, journal, saver, settings, task_id, *, store=None, 
                        streaming=False, business=None):
     usage = UsageMetadataCallbackHandler()
     model = create_chat_model(settings, usage, streaming=streaming, read_only=tools is None)
-    registered_tools = [adapt_mcp_tool(item, tools, settings) for item in tools.definitions()] if tools else []
+    registered_tools = tools.registered_tools() if tools else []
     instructions = "\n\n".join(tools.instructions) if tools else ""
     context_prompt, context_tools, context_middleware = business_context(business, store, memory_owner)
     business_prompt = ""

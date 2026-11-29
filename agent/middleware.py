@@ -10,6 +10,8 @@ from langchain_core.tools import ToolException
 from langgraph.errors import GraphBubbleUp
 from langgraph.types import interrupt
 
+from .streaming import tool_payload
+
 
 
 class BusinessExecutionMiddleware(AgentMiddleware):
@@ -50,12 +52,9 @@ class BusinessExecutionMiddleware(AgentMiddleware):
             validate(arguments, self.definitions[name])
             if name == "finance_finalize_collection":
                 for message in reversed(request.state["messages"]):
-                    if not isinstance(message, ToolMessage) or not isinstance(message.content, str):
+                    if not isinstance(message, ToolMessage):
                         continue
-                    try:
-                        value = json.loads(message.content)
-                    except ValueError:
-                        continue
+                    value = tool_payload(message)
                     if not isinstance(value, dict):
                         continue
                     context = value.get("result") if isinstance(value.get("result"), dict) else value
@@ -86,7 +85,7 @@ class BusinessExecutionMiddleware(AgentMiddleware):
         except GraphBubbleUp:
             raise
         except ToolException as exc:
-            error = json.loads(str(exc))
+            error = {"error": str(exc)}
             self.journal.save(self.task_id, key, "done", error)
             return reply(error)
         except Exception as exc:
@@ -96,7 +95,9 @@ class BusinessExecutionMiddleware(AgentMiddleware):
         if response.status == "error":
             result = {"error": response.content}
         else:
-            result = response.content if isinstance(response.content, list) else json.loads(response.content)
+            result = tool_payload(response)
         failed = isinstance(result, dict) and (result.get("error") or result.get("status") == "failed")
-        self.journal.save(self.task_id, key, "done", result)
+        saved = response.content if not failed and isinstance(response.content, list) and any(
+            block.get("type") != "text" for block in response.content if isinstance(block, dict)) else result
+        self.journal.save(self.task_id, key, "done", saved)
         return reply(result) if failed else response

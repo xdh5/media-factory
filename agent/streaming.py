@@ -36,6 +36,20 @@ class ActivityMiddleware(AgentMiddleware):
         return result
 
 
+def tool_payload(message):
+    """优先读取官方 Adapter 的结构化回执，文本工具读取 JSON 正文。"""
+    if isinstance(message.artifact, dict) and "structured_content" in message.artifact:
+        return message.artifact["structured_content"]
+    content = message.content
+    if isinstance(content, list):
+        content = "\n".join(block["text"] for block in content
+                            if isinstance(block, dict) and block.get("type") == "text")
+    try:
+        return json.loads(content)
+    except (ValueError, TypeError):
+        return message.content
+
+
 def tool_event(name, result, status="ok"):
     def artifacts(value):
         if isinstance(value, dict):
@@ -72,10 +86,7 @@ async def stream_agent(agent, graph_input, config, emit=None):
                     for message in update.get("messages", []):
                         if not isinstance(message, ToolMessage):
                             continue
-                        try:
-                            result = json.loads(message.content)
-                        except (ValueError, TypeError):
-                            result = message.content
+                        result = tool_payload(message)
                         failed = message.status == "error" or isinstance(result, dict) and (
                             result.get("error") or result.get("status") == "failed")
                         await emit(tool_event(message.name, result, "error" if failed else "ok"))

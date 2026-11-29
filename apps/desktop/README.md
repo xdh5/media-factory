@@ -107,3 +107,5 @@ Agent 使用 LangChain `create_agent` 模型与工具循环，MCP 工具直接�
 
 
 同一用户和聊天始终使用同一个任务检查点，任务标识不包含模型名称，切换模型后继续原上下文。此次调整不迁移旧版按模型划分的检查点。
+
+Agent 的 MCP 接入使用官方 `langchain-mcp-adapters`：`MultiServerMCPClient.session` 保持 stdio 长连接，`load_mcp_tools` 负责工具发现、Schema 及多模态结果转换。业务拦截器仅处理后台轮询等待、发布预览摘要和图片附件；结构化回执从 Adapter 的工具产物读取。独立命令行脚本继续使用 `media_factory_mcp.client.ProjectMCP`。
