@@ -15,7 +15,7 @@ from .streaming import tool_payload
 
 
 class BusinessExecutionMiddleware(AgentMiddleware):
-    """在框架执行边界处理暂停、预算及跨系统业务回执。"""
+    """在框架执行边界处理暂停、业务校验及跨系统调用回执。"""
 
     def __init__(self, tools, journal, task_id):
         self.mcp_tools, self.journal, self.task_id = tools, journal, task_id
@@ -84,13 +84,12 @@ class BusinessExecutionMiddleware(AgentMiddleware):
             response = await handler(request)
         except GraphBubbleUp:
             raise
-        except ToolException as exc:
-            error = {"error": str(exc)}
-            self.journal.save(self.task_id, key, "done", error)
-            return reply(error)
         except Exception as exc:
-            error = {"error": f"{type(exc).__name__}: {exc}"}
-            self.journal.save(self.task_id, key, "done" if read_only else "uncertain", error)
+            tool_error = isinstance(exc, ToolException)
+            error = {"error": str(exc) if tool_error else f"{type(exc).__name__}: {exc}"}
+            # 工具明确拒绝或只读失败可记录完成；副作用异常保留不确定状态。
+            status = "done" if read_only or tool_error else "uncertain"
+            self.journal.save(self.task_id, key, status, error)
             return reply(error)
         if response.status == "error":
             result = {"error": response.content}

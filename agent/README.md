@@ -184,3 +184,5 @@ Agent 的 MCP 接入使用官方 `langchain-mcp-adapters`：`MultiServerMCPClien
 接入方式参考 [LangChain 官方 MCP Adapter](https://github.com/langchain-ai/langchain-mcp-adapters)，使用显式会话加载工具，避免每次调用重新启动 stdio 服务。
 
 原生裁剪配置参考 [LangChain ContextEditingMiddleware](https://reference.langchain.com/python/langchain/agents/middleware/context_editing/ContextEditingMiddleware)。
+
+工具执行异常与 Journal 状态在同一边界处理：`ToolException` 和只读异常记为完成，副作用执行异常保留不确定状态，框架中断直接传播。这里保留自定义捕获，避免拆为 `ToolErrorMiddleware` 后额外传递回执状态；只读自动重试继续由内层 `ToolRetryMiddleware(on_failure="error")` 执行。
