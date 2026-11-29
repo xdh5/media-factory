@@ -44,7 +44,7 @@ LANGSMITH_ENDPOINT=https://apac.api.smith.langchain.com
 
 Open WebUI 将聊天 ID 转发到本地 OpenAI 兼容网关。每个用户的聊天映射到固定 LangGraph 任务。路由沿用上一轮业务处理追问，恢复时直接使用检查点中的业务。升级到专用 Agent 后请新建聊天。流式回复包含真实文本增量和工具执行状态。
 
-当前不启用工具审批，采集、生产和发布不再要求逐步确认。以后可在 `agent/approval_policy.py` 配置工具名单，通过 Deep Agents 的 `interrupt_on` 原生审批。缺少业务信息时仍在当前聊天询问。
+当前不启用工具审批，采集、生产和发布不再要求逐步确认。以后可在 `agent/approval_policy.py` 配置工具名单，通过 LangChain 的 `HumanInTheLoopMiddleware` 原生审批。缺少业务信息时仍在当前聊天询问。
 
 `/恢复` 从最近检查点继续；暂停时直接回复“继续”。结果不确定的操作停止自动重试，避免重复发布，需要先核对实际业务结果。
 
@@ -56,7 +56,7 @@ Open WebUI 将聊天 ID 转发到本地 OpenAI 兼容网关。每个用户的聊
 
 管理窗口可导入项目文档、录入历史错误、执行语义检索并保存已核验的解决方案。故障资料及向量索引保存在 `agent.knowledge.sqlite`，旧版故障资料如有需要可重新导入。Agent 根据故障按需检索并引用来源。
 
-同一聊天的短期记忆由 LangGraph 检查点维护。跨聊天偏好使用 Deep Agents 原生长期记忆，按用户保存在 `agent.sqlite`。
+同一聊天的短期记忆由 LangGraph 检查点维护。跨聊天偏好使用 LangGraph Store 长期记忆，按用户保存在 `agent.sqlite`。
 
 执行链路、模型用量、耗时、异常、人工反馈、数据集与实验由 LangSmith 管理。管理页提供启用状态和入口；同一聊天按 `thread_id` 关联。未启用时不写本地 Trace；旧本地执行记录保留，未自动上传。模型费用依赖 LangSmith 对应模型价格配置。
 
@@ -92,7 +92,7 @@ uv run --locked --no-editable --no-dev python ops/desktop/build_portable.py
 
 新聊天首页的大标题显示“Media Factory”；模型选择器保留真实模型名，例如 `qwen3.7-plus`。该显示由桌面容器的 `branding.js` 定制，不修改原版 Open WebUI 的核心前端文件或模型标识。
 
-Agent 使用 Deep Agents 原生模型与工具循环，MCP 工具直接注册到 `tools`；查询工具内部每 15 秒检查进度，等待期间不调用模型。消息和工具进度使用框架原生 `astream`，只读重试使用 `ToolRetryMiddleware`。标题、标签、推荐追问、自动补全及查询改写的自动模型请求均关闭。
+Agent 使用 LangChain `create_agent` 模型与工具循环，MCP 工具直接注册到 `tools`；查询工具内部每 15 秒检查进度，等待期间不调用模型。消息和工具进度使用框架原生 `astream`，只读重试使用 `ToolRetryMiddleware`。标题、标签、推荐追问、自动补全及查询改写的自动模型请求均关闭。
 
 
 ### 启动工具准备

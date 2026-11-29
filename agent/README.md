@@ -1,6 +1,6 @@
 # 独立 AI Agent
 
-本模块使用 `deepagents.create_deep_agent` 管理模型决策、工具执行和后续推理，通过 `langchain_openai.ChatOpenAI` 接入模型并调用项目 MCP。业务数据经 MCP 读写 D1；本地 SQLite 保存 LangGraph 检查点、长期记忆、工具回执及故障资料；追踪、人工反馈、数据集与实验由 LangSmith 管理。
+本模块使用 `langchain.agents.create_agent` 管理模型决策、工具执行和后续推理，通过 `langchain_openai.ChatOpenAI` 接入模型并调用项目 MCP。业务数据经 MCP 读写 D1；本地 SQLite 保存 LangGraph 检查点、长期记忆、工具回执及故障资料；追踪、人工反馈、数据集与实验由 LangSmith 管理。
 
 ## 安装与配置
 
@@ -48,13 +48,13 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 
 暂停请求在当前操作结束后的图节点边界生效，不会强行终止当前工具调用。独立部署的远程工作流继续运行；原有 stdio MCP 的本地线程任务仍受 MCP 子进程生命周期约束，退出或进程崩溃可能中断这些后台任务，恢复后应先查询任务文件与实际产物，再决定是否重新启动，不能把图检查点视作媒体计算进程的检查点。
 
-当前工具审批关闭，采集、生产、写库及发布按用户任务直接执行，不需要再次回复同意。审批策略入口为 `agent/approval_policy.py`：在 `APPROVAL_REQUIRED_TOOLS` 添加工具名即可通过 `create_deep_agent(interrupt_on=...)` 启用原生审批。只读分类仍用于重试和回执去重。
+当前工具审批关闭，采集、生产、写库及发布按用户任务直接执行，不需要再次回复同意。审批策略入口为 `agent/approval_policy.py`：在 `APPROVAL_REQUIRED_TOOLS` 添加工具名即可通过 `HumanInTheLoopMiddleware(interrupt_on=...)` 启用原生审批。只读分类仍用于重试和回执去重。
 
 缺少日期等业务信息仍通过聊天询问。操作结果不确定时，Agent 使用查询工具核对回执；不能确认时报告状态，不重复执行，也不要求人工授权重试。
 
 实现入口为 `agent/agent.py`，职责分工如下：
 
-- `agent/agent.py`：组合模型、工具、系统提示词和检查点，`create_media_agent` 返回 Deep Agents 实例。
+- `agent/agent.py`：组合模型、工具、系统提示词和检查点，`create_media_agent` 返回 LangChain 实例。
 - `agent/llm.py`：创建 `ChatOpenAI`；用量统计使用官方 `UsageMetadataCallbackHandler`。
 - `agent/mcp_client.py`：连接 MCP、发现工具并适配为可执行的 `StructuredTool`。
 - `agent/middleware.py`：处理业务参数校验、暂停、预算和调用回执；MCP 客户端保存在 `mcp_tools`，框架保留的 `tools` 属性仅用于注册工具列表。
@@ -67,7 +67,7 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 
 ```python
 model = create_chat_model(settings, usage)
-agent = create_deep_agent(
+agent = create_agent(
     model=model,
     tools=[*registered_tools, agent_request_input],
     system_prompt=system_prompt,
@@ -76,7 +76,7 @@ agent = create_deep_agent(
 result = await agent.ainvoke(state, config)
 ```
 
-Deep Agents 负责完整的模型与工具循环、内置规划及上下文管理。项目中间件处理业务参数校验、暂停和调用回执，不再自行搭建决策与执行节点。检查点使用框架支持的 `AsyncSqliteSaver`，补充业务信息通过 `interrupt/Command` 恢复。同一任务由文件锁禁止并行运行。
+LangChain 负责完整的模型与工具循环；上下文摘要使用 `SummarizationMiddleware`。项目中间件处理业务参数校验、暂停和调用回执，不再自行搭建决策与执行节点。检查点使用框架支持的 `AsyncSqliteSaver`，补充业务信息通过 `interrupt/Command` 恢复。同一任务由文件锁禁止并行运行。
 
 工具完成后先保存调用回执，再推进图状态。只读查询按调用 ID 缓存，允许多次轮询；有副作用的工具按工具名与规范化参数去重，避免模型换用调用 ID 重复执行。后台任务返回的 `task_path` 会随工具结果持久化。
 
@@ -99,12 +99,12 @@ docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app
 
 ## Token 消耗控制
 
-Agent 根据启动工具返回的 `poll_tool` 和 `task_path` 调用查询工具。查询工具内部每 15 秒检查一次，直到完成或失败；等待期间不额外请求模型。上下文压缩由 Deep Agents 管理。
+Agent 根据启动工具返回的 `poll_tool` 和 `task_path` 调用查询工具。查询工具内部每 15 秒检查一次，直到完成或失败；等待期间不额外请求模型。上下文压缩由 LangChain 摘要中间件管理。
 
 
 ## 记忆与故障检索
 
-短期记忆由 Deep Agents 的线程状态、上下文摘要与 LangGraph `AsyncSqliteSaver` 检查点管理。长期记忆使用 `memory=["/memory/AGENTS.md"]` 和 `StoreBackend`，桌面端按用户隔离，同一用户的新聊天可读取此前保存的长期偏好。命令行使用同一数据库的任务共享本地记忆。
+短期记忆由 LangChain 线程状态、`SummarizationMiddleware` 和 LangGraph `AsyncSqliteSaver` 检查点管理。长期记忆使用 LangGraph Store，按用户隔离；每轮注入已保存规则，`agent_save_memory` 保存完整规则。沿用原有用户命名空间和 `/AGENTS.md` 存储格式，新聊天可读取已有长期偏好。
 
 故障资料通过 LangChain 的 `RecursiveCharacterTextSplitter` 分块，由 LangGraph 的 `AsyncSqliteStore.asearch` 做向量检索。Agent 需要资料时调用 `agent_search_diagnostics`。可设置 `AGENT_EMBEDDING_API_KEY`、`AGENT_EMBEDDING_BASE_URL`、`AGENT_EMBEDDING_MODEL` 和 `AGENT_EMBEDDING_DIMENSIONS`。向量维数默认 1024，须与模型输出匹配。更换向量维数时使用新知识库文件并重新导入文档。
 
@@ -158,7 +158,7 @@ python ops/desktop/diagnostics_cli.py rag-eval --database cache/rag-eval.sqlite 
 
 ### 业务 Skill
 
-通过 Deep Agents 原生 `create_deep_agent(skills=["/skills/"], backend=...)` 加载技能。`CompositeBackend` 仅在 `/skills/` 挂载当前业务对应的技能目录，其余文件操作使用 `StateBackend`。框架加载技能名称与描述，模型匹配任务后读取对应 `SKILL.md` 正文。桌面构建包含技能目录。
+创建 Agent 时注入当前业务的技能名称和描述，通过 `agent_read_skill` 读取对应 `SKILL.md` 与技能目录中的参考文件。桌面构建包含技能目录。
 
 
 ### 执行状态流
@@ -173,4 +173,6 @@ Agent 接收发布预览时，将完整嵌套任务转换为摘要，相同成�
 
 ### 上下文控制
 
-复用 Deep Agents 原生 `FilesystemMiddleware`，工具结果超过 1500 个估算 Token 时保存到状态文件，只将文件位置和预览送入上下文，模型按需读取。原始结果保留在框架状态中，没有额外模型摘要调用。工具 Schema 移除展示标题、示例与注释，参数描述、默认值和校验约束保留；所有业务工具仍注册。发布回执使用摘要，后台轮询由工具等待，仅对连接和超时错误自动重试。模型固定说明、必要业务规则和 Skill 继续保留。
+上下文达到约 60000 Token 时，LangChain `SummarizationMiddleware` 使用当前模型总结历史，保留最近 20 条消息；摘要会产生模型调用。工具原始回执继续保存在业务日志中，不再使用虚拟文件系统卸载工具结果。工具 Schema 保留参数描述、默认值和校验约束；所有业务工具仍注册。
+
+框架切换后旧线程检查点需要新建任务；已有业务产物、调用回执和长期偏好保留。

@@ -1,6 +1,6 @@
 # 独立 RAG 知识库
 
-Python 使用 LangChain 的 `Document`、中文递归切片与 `Embeddings` 抽象，自行编排预处理、向量化、过滤检索和结果处理。D1 保存原文及元数据，Vectorize 保存向量；不使用托管 RAG，不生成回答，不依赖 Codex、LangChain Agent 或 Deep Agents 的运行时。
+Python 使用 LangChain 的 `Document`、中文递归切片与 `Embeddings` 抽象，自行编排预处理、向量化、过滤检索和结果处理。D1 保存原文及元数据，Vectorize 保存向量；不使用托管 RAG，不生成回答，不依赖 Codex 或 LangChain Agent 的运行时。
 
 ## 安装与启动
 
@@ -113,7 +113,7 @@ async with ProjectMCP("media_factory_mcp.knowledge", Path.cwd()) as client:
     })
 ```
 
-LangChain 和 Deep Agents 可用各自标准 MCP 客户端加载同一 stdio 工具；`langchain-mcp-adapters` 属于宿主环境，知识服务无需安装这些 Agent 依赖。例如宿主使用 `MultiServerMCPClient` 的 stdio command/args/env，`await client.get_tools()` 得到相同工具，再交给宿主 Agent。新配置或独立客户端连接成功不表示当前聊天已自动接入，需要宿主实际加载配置后检查工具目录。
+LangChain 可用标准 MCP 客户端加载同一 stdio 工具；`langchain-mcp-adapters` 属于宿主环境，知识服务无需安装这些 Agent 依赖。例如宿主使用 `MultiServerMCPClient` 的 stdio command/args/env，`await client.get_tools()` 得到相同工具，再交给宿主 Agent。新配置或独立客户端连接成功不表示当前聊天已自动接入，需要宿主实际加载配置后检查工具目录。
 
 发布服务不导入知识模块，没有 Embedding 配置依赖；三个发布 Skill 和发布 instructions 只引导宿主独立查询及保存，规则见 `.agents/skills/publisher-error-knowledge.md`。
 
