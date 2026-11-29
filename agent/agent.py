@@ -4,7 +4,8 @@ import uuid
 
 from langchain.agents import AgentState, create_agent
 from langchain.agents.middleware import (
-    HumanInTheLoopMiddleware, ModelCallLimitMiddleware, SummarizationMiddleware, ToolRetryMiddleware,
+    ClearToolUsesEdit, ContextEditingMiddleware, HumanInTheLoopMiddleware,
+    ModelCallLimitMiddleware, SummarizationMiddleware, ToolRetryMiddleware,
 )
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.tools import tool
@@ -26,6 +27,13 @@ SYSTEM_PROMPT = """用中文完成 Media Factory 任务。先读匹配的业务�
 按实际结果简报状态、异常和产物。原因不明可用 agent_search_diagnostics，并注明来源。
 只把用户要求跨聊天记住的偏好或已确认的长期规则写入 长期记忆（使用 agent_save_memory）；密钥、临时进度和推断不入记忆。
 """
+
+# 仅清理可重新获取的查询结果，任务、发布和素材回执全部保留。
+CONTEXT_CLEARABLE_TOOLS = {
+    "agent_search_diagnostics", "finance_get_config",
+    "language_learning_get_production_config", "anime_get_production_config",
+    "publishing_list_account_groups",
+}
 
 BUSINESS_PROMPTS = {
     "anime": "查动漫配置后找剧或制作。",
@@ -57,6 +65,9 @@ def create_media_agent(tools, journal, saver, settings, task_id, *, store=None, 
     if business:
         label, _, _ = BUSINESSES[business]
         business_prompt = f"你只负责{label}业务。\n{BUSINESS_PROMPTS[business]}\n"
+    agent_tools = [*registered_tools, *context_tools, agent_request_input, agent_calculate_datetime,
+                   *([diagnostic_search_tool(settings.database)] if tools else [])]
+    protected_tools = [item.name for item in agent_tools if item.name not in CONTEXT_CLEARABLE_TOOLS]
     approval = [HumanInTheLoopMiddleware(interrupt_on={
         item.name: {"allowed_decisions": ["approve", "reject"]}
         for item in registered_tools if item.name in APPROVAL_REQUIRED_TOOLS
@@ -64,16 +75,19 @@ def create_media_agent(tools, journal, saver, settings, task_id, *, store=None, 
     return create_agent(
         name=f"{business}-agent" if business else "checkpoint-reader",
         model=model,
-        tools=[*registered_tools, *context_tools, agent_request_input, agent_calculate_datetime,
-               *([diagnostic_search_tool(settings.database)] if tools else [])],
+        tools=agent_tools,
         system_prompt=business_prompt + context_prompt + SYSTEM_PROMPT + "\n" + policy_instruction() + "\n" + instructions,
         checkpointer=saver,
         store=store,
         state_schema=MediaAgentState,
         middleware=[
             *context_middleware,
+            ContextEditingMiddleware(edits=[ClearToolUsesEdit(
+                trigger=40000, keep=10, clear_tool_inputs=False, exclude_tools=protected_tools,
+                placeholder="较早的查询结果已从本轮模型上下文省略，需要时可重新查询。",
+            )]),
             SummarizationMiddleware(model=model, trigger=("tokens", 60000), keep=("messages", 20),
-                summary_prompt="用中文总结任务目标、已确认规则、已完成操作、产物路径、后台任务标识、待办和异常，保留恢复所需参数，不重复执行已完成操作。\n{messages}"),
+                summary_prompt="用中文总结任务目标、已确认规则、已完成操作、待办和异常。准确保留 workflow_id、task_path、job_path、execution_id、稿件标识、产物路径、发布回执、操作结果不确定的记录及恢复所需参数，不重复执行已完成操作。\n{messages}"),
             *approval,
             ActivityMiddleware(),
             TimeContextMiddleware(),

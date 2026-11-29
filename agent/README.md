@@ -173,10 +173,14 @@ Agent 接收发布预览时，将完整嵌套任务转换为摘要，相同成�
 
 ### 上下文控制
 
-上下文达到约 60000 Token 时，LangChain `SummarizationMiddleware` 使用当前模型总结历史，保留最近 20 条消息；摘要会产生模型调用。工具原始回执继续保存在业务日志中，不再使用虚拟文件系统卸载工具结果。工具 Schema 保留参数描述、默认值和校验约束；所有业务工具仍注册。
+上下文达到约 40000 Token 时，原生 `ContextEditingMiddleware` 配合 `ClearToolUsesEdit` 清理较早的配置、账号列表和诊断查询结果，保留最近 10 条工具结果及所有工具输入参数。仅白名单查询可清理，任务启动、进度、库存产物、素材登记、发布回执、技能及交互结果均排除，新工具默认受保护。裁剪只修改当前模型请求的消息副本，不删除检查点和业务日志，也不额外调用模型。
+
+上下文达到约 60000 Token 时，`SummarizationMiddleware` 使用当前模型总结历史，保留最近 20 条消息；摘要明确保留任务标识、路径、发布回执和不确定操作，摘要会产生模型调用。摘要按检查点历史判断阈值，先于模型请求裁剪执行；40000 和 60000 为近似 Token 数，未包含完整系统提示词及工具定义，并非模型窗口的硬上限。工具原始回执继续保存在业务日志中。工具 Schema 保留参数描述、默认值和校验约束；所有业务工具仍注册。
 
 框架切换后旧线程检查点需要新建任务；已有业务产物、调用回执和长期偏好保留。
 
 Agent 的 MCP 接入使用官方 `langchain-mcp-adapters`：`MultiServerMCPClient.session` 保持 stdio 长连接，`load_mcp_tools` 负责工具发现、Schema 及多模态结果转换。业务拦截器仅处理后台轮询等待、发布预览摘要和图片附件；结构化回执从 Adapter 的工具产物读取。独立命令行脚本继续使用 `media_factory_mcp.client.ProjectMCP`。
 
 接入方式参考 [LangChain 官方 MCP Adapter](https://github.com/langchain-ai/langchain-mcp-adapters)，使用显式会话加载工具，避免每次调用重新启动 stdio 服务。
+
+原生裁剪配置参考 [LangChain ContextEditingMiddleware](https://reference.langchain.com/python/langchain/agents/middleware/context_editing/ContextEditingMiddleware)。
