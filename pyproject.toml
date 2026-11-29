@@ -54,6 +54,7 @@ mcp = [
 anime = ["yt-dlp>=2024.0.0"]
 agent = [
     "media-factory[mcp,publishing]",
+    "deepagents>=0.7.43,<0.8",
     "langchain>=1.5,<2",
     "langchain-mcp-adapters>=0.2,<1",
     "langchain-core>=1,<2",

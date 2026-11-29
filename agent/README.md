@@ -1,6 +1,6 @@
 # 独立 AI Agent
 
-本模块使用 `langchain.agents.create_agent` 管理模型决策、工具执行和后续推理，通过 `langchain_openai.ChatOpenAI` 接入模型并调用项目 MCP。业务数据经 MCP 读写 D1；本地 SQLite 保存 LangGraph 检查点、长期记忆、工具回执及故障资料；追踪、人工反馈、数据集与实验由 LangSmith 管理。
+本模块使用 `deepagents.create_deep_agent` 管理模型决策、工具执行和后续推理，通过 `langchain_openai.ChatOpenAI` 接入模型并调用项目 MCP。业务数据经 MCP 读写 D1；本地 SQLite 保存 LangGraph 检查点、长期记忆、工具回执及故障资料；追踪、人工反馈、数据集与实验由 LangSmith 管理。
 
 ## 安装与配置
 
@@ -48,13 +48,13 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 
 暂停请求在当前操作结束后的图节点边界生效，不会强行终止当前工具调用。独立部署的远程工作流继续运行；原有 stdio MCP 的本地线程任务仍受 MCP 子进程生命周期约束，退出或进程崩溃可能中断这些后台任务，恢复后应先查询任务文件与实际产物，再决定是否重新启动，不能把图检查点视作媒体计算进程的检查点。
 
-当前工具审批关闭，采集、生产、写库及发布按用户任务直接执行，不需要再次回复同意。审批策略入口为 `agent/approval_policy.py`：在 `APPROVAL_REQUIRED_TOOLS` 添加工具名即可通过 `HumanInTheLoopMiddleware(interrupt_on=...)` 启用原生审批。只读分类仍用于重试和回执去重。
+当前工具审批关闭，采集、生产、写库及发布按用户任务直接执行，不需要再次回复同意。审批策略入口为 `agent/approval_policy.py`：在 `APPROVAL_REQUIRED_TOOLS` 添加工具名即可通过 `create_deep_agent(interrupt_on=...)` 启用原生审批。只读分类仍用于重试和回执去重。
 
 缺少日期等业务信息仍通过聊天询问。操作结果不确定时，Agent 使用查询工具核对回执；不能确认时报告状态，不重复执行，也不要求人工授权重试。
 
 实现入口为 `agent/agent.py`，职责分工如下：
 
-- `agent/agent.py`：组合模型、工具、系统提示词和检查点，`create_media_agent` 返回 LangChain 实例。
+- `agent/agent.py`：组合模型、工具、系统提示词和检查点，`create_media_agent` 返回 Deep Agents 实例。
 - `agent/llm.py`：创建 `ChatOpenAI`；用量统计使用官方 `UsageMetadataCallbackHandler`。
 - `agent/mcp_client.py`：通过官方 MCP Adapter 复用会话、发现工具并处理业务拦截。
 - `agent/middleware.py`：处理业务参数校验、暂停、预算和调用回执；MCP 客户端保存在 `mcp_tools`，框架保留的 `tools` 属性仅用于注册工具列表。
@@ -67,7 +67,7 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 
 ```python
 model = create_chat_model(settings, usage)
-agent = create_agent(
+agent = create_deep_agent(
     model=model,
     tools=[*registered_tools, agent_request_input],
     system_prompt=system_prompt,
@@ -76,7 +76,7 @@ agent = create_agent(
 result = await agent.ainvoke(state, config)
 ```
 
-LangChain 负责完整的模型与工具循环；上下文摘要使用 `SummarizationMiddleware`。项目中间件处理业务参数校验、暂停和调用回执，不再自行搭建决策与执行节点。检查点使用框架支持的 `AsyncSqliteSaver`，补充业务信息通过 `interrupt/Command` 恢复。同一任务由文件锁禁止并行运行。
+Deep Agents 负责完整的模型与工具循环；上下文摘要使用 `SummarizationMiddleware`。项目中间件处理业务参数校验、暂停和调用回执，不再自行搭建决策与执行节点。检查点使用框架支持的 `AsyncSqliteSaver`，补充业务信息通过 `interrupt/Command` 恢复。同一任务由文件锁禁止并行运行。
 
 工具完成后先保存调用回执，再推进图状态。只读查询按调用 ID 缓存，允许多次轮询；有副作用的工具按工具名与规范化参数去重，避免模型换用调用 ID 重复执行。后台任务返回的 `task_path` 会随工具结果持久化。
 
@@ -104,7 +104,7 @@ Agent 根据启动工具返回的 `poll_tool` 和 `task_path` 调用查询工具
 
 ## 记忆与故障检索
 
-短期记忆由 LangChain 线程状态、`SummarizationMiddleware` 和 LangGraph `AsyncSqliteSaver` 检查点管理。长期记忆使用 LangGraph Store，按用户隔离；每轮注入已保存规则，`agent_save_memory` 保存完整规则。沿用原有用户命名空间和 `/AGENTS.md` 存储格式，新聊天可读取已有长期偏好。
+短期记忆由 Deep Agents 线程状态、原生摘要与 LangGraph `AsyncSqliteSaver` 检查点管理。长期记忆使用原生 `memory=["/memory/AGENTS.md"]` 和 `StoreBackend`，沿用 `(agent-memory, 用户标识)` 命名空间和 `/AGENTS.md` 存储键。模型通过文件工具保存用户明确要求记住的偏好，新聊天可读取已有长期偏好。
 
 故障资料通过 LangChain 的 `RecursiveCharacterTextSplitter` 分块，由 LangGraph 的 `AsyncSqliteStore.asearch` 做向量检索。Agent 需要资料时调用 `agent_search_diagnostics`。可设置 `AGENT_EMBEDDING_API_KEY`、`AGENT_EMBEDDING_BASE_URL`、`AGENT_EMBEDDING_MODEL` 和 `AGENT_EMBEDDING_DIMENSIONS`。向量维数默认 1024，须与模型输出匹配。更换向量维数时使用新知识库文件并重新导入文档。
 
@@ -158,7 +158,7 @@ python ops/desktop/diagnostics_cli.py rag-eval --database cache/rag-eval.sqlite 
 
 ### 业务 Skill
 
-创建 Agent 时注入当前业务的技能名称和描述，通过 `agent_read_skill` 读取对应 `SKILL.md` 与技能目录中的参考文件。桌面构建包含技能目录。
+通过 Deep Agents 原生 `skills=["/skills/"]` 加载业务技能，`CompositeBackend` 仅挂载当前业务对应的技能目录。框架加载技能名称和描述，模型通过 `read_file` 读取匹配的 `SKILL.md` 及参考文件。桌面构建包含技能目录。
 
 
 ### 执行状态流
@@ -173,21 +173,20 @@ Agent 接收发布预览时，将完整嵌套任务转换为摘要，相同成�
 
 ### 上下文控制
 
-优先读取当前模型由 LangChain 提供的 `model.profile.max_input_tokens`。若原生 Profile 缺失或未提供有效输入容量，在 `.env` 设置 `AGENT_MAX_INPUT_TOKENS` 为当前模型或实际部署支持的正整数容量；该值仅作缺省补充，保留 Profile 中其他能力字段。模型 Profile 是提供方集成内置的能力资料，不是向兼容接口实时探测容量。无法确定容量时明确报错，不使用固定 Token 阈值；仅查询检查点不要求模型容量。切换未知模型时需同步核对该配置。
+上下文摘要、历史保留、工具参数裁剪及长回执卸载全部使用 `create_deep_agent` 默认内置机制，不再注册额外的 `ContextEditingMiddleware` 或自定义摘要中间件，也不设置固定或比例阈值、最近消息条数和卸载大小。Deep Agents 根据模型 Profile 决定其默认策略。
 
-`ContextEditingMiddleware` 的 `ClearToolUsesEdit` 在当前 LangChain 版本只接受整数阈值，因此按容量的 40% 计算；摘要直接使用原生 `trigger=("fraction", 0.6)`，保留最近 20 条消息。不改变工具保护名单、任务状态格式和检查点恢复协议。
+模型容量优先取 `model.profile.max_input_tokens`；未知容量时通过 `.env` 的 `AGENT_MAX_INPUT_TOKENS` 补充有效的最大输入容量，再交给 Deep Agents 使用。该配置只描述模型能力，不控制上下文压缩策略。检查点查询不要求容量配置。
 
+内置文件后端保存卸载的工具回执和历史引用，模型按返回的路径读取。业务原始回执继续保存在 Journal，任务状态、去重和暂停恢复仍由原有业务机制处理。
 
-上下文超过模型最大输入容量的约 40% 时，原生 `ContextEditingMiddleware` 配合 `ClearToolUsesEdit` 清理较早的配置、账号列表和诊断查询结果，保留最近 10 条工具结果及所有工具输入参数。仅白名单查询可清理，任务启动、进度、库存产物、素材登记、发布回执、技能及交互结果均排除，新工具默认受保护。裁剪只修改当前模型请求的消息副本，不删除检查点和业务日志，也不额外调用模型。
-
-上下文达到模型最大输入容量的约 60% 时，`SummarizationMiddleware` 使用当前模型总结历史，保留最近 20 条消息；摘要明确保留任务标识、路径、发布回执和不确定操作，摘要会产生模型调用。摘要按检查点历史判断阈值，先于模型请求裁剪执行；两级阈值随当前模型容量计算，Token 使用量由框架近似估算，未包含完整系统提示词及工具定义，并非模型窗口的硬上限。工具原始回执继续保存在业务日志中。工具 Schema 保留参数描述、默认值和校验约束；所有业务工具仍注册。
-
-框架切换后旧线程检查点需要新建任务；已有业务产物、调用回执和长期偏好保留。
+当前检查点引擎标识为 `deepagents-business-v2`。此前 LangChain 或旧版 Deep Agents 线程需要新建任务；已有业务产物、调用回执和用户长期记忆保留。
 
 Agent 的 MCP 接入使用官方 `langchain-mcp-adapters`：`MultiServerMCPClient.session` 保持 stdio 长连接，`load_mcp_tools` 负责工具发现、Schema 及多模态结果转换。业务拦截器仅处理后台轮询等待、发布预览摘要和图片附件；结构化回执从 Adapter 的工具产物读取。独立命令行脚本继续使用 `media_factory_mcp.client.ProjectMCP`。
 
 接入方式参考 [LangChain 官方 MCP Adapter](https://github.com/langchain-ai/langchain-mcp-adapters)，使用显式会话加载工具，避免每次调用重新启动 stdio 服务。
 
-原生裁剪配置参考 [LangChain ContextEditingMiddleware](https://reference.langchain.com/python/langchain/agents/middleware/context_editing/ContextEditingMiddleware)。
+上下文机制参考 [Deep Agents 上下文管理](https://docs.langchain.com/oss/python/deepagents/context-engineering)。
 
 工具执行异常与 Journal 状态在同一边界处理：`ToolException` 和只读异常记为完成，副作用执行异常保留不确定状态，框架中断直接传播。这里保留自定义捕获，避免拆为 `ToolErrorMiddleware` 后额外传递回执状态；只读自动重试继续由内层 `ToolRetryMiddleware(on_failure="error")` 执行。
+
+文件操作默认使用 `StateBackend`，用户记忆使用 Store，业务技能使用目录后端。原生 `FilesystemMiddleware` 按框架默认策略将长工具结果保存到后端，模型按路径读取；本机不开放通用 Shell。通过 Harness Profile 关闭通用子 Agent，不注册 `task` 工具。
