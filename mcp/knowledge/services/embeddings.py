@@ -2,64 +2,43 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable
 
-import requests
+from langchain_openai import OpenAIEmbeddings
+from openai import APIStatusError, OpenAIError
 from langchain_core.embeddings import Embeddings
 
 from ..config import EmbeddingProfile
 
 
-class CompatibleEmbeddings(Embeddings):
-    """使用配置指定的完整 Embeddings 地址。"""
-
-    def __init__(self, profile: EmbeddingProfile):
-        self.profile = profile
-
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        vectors = []
-        profile = self.profile
-        key = profile.api_key()
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
-        for offset in range(0, len(texts), profile.batch_size):
-            batch = texts[offset:offset + profile.batch_size]
-            if any(not text.strip() for text in batch):
-                raise ValueError("Embedding 输入不得为空")
-            payload = {"model": profile.model, "input": batch, "encoding_format": "float"}
-            if profile.request_dimensions:
-                payload["dimensions"] = profile.dimensions
-            try:
-                response = requests.post(profile.endpoint, headers=headers, json=payload,
-                                         timeout=profile.timeout_seconds, allow_redirects=False)
-            except requests.RequestException:
-                raise RuntimeError("Embedding 请求未完成，请检查服务网络与配置") from None
-            if response.status_code != 200:
-                raise RuntimeError(f"Embedding 服务返回 HTTP {response.status_code}")
-            try:
-                body = response.json()
-                rows = body["data"]
-                if len(rows) != len(batch) or {row["index"] for row in rows} != set(range(len(batch))):
-                    raise ValueError("Embedding 响应顺序或数量不完整")
-                for row in sorted(rows, key=lambda item: item["index"]):
-                    vector = row["embedding"]
-                    if len(vector) != profile.dimensions or any(
-                        isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
-                        for value in vector
-                    ):
-                        raise ValueError("Embedding 响应向量维度或数值不合法")
-                    if not any(vector):
-                        raise ValueError("Embedding 服务返回零向量")
-                    vectors.append(vector)
-            except (KeyError, TypeError, ValueError):
-                raise RuntimeError("Embedding 响应格式、顺序、维度或数值不符合配置") from None
-        return vectors
-
-    def embed_query(self, text: str) -> list[float]:
-        return self.embed_documents([text])[0]
+def openai_compatible_embeddings(profile: EmbeddingProfile) -> OpenAIEmbeddings:
+    """保留完整端点配置，通过官方集成处理兼容协议与批量请求。"""
+    endpoint = profile.endpoint.rstrip("/")
+    if not endpoint.endswith("/embeddings"):
+        raise ValueError("OpenAI 兼容端点必须以 /embeddings 结尾")
+    return OpenAIEmbeddings(
+        model=profile.model,
+        base_url=endpoint.removesuffix("/embeddings"),
+        api_key=profile.api_key() or "not-required",
+        dimensions=profile.dimensions if profile.request_dimensions else None,
+        chunk_size=profile.batch_size,
+        request_timeout=profile.timeout_seconds,
+        max_retries=0,
+        check_embedding_ctx_length=False,
+        model_kwargs={"encoding_format": "float"},
+    )
 
 
-_PROVIDERS: dict[str, Callable[[EmbeddingProfile], Embeddings]] = {"openai-compatible": CompatibleEmbeddings}
+def embedding_error_message(error: OpenAIError) -> str:
+    """仅返回服务状态，不将 SDK 的响应正文、请求或凭据写入业务回执。"""
+    if isinstance(error, APIStatusError):
+        return f"Embedding 服务返回 HTTP {error.status_code}"
+    return "Embedding 请求未完成，请检查服务网络与配置"
+
+
+_PROVIDERS: dict[str, Callable[[EmbeddingProfile], Embeddings]] = {
+    "openai-compatible": openai_compatible_embeddings,
+}
 
 
 def register_embedding_provider(name: str, factory: Callable[[EmbeddingProfile], Embeddings]) -> None:

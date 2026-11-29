@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 
+from openai import OpenAIError
+
 from tools.database._errors import DatabaseConflictError, DatabaseError
 
 from ..config import EmbeddingProfile, KnowledgeSettings
 from ..infrastructure.data_api import knowledge_request as request
 from ..schemas import KnowledgeDocumentInput, PublisherExperience
-from .embeddings import create_embeddings
+from .embeddings import create_embeddings, embedding_error_message
 from .text_processing import document_fingerprint, normalize_text, split_document
 
 
@@ -118,9 +120,9 @@ class KnowledgeService:
                                "end_index": part.metadata["end_index"], "values": vector} for part, vector in zip(parts, vectors, strict=True)]
                 receipt = request("submit", **identity, chunks=chunks)
                 results.append({"job_id": job["id"], **receipt})
-            except (ValueError, RuntimeError, DatabaseError) as exc:
+            except (ValueError, RuntimeError, DatabaseError, OpenAIError) as exc:
                 # 上游错误只保留受控类别，不保存请求体、密钥和完整响应。
-                message = str(exc)
+                message = embedding_error_message(exc) if isinstance(exc, OpenAIError) else str(exc)
                 try:
                     request("fail", **identity, error=message[:500])
                 except DatabaseConflictError:

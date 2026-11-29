@@ -10,13 +10,15 @@ $env:MEDIA_FACTORY_KNOWLEDGE_CONFIG="C:/项目路径/ops/knowledge/embedding-pro
 python -m media_factory_mcp.knowledge
 ```
 
-保留已有业务依赖时使用以上 extra 组合；仅安装知识服务可只加 `--extra rag`。项目使用 wheel 的包名映射，安装需 `--no-editable`。Docker 选择 `docker build --build-arg INSTALL_KNOWLEDGE=true -t media-factory-knowledge .`，运行时挂载配置及注入环境，以 `python -m media_factory_mcp.knowledge` 启动 stdio。默认镜像不安装 RAG 依赖。
+保留已有业务依赖时使用以上 extra 组合；仅安装知识服务可只加 `--extra rag`。项目使用 wheel 的包名映射，安装需 `--no-editable`。Docker 选择 `docker build --build-arg INSTALL_KNOWLEDGE=true -t media-factory-knowledge .`，运行时挂载配置及注入环境，以 `python -m media_factory_mcp.knowledge` 启动 stdio。默认镜像不安装 RAG 依赖。知识服务与 Agent 可共用环境；Open WebUI 的 desktop extra 固定旧版 OpenAI SDK，需按现有桌面架构使用独立环境，不与 rag extra 合装。
 
 配置由 `MEDIA_FACTORY_KNOWLEDGE_CONFIG` 指向 JSON。`embedding-profiles.example.json` 提供 BGE-M3 的当前/下一切片配置及 DashScope 示例，不包含密钥。端点、模型、维度、距离、切片策略、是否传递 dimensions 参数共同决定不可混用的 profile 标识。修改凭据、超时和批大小不改变标识。
 
 凭据二选一：`api_key_env` 指定环境变量名；或 `credential_file_env` 指定保存 Wrangler OAuth TOML 文件路径的环境变量名。后者只供显式复用本机已有授权，每次向量化重新读文件，不复制凭据到 D1 或版本库。例如本机 `MEDIA_FACTORY_WRANGLER_CONFIG` 指向 Wrangler 的 `config/default.toml`；OAuth 过期需执行 `npx wrangler whoami` 刷新授权并重新调用。无人值守部署宜改用拥有 Workers AI 权限的 API Token 环境变量。普通 Cloudflare 数据管理 Token 不一定有 AI 权限。当前 DashScope 账户免费额度限制需由账户管理方处理，示例不会自动切换服务。
 
-兼容接口直接 POST 配置中的完整 `/embeddings` 地址，不引入模型 SDK。自定义协议在 `services/embeddings.py` 注册提供者工厂，返回 LangChain `Embeddings` 实例；不得增加聊天、视觉理解或生成回退。仅文本向量化是本模块的模型调用边界。
+兼容接口使用 LangChain 原生 `OpenAIEmbeddings`，沿用配置中的完整 `/embeddings` 地址，初始化时移除末尾 `/embeddings` 作为 SDK 的 `base_url`。批大小、超时和可选 dimensions 参数沿用 profile；关闭自动分词及长文本再切分，直接发送现有业务切片的原始文本，显式使用 float 编码，并关闭 SDK 自动重试。配置标识、切片 ID 和原有索引保持不变。SDK 异常转换为受控服务错误，同步失败仍按原租约记录回执，不保存响应正文。向量维度和数值由数据 Worker 在写入及查询前校验。自定义协议在 `services/embeddings.py` 注册提供者工厂，返回 LangChain `Embeddings` 实例；不得增加聊天、视觉理解或生成回退。仅文本向量化是本模块的模型调用边界。
+
+Vectorize 操作保留在 JavaScript 数据 Worker，使用官方 `VectorizeIndex` 绑定的 `upsert`、`deleteByIds` 和 `query`；Python 只调用受鉴权的数据 API。`langchain-cloudflare.CloudflareVectorize` 提供 Python REST 或 Python Worker 绑定接入，无法直接用于当前 JavaScript Worker，也不承载项目现有 revision、租约和 mutation 可见性协议，因此不新增并行直连入口。
 
 ## Cloudflare 部署
 

@@ -5,10 +5,12 @@ from typing import Annotated, Literal
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field, ValidationError
+from openai import OpenAIError
 
 from tools.database._errors import DatabaseError
 
 from ..services.knowledge_service import KnowledgeService
+from ..services.embeddings import embedding_error_message
 
 
 def register_tools(server: FastMCP) -> None:
@@ -28,6 +30,8 @@ def register_tools(server: FastMCP) -> None:
                 return {"ok": False, "error": {"code": "KNOWLEDGE_CONFIGURATION_OR_INPUT", "message": str(exc)}}
             except OSError:
                 return {"ok": False, "error": {"code": "KNOWLEDGE_CONFIGURATION", "message": "无法读取知识配置或显式凭据文件，请核对路径与权限"}}
+            except OpenAIError as exc:
+                return {"ok": False, "error": {"code": "KNOWLEDGE_EXTERNAL_SERVICE", "message": embedding_error_message(exc)}}
             except RuntimeError as exc:
                 return {"ok": False, "error": {"code": "KNOWLEDGE_EXTERNAL_SERVICE", "message": str(exc)}}
         server.tool()(invoke)
