@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import threading
 import traceback
 import uuid
@@ -109,7 +110,15 @@ def _write_task(path: Path, data: dict) -> None:
         ) as temporary:
             temporary_path = Path(temporary.name)
             temporary.write(text)
-        os.replace(temporary_path, path)
+        # Windows 轮询读取或扫描程序短暂持有文件时，等待释放后替换同一份状态。
+        for attempt in range(6):
+            try:
+                os.replace(temporary_path, path)
+                break
+            except PermissionError:
+                if os.name != 'nt' or attempt == 5:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
     finally:
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
