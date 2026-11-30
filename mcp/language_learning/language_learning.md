@@ -95,6 +95,8 @@ language_learning_poll_task(task_path)
 
 已有日期需要验收重做效果时，调用 `language_learning_start_existing_preview(publish_date, learning_mode, video_format, tts_provider)`，再轮询返回的任务。预览只读取该日期绑定的原词包，沿用词序和主体图，在独立目录生成本地成片，不上传 R2、不登记产物、不发布。语音服务可明确选择 `edge` 或 `azure`。
 
+确认重做片用于交付后，调用 `language_learning_deliver_existing_preview(task_path)`，上传该预览并更新正式产物。重做片使用包含任务标识的独立媒体地址，避免平台复用旧媒体及旧帖去重记录；其他版本的清单保持不变。不同语言的预览任务使用独立锁，可同时制作。
+
 ## 工程分层
 
 | 文件 | 职责 |

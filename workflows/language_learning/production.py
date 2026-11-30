@@ -34,8 +34,9 @@ def start_existing_preview(publish_date: str, learning_mode: str = "en-zh", vide
     def work(progress=None):
         paths = []
         for index, url in enumerate(pack["image_urls"], 1):
-            path = preview_root / "subjects" / f"{index:02d}.png"
-            download_file(unquote(urlparse(url).path).lstrip("/"), path)
+            path = preview_root / "subjects" / learning_mode / f"{index:02d}.png"
+            if not path.is_file():
+                download_file(unquote(urlparse(url).path).lstrip("/"), path)
             paths.append(path)
         if progress:
             progress("已恢复原词表及十张主体图，开始拼卡配音")
@@ -58,8 +59,49 @@ def start_existing_preview(publish_date: str, learning_mode: str = "en-zh", vide
         return {"run_id": run_id, "pack_id": pack["pack_id"], "topic": pack["topic"],
                 "words": pack["words"][learning_mode], "video": video, "preview_only": True}
 
-    return {**submit_task(cache_dir=preview_root, run_id=run_id, step=f"preview:{learning_mode}:{video_format}", fn=work),
+    return {**submit_task(cache_dir=preview_root, run_id=f"{run_id}-preview-{learning_mode}-{video_format}", step=f"preview:{learning_mode}:{video_format}", fn=work),
             "poll_tool": "language_learning_poll_task"}
+
+
+def deliver_existing_preview(task_path: str) -> dict:
+    """将已完成的原词包预览交付为正式成片，保留其他版本的清单。"""
+    import shutil
+    from tools.task_runner import poll_task
+    from tools.database.client import _request
+    from tools.publish_media.local_assets import local_video_path, materialize_github_workflow_output
+
+    task = poll_task(task_path=task_path)
+    if task['status'] != 'succeeded' or not task['result'].get('preview_only'):
+        raise ValueError("只能交付已完成的原词包预览")
+    result = task['result']
+    pack = next(item for item in _request('GET', '/v1/dashboard/language-packs')['packs']
+                if item['pack_id'] == result['pack_id'] and item['run_id'] == result['run_id'])
+    cache_root, output_root = production_dirs(result['run_id'])
+    output_root.mkdir(parents=True, exist_ok=True)
+    manifest_path = output_root / 'publish-manifest.json'
+    download_file(f"runs/language_learning/{result['run_id']}/publish-manifest.json", manifest_path)
+    config = language_learning_get_production_config(pack['topic'])
+    video = dict(result['video'])
+    parts = []
+    for part in video['video_parts']:
+        source = Path(part['output_path'])
+        destination = output_root / 'rebuild' / video['learning_mode'] / video['video_format'] / f"{source.stem}-rebuild-{task['task_id']}.mp4"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        parts.append({**part, 'output_path': str(destination)})
+    video['video_parts'] = parts
+    video['output_paths'] = [part['output_path'] for part in parts]
+    rendered = {'run_id': result['run_id'], 'publish_date': pack['publish_date'], 'topic': pack['topic'],
+                'production_source': 'github_workflow', 'cache_dir': str(cache_root),
+                'output_dir': str(output_root), 'videos': [video]}
+    manifest = attach_publish_manifest(rendered, pack['words'], config['publish_config'])
+    remote = upload_publish_assets_to_r2(manifest['manifest_path'])
+    for record in remote['production_outputs']['records']:
+        destination = local_video_path(record)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(video['output_paths'][0], destination)
+        materialize_github_workflow_output(record)
+    return remote
 
 
 async def run(publish_date: str, work_dir: Path, plan: dict, *, production_source: str = "local_mcp") -> dict:
