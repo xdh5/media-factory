@@ -93,6 +93,8 @@ language_learning_poll_task(task_path)
 └─ media_factory_mcp._task_runner.poll_task
 ```
 
+已有日期需要验收重做效果时，调用 `language_learning_start_existing_preview(publish_date, learning_mode, video_format, tts_provider)`，再轮询返回的任务。预览只读取该日期绑定的原词包，沿用词序和主体图，在独立目录生成本地成片，不上传 R2、不登记产物、不发布。语音服务可明确选择 `edge` 或 `azure`。
+
 ## 工程分层
 
 | 文件 | 职责 |

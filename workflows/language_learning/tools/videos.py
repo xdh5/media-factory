@@ -1,19 +1,19 @@
 """以固定单词卡、双语配音生成竖版词汇视频。"""
 
-import json, shutil, subprocess
+import json, math, shutil, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw
 from tools.database.production_records import commit_production_outputs
 from tools.generate_final_video import generate_final_video, safe_filename
 from tools.generate_sticker import generate_sticker
 from tools.generate_tts import generate_tts
+from tools.generate_tts.generate_tts_azure import generate_tts_azure
 from tools.generate_tts._pipeline import run_ffmpeg
 from tools.generate_final_video._ffmpeg import _probe, _executable
 from workflows.language_learning.parameters import (
     CARD_CANVAS_SIZE,
     COUNTDOWN_AUDIO_PATH,
     DEFAULT_VIDEO_FORMATS,
-    QUIZ_POST_QUESTION_TRIM_SECONDS,
     SUPPORTED_VIDEO_FORMATS,
     WORDS_PER_TASK,
     publish_date_from_run_id,
@@ -27,6 +27,28 @@ from workflows.language_learning.tools.delivery import build_video_title
 
 VIDEO_SIZE = f"{CARD_CANVAS_SIZE[0]}x{CARD_CANVAS_SIZE[1]}"
 QUIZ_VIDEO_FPS = 30
+
+
+def _generate_timed_narration(script: list[dict], pauses: list[float], output: Path) -> dict:
+    """业务层安排每句停顿，音频采样和画面时长统一对齐到视频帧。"""
+    segments = []
+    timeline = []
+    cursor = 0.0
+    for index, (line, pause) in enumerate(zip(script, pauses), 1):
+        synthesize = generate_tts_azure if line['voice'].startswith('azure:') else generate_tts
+        result = synthesize([line], output.parent / f"line-{index:02d}" / "speech.wav")
+        speech_duration = math.ceil(_probe(Path(result['output_path']))['duration'] * QUIZ_VIDEO_FPS) / QUIZ_VIDEO_FPS
+        duration = speech_duration + round(pause * QUIZ_VIDEO_FPS) / QUIZ_VIDEO_FPS
+        path = output.parent / f"line-{index:02d}" / "timed.wav"
+        run_ffmpeg(_executable('ffmpeg'), ['-i', result['output_path'], '-af',
+            f"aresample=48000,apad,atrim=end_sample={round(duration * 48000)}",
+            '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', str(path)], '编排配音停顿')
+        segments.append(path)
+        timeline.append({**line, 'start': cursor, 'end': cursor + duration,
+                         'duration': duration, 'speech_duration': speech_duration})
+        cursor += duration
+    concatenate_narration(_executable('ffmpeg'), segments, output, '拼接业务配音', sample_rate=48000)
+    return {'output_path': str(output), 'timeline': timeline, 'total_duration': cursor}
 
 
 
@@ -151,8 +173,9 @@ def _one_mode(
         script.append({"text": word["english"], "voice": english_voice})
         script.append({"text": word[target_key], "voice": target_voice})
     try:
-        tts = generate_tts(
+        tts = _generate_timed_narration(
             script,
+            [pause for _ in rows for pause in (language_pause, word_pause)],
             segment_dir / "narration.wav",
         )
     except Exception as extra:
@@ -248,11 +271,12 @@ def _one_quiz_mode(
     countdown_video_duration = float(countdown_sticker["duration"])
 
     def _one_word_tts(index: int, word: dict) -> dict:
-        return generate_tts(
+        return _generate_timed_narration(
             [
                 {"text": question_text, "voice": question_voice, "rate": "+0%"},
                 {"text": word[target_key], "voice": target_voice},
             ],
+            [countdown_video_duration, word_pause],
             segment_dir / "tts" / f"w{index:02d}" / "narration.wav",
         )
 
@@ -277,15 +301,8 @@ def _one_quiz_mode(
         if len(cues) != 2:
             raise VocabularyVideoError(f"第 {index} 个词的问答配音时间轴必须正好有 2 条")
         question_cue, answer_cue = cues
-        question_duration = float(question_cue["duration"])
         answer_duration = float(answer_cue["duration"])
-        original_prompt_duration = max(0.05, question_duration - countdown_video_duration)
-        shortened_pause = min(
-            QUIZ_POST_QUESTION_TRIM_SECONDS,
-            max(0.0, original_prompt_duration - 0.05),
-        )
-        prompt_duration = original_prompt_duration - shortened_pause
-        answer_duration += shortened_pause
+        prompt_duration = float(question_cue['speech_duration'])
         hidden_card = _build_hidden_quiz_card(card, quiz_card_dir, f"w{index:02d}")
         shots.append({
             "id": f"w{index:02d}-question",
@@ -318,7 +335,6 @@ def _one_quiz_mode(
             "start": round(cursor, 3),
             "countdown_start": round(cursor + prompt_duration, 3),
             "answer_start": round(cursor + prompt_duration + countdown_video_duration, 3),
-            "answer_display_extension": round(shortened_pause, 3),
             "end": round(cursor + word_duration, 3),
             "duration": round(word_duration, 3),
         })

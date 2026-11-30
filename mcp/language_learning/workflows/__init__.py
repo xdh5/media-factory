@@ -58,6 +58,6 @@ ALL_TOOLS = (
 
 __all__ = ["ALL_TOOLS"]
 
-from .production import language_learning_start_production
+from .production import language_learning_start_production, language_learning_start_existing_preview
 
-ALL_TOOLS = (*ALL_TOOLS, language_learning_start_production)
+ALL_TOOLS = (*ALL_TOOLS, language_learning_start_production, language_learning_start_existing_preview)

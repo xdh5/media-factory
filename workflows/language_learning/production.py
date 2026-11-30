@@ -13,6 +13,55 @@ from .parameters import production_dirs, WORDS_PER_TASK
 from tools.r2_files import download_file
 
 
+def start_existing_preview(publish_date: str, learning_mode: str = "en-zh", video_format: str = "quiz", tts_provider: str = "edge") -> dict:
+    """使用日期原词包制作本地预览，不上传或登记产物。"""
+    from tools.database.client import _request
+    from tools.task_runner import submit_task
+    from .parameters import production_run_id, SUPPORTED_LEARNING_MODES, SUPPORTED_VIDEO_FORMATS
+
+    if learning_mode not in SUPPORTED_LEARNING_MODES or video_format not in SUPPORTED_VIDEO_FORMATS:
+        raise ValueError("不支持的语言方向或视频版本")
+    if tts_provider not in {"edge", "azure"}:
+        raise ValueError("不支持的语音服务")
+    run_id = production_run_id(publish_date)
+    packs = _request("GET", "/v1/dashboard/language-packs")["packs"]
+    pack = next((item for item in packs if item.get("run_id") == run_id and item.get("publish_date") == publish_date), None)
+    if pack is None:
+        raise ValueError("该日期没有原词包，不能制作对应预览")
+    cache_root, _ = production_dirs(run_id)
+    preview_root = cache_root / "preview"
+
+    def work(progress=None):
+        paths = []
+        for index, url in enumerate(pack["image_urls"], 1):
+            path = preview_root / "subjects" / f"{index:02d}.png"
+            download_file(unquote(urlparse(url).path).lstrip("/"), path)
+            paths.append(path)
+        if progress:
+            progress("已恢复原词表及十张主体图，开始拼卡配音")
+        config = language_learning_get_production_config(pack["topic"], [learning_mode])
+        if tts_provider == "azure":
+            config["voices"] = {key: f"azure:{voice}" for key, voice in config["voices"].items()}
+        cards = compose_fixed_cards_from_subjects(paths, pack["words"][learning_mode], learning_mode,
+            pack["words"]["_topic_english"], preview_root / "cards" / learning_mode)
+        # 预览使用独立目录，避免覆盖已交付成片和发布清单。
+        from .tools.videos import _one_quiz_mode, _one_mode
+        from .parameters import COUNTDOWN_AUDIO_PATH
+        if video_format == "quiz":
+            video = _one_quiz_mode(learning_mode, Path(cards["output_dir"]), pack["words"][learning_mode],
+                preview_root / learning_mode, preview_root / "output", pack["topic"], config["word_pause"],
+                config["voices"], config["voices"], COUNTDOWN_AUDIO_PATH)
+        else:
+            video = _one_mode(learning_mode, Path(cards["output_dir"]), pack["words"][learning_mode],
+                preview_root / learning_mode, preview_root / "output", pack["topic"], config["language_pause"],
+                config["word_pause"], config["voices"], run_id)
+        return {"run_id": run_id, "pack_id": pack["pack_id"], "topic": pack["topic"],
+                "words": pack["words"][learning_mode], "video": video, "preview_only": True}
+
+    return {**submit_task(cache_dir=preview_root, run_id=run_id, step=f"preview:{learning_mode}:{video_format}", fn=work),
+            "poll_tool": "language_learning_poll_task"}
+
+
 async def run(publish_date: str, work_dir: Path, plan: dict, *, production_source: str = "local_mcp") -> dict:
     """领取词包、拼卡、配音、合成并上传，内部步骤直接传递结果。"""
     claimed = await asyncio.to_thread(language_learning_claim_pack, publish_date)
