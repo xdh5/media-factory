@@ -40,7 +40,6 @@ only-include = ["workflows", "mcp", "tools", "agent", "apps/desktop", "ops/anime
 only-include = ["workflows", "mcp", "tools", "agent", "apps/desktop", "ops", ".github/scripts", ".agents/skills", "integrations/media-publisher/python", "pyproject.toml", "uv.lock", "LICENSE"]
 
 [project.optional-dependencies]
-rag = ["mcp>=1.26,<2", "langchain-core>=1,<2", "langchain-text-splitters>=1,<2", "langchain-openai>=1.7.3,<2", "unstructured[md,docx]>=0.18,<0.19"]
 publishing = ["media-publisher-python==0.1.0"]
 mcp = [
     "mcp>=1.26,<2",
@@ -53,7 +52,7 @@ mcp = [
 ]
 anime = ["yt-dlp>=2024.0.0"]
 agent = [
-    "media-factory[mcp,publishing,rag]",
+    "media-factory[mcp,publishing]",
     "deepagents>=0.7.43,<0.8",
     "langchain>=1.5,<2",
     "langchain-mcp-adapters>=0.2,<1",
@@ -63,7 +62,6 @@ agent = [
     "langsmith>=0.14.16,<1",
     "langgraph>=1.0,<2",
     "langgraph-checkpoint-sqlite>=3.1.2,<4",
-    "langchain-text-splitters>=1,<2",
     "httpx>=0.28,<1",
     "jsonschema>=4.23,<5",
     "fastapi>=0.115",
@@ -82,7 +80,6 @@ cache-dir = "cache/ruff"
 required-version = "==0.13.9"
 conflicts = [
     [{ extra = "agent" }, { extra = "desktop" }],
-    [{ extra = "rag" }, { extra = "desktop" }],
 ]
 
 [tool.uv.workspace]

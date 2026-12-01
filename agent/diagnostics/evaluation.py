@@ -61,9 +61,9 @@ def diagnostic_scores(run, example):
     ]}
 
 
-async def evaluate_rag(knowledge, dataset_name, k=5):
+async def evaluate_diagnostics(knowledge, dataset_name, k=5):
     if any(item["kind"] == "error" for item in await knowledge.list_documents()):
-        raise ValueError("评估必须使用未导入待评估错误查询的独立文档索引")
+        raise ValueError("评估必须使用未导入待评估错误查询的独立完整文档库")
     if not 1 <= k <= 20:
         raise ValueError("K 必须在 1 到 20 之间")
 
@@ -76,7 +76,7 @@ async def evaluate_rag(knowledge, dataset_name, k=5):
     # 实验显式启用追踪，评估结果与样本由 LangSmith 关联。
     with tracing_context(enabled=True, client=client):
         experiment = await client.aevaluate(target, data=dataset_name,
-            evaluators=[diagnostic_scores], experiment_prefix="media-factory-rag",
+            evaluators=[diagnostic_scores], experiment_prefix="media-factory-diagnostics",
             max_concurrency=1, metadata={"k": k, "业务": "故障诊断"})
     return {"experiment": experiment.experiment_name, "experiment_id": str(experiment.experiment_id),
             "url": experiment.url, "dataset": dataset_name}

@@ -354,13 +354,6 @@ async def import_project():
     return {"imported": len(documents)}
 
 
-@app.post("/api/knowledge/reindex", dependencies=[Depends(authenticated)])
-async def reindex():
-    from agent.diagnostics.knowledge import KnowledgeBase
-    with agent_tracing():
-        return await KnowledgeBase(DATABASE).reindex()
-
-
 @app.post("/api/langsmith/datasets", dependencies=[Depends(authenticated)])
 async def upload_cases(request: Request):
     from agent.diagnostics.evaluation import upload_diagnostic_cases
@@ -368,12 +361,12 @@ async def upload_cases(request: Request):
     return await asyncio.to_thread(upload_diagnostic_cases, body["cases"], body["dataset"])
 
 
-@app.post("/api/langsmith/evaluate-rag", dependencies=[Depends(authenticated)])
+@app.post("/api/langsmith/evaluate-diagnostics", dependencies=[Depends(authenticated)])
 async def evaluate(request: Request):
     from agent.diagnostics.knowledge import KnowledgeBase
-    from agent.diagnostics.evaluation import evaluate_rag
+    from agent.diagnostics.evaluation import evaluate_diagnostics
     body = await request.json()
-    return await evaluate_rag(KnowledgeBase(DATABASE), body["dataset"], body.get("k", 5))
+    return await evaluate_diagnostics(KnowledgeBase(DATABASE), body["dataset"], body.get("k", 5))
 
 
 @app.post("/api/shutdown", dependencies=[Depends(authenticated)])

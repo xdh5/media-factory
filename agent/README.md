@@ -106,7 +106,7 @@ Agent 根据启动工具返回的 `poll_tool` 和 `task_path` 调用查询工具
 
 短期记忆由 Deep Agents 线程状态、原生摘要与 LangGraph `AsyncSqliteSaver` 检查点管理。长期记忆使用原生 `memory=["/memory/AGENTS.md"]` 和 `StoreBackend`，沿用 `(agent-memory, 用户标识)` 命名空间和 `/AGENTS.md` 存储键。模型通过文件工具保存用户明确要求记住的偏好，新聊天可读取已有长期偏好。
 
-故障资料通过 LangChain 的 `RecursiveCharacterTextSplitter` 分块，由 LangGraph 的 `AsyncSqliteStore.asearch` 做向量检索。Agent 需要资料时调用 `agent_search_diagnostics`。可设置 `AGENT_EMBEDDING_API_KEY`、`AGENT_EMBEDDING_BASE_URL`、`AGENT_EMBEDDING_MODEL` 和 `AGENT_EMBEDDING_DIMENSIONS`。向量维数默认 1024，须与模型输出匹配。更换向量维数时使用新知识库文件并重新导入文档。
+故障资料在本机数据库保存完整原文，按关键词查找并返回全文与来源；不切片、不调用Embedding服务。Agent需要资料时使用 agent_search_diagnostics。
 
 ## LangSmith
 
@@ -127,15 +127,15 @@ LangSmith API Key 与模型服务密钥独立，在 LangSmith 设置页创建。
 
 ## 故障诊断数据集与实验
 
-先准备独立文档索引，再将有来源的 JSON 标注集上传为新的 LangSmith 数据集：
+先准备独立文档库，再将有来源的 JSON 标注集上传为新的 LangSmith 数据集：
 
 ```powershell
-python ops/desktop/diagnostics_cli.py index --database cache/rag-eval.sqlite --documents cache/diagnostics/documents
+python ops/desktop/diagnostics_cli.py index --database cache/diagnostic-eval.sqlite --documents cache/diagnostics/documents
 python ops/desktop/diagnostics_cli.py upload-cases --dataset media-factory-diagnostics --cases cache/diagnostics/cases.json
-python ops/desktop/diagnostics_cli.py rag-eval --database cache/rag-eval.sqlite --dataset media-factory-diagnostics
+python ops/desktop/diagnostics_cli.py evaluate --database cache/diagnostic-eval.sqlite --dataset media-factory-diagnostics
 ```
 
-首次上传创建新数据集；后续样本编辑和版本管理在 LangSmith 完成。样本保留 `id`、`query`、`provenance`、`relevant_sources`、`expected_term_groups`、`annotation_source`，不能把评估查询导入文档索引。
+首次上传创建新数据集；后续样本编辑和版本管理在 LangSmith 完成。样本保留 `id`、`query`、`provenance`、`relevant_sources`、`expected_term_groups`、`annotation_source`，不能把评估查询导入文档库。
 
 `Client.aevaluate` 负责运行样本、保存实验和关联评估反馈。项目只提供来源召回率、来源相关性和诊断关键词命中三个领域评分函数，不再自行管理评估表或汇总报告。关键词命中不代表诊断正确；实际答案的正确性在 LangSmith 进行人工标注。命令返回原生实验链接，不会自动运行生产或发布。
 

@@ -20,3 +20,5 @@
 工具在 workflows/business.py 按业务组合现有服务；注册清单仅包含以上12项。内部提示和校验函数保留为业务实现，不单独暴露。公共规则放在 config/server.py，具体交互见项目 collect-finance-copy 和 produce-finance-video 技能。
 
 采集内容由宿主去广告、改写并生成全部定稿字段，入库时统一校验。制作直接使用定稿，分镜、翻译、重点句和章节由宿主生成。MCP 不调用外部通用模型；语音合成与转写保留。GitHub Runner 在 MCP 外的既有模型调用独立保留。所有耗时步骤返回 task_path，finance_get_task 完成后读取 result，采集须额外确认 completed=true。
+
+优秀稿件使用 finance_list_writing_cases 查看标题目录、finance_get_writing_case 读取完整原文、finance_save_writing_cases 保存全文，finance_start_collect_writing_cases 按作者准备完整稿件。标题相关性由宿主判断。

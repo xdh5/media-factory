@@ -26,19 +26,12 @@ COPY ops/anime/ ops/anime/
 COPY .github/scripts/ .github/scripts/
 COPY .agents/skills/ .agents/skills/
 ARG INSTALL_AGENT=false
-ARG INSTALL_KNOWLEDGE=false
 RUN --mount=type=cache,target=/root/.cache/uv \
-    knowledge_extra=""; \
-    if [ "$INSTALL_KNOWLEDGE" = "true" ]; then knowledge_extra="--extra rag"; fi; \
     if [ "$INSTALL_AGENT" = "true" ]; then \
-        uv sync --locked --no-editable --no-dev --extra agent $knowledge_extra; \
+        uv sync --locked --no-editable --no-dev --extra agent; \
     else \
-        uv sync --locked --no-editable --no-dev --extra mcp --extra publishing $knowledge_extra; \
+        uv sync --locked --no-editable --no-dev --extra mcp --extra publishing; \
     fi
-RUN if [ "$INSTALL_AGENT" = "true" ] || [ "$INSTALL_KNOWLEDGE" = "true" ]; then \
-        python -m nltk.downloader -d /opt/nltk_data punkt_tab averaged_perceptron_tagger_eng; \
-    fi
-ENV NLTK_DATA=/opt/nltk_data
 ENV MEDIA_FACTORY_WORKSPACE=/app \
     MEDIA_PUBLISHER_DIR=/app/integrations/media-publisher \
     PYTHONSAFEPATH=1

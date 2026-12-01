@@ -148,10 +148,6 @@ def main():
             dependency_marker.write_text(dependency_identity, encoding="utf-8")
         subprocess.run(["uv", "pip", "install", "--python", str(environment_root / "python.exe"),
                         "--no-deps", "--reinstall", *packages], cwd=ROOT, env=environment, check=True)
-    # 将官方解析器的语言资源放入 Agent 运行时，发布后不依赖用户目录。
-    subprocess.run([str(agent_runtime / "python.exe"), "-m", "nltk.downloader",
-                    "-d", str(agent_runtime / "nltk_data"), "punkt_tab", "averaged_perceptron_tagger_eng"],
-                   cwd=ROOT, env=environment, check=True)
     (CACHE / "build-check-webui").mkdir(parents=True, exist_ok=True)
     check_environment = {**environment, "DATA_DIR": str(CACHE / "build-check-webui"), "OFFLINE_MODE": "true",
                          "HF_HUB_OFFLINE": "1", "RAG_EMBEDDING_ENGINE": "openai", "FROM_INIT_PY": "true",

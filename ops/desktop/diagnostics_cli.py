@@ -1,4 +1,4 @@
-"""导入故障知识和 LangSmith 数据集，执行原生 RAG 实验。"""
+"""导入故障知识和 LangSmith 数据集，执行诊断评估。"""
 
 import argparse
 import asyncio
@@ -8,14 +8,14 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 
-from agent.diagnostics.evaluation import evaluate_rag, upload_diagnostic_cases
+from agent.diagnostics.evaluation import evaluate_diagnostics, upload_diagnostic_cases
 from agent.diagnostics.knowledge import KnowledgeBase
 from agent.diagnostics.tracing import agent_tracing, tracing_settings
 
 
 async def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["index", "upload-cases", "rag-eval", "langsmith", "import-errors"])
+    parser.add_argument("command", choices=["index", "upload-cases", "evaluate", "langsmith", "import-errors"])
     parser.add_argument("--database", type=Path, default=ROOT / "data/desktop/agent.sqlite")
     parser.add_argument("--cases", type=Path, default=ROOT / "cache/diagnostics/cases.json")
     parser.add_argument("--dataset", default="media-factory-diagnostics")
@@ -41,8 +41,8 @@ async def main():
         elif args.command == "upload-cases":
             data = json.loads(args.cases.read_text(encoding="utf-8"))
             report = await asyncio.to_thread(upload_diagnostic_cases, data["cases"], args.dataset)
-        elif args.command == "rag-eval":
-            report = await evaluate_rag(knowledge, args.dataset, args.k)
+        elif args.command == "evaluate":
+            report = await evaluate_diagnostics(knowledge, args.dataset, args.k)
         else:
             report = tracing_settings()
     text = json.dumps(report, ensure_ascii=False, indent=2)
