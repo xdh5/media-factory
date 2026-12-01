@@ -18,14 +18,16 @@ description: 采集认知提升口播，审核并完成口播正文、分镜、�
 ## 采集和审核
 
 1. `finance_manage_authors` 管理作者；`finance_start_collection` 用 `share_text` 采单条，或用 `count` 分配作者配额。
-2. 用 `finance_get_task` 读取原文和提示词，依次完成审核、校对、撰稿、发布文案、分镜和 SSML。内容判断与生成由宿主 Agent 完成。
+2. 用 `finance_get_task` 读取原文和提示词，先审形式：对白、访谈、问答或多人轮流发言直接skip，reason说明“非独白”，text留空，按continuation继续补下一篇；不改成独白。单人讲述多个故事人物可收录。通过后完成校对、正文整理、发布文案、分镜和SSML。内容判断与生成由宿主 Agent 完成。
 3. 校对稿保存为 `text`：删除广告并将原文逐字记录到 `ad_segments`，补标点、纠正误识、清理冗余称呼，保留事实、数字、例子和论证顺序。无广告填空数组。
 
-统一按项目 `mcp/finance/prompts/editorial-rewrite.md` 改写：保留校对稿或已有正文的核心观点、论证、例子、信息量与顺序，调整开头、措辞和口播节奏。篇幅按改写提示词要求；用户仅给主题时先独立建立底稿，再按同一提示词整理，不把参考案例当作本篇事实来源。发布文案、分镜、配音分别遵循同目录的 `editorial-metadata.md`、`editorial-storyboard.md`、`editorial-ssml.md`。时长以实际配音为准，不加硬性字数拦截。
+统一使用 `mcp/finance/prompts/editorial-rewrite.md` 整理原稿独白。直接采用适用于用户提供、自有或已获使用许可的原稿，保留原句与论证顺序，只按2500～3000字做必要增删，清理广告与导流，必要账号称呼改“三藏”，多个故事人物按西游记角色统一映射；原稿必须已是独白，非独白直接弃稿补下一篇。原稿或直接采用条件缺失时说明，不自动切换其他模式。`editorial-write.md` 保留独立写作规则，不进入默认流程。
 
-## 写作前选案例
+正文仅输出独白，不含主题或标题；topic及发布文案、分镜、配音分别按定稿字段和 `editorial-metadata.md`、`editorial-storyboard.md`、`editorial-ssml.md` 生成。时长以实际配音为准，不加硬性字数拦截。
 
-先用 `finance_list_writing_cases(limit=100)` 读取数据库标题目录，有 next_cursor 时读完所有页。宿主按今日主题、人物困境和核心冲突选最相关的一篇，再调用 `finance_get_writing_case(case_id)` 读取完整原文，不只看标题，不切片检索。案例主要用于学习通用结构、冲突递进、情绪与节奏；本篇原稿的事实、例子与论证顺序优先，措辞独立组织，不逐句对应或替换名词复刻，不把案例当亲历或事实证据。
+## 案例参考库
+
+默认rewrite直接处理本篇原稿，不强制另选案例。用户指定参考案例时，用 `finance_list_writing_cases(limit=100)` 读完标题目录，选最相关的一篇，再用 `finance_get_writing_case(case_id)` 读取全文。案例不覆盖本篇原稿，不默认允许全文复用，不切片检索，不把案例当亲历或事实证据。
 
 优秀案例目标50篇，原文与作者、链接、指标和采集口径均保存在数据库，不写入GitHub。采集使用 `finance_start_collect_writing_cases(profile_url,count=50,min_likes=800,scan_limit=200)`，以 `finance_get_task` 跟进；宿主审核完整结果后用 `finance_save_writing_cases(records)` 保存，每篇包含 id、title、content、metadata。已有案例按id更新，不占用生产原稿。
 
@@ -33,14 +35,14 @@ description: 采集认知提升口播，审核并完成口播正文、分镜、�
 
 ## 定稿字段与入库
 
-撰稿、改写和发布文案中的网络表达由宿主大模型根据本篇主题直接选择，不为选梗联网检索，不维护固定词表，不宣称实时热度；已有定稿不批量重做。
+发布文案中的网络表达由宿主大模型根据本篇主题直接选择，不为选梗联网检索，不维护固定词表，不宣称实时热度；已有定稿不批量重做。
 
 将以下内容合并为 `editorial`，正文变更时同步更新分镜、SSML 和切片行号。
 
 | 字段 | 内容 |
 | --- | --- |
-| `topic`、`article` | 主题、改写正文 |
-| `source_hook` | 正文开头的具体冲突钩子 |
+| `topic`、`article` | 本篇主题、独白正文 |
+| `source_hook` | 整理后正文的第一句，不另造钩子 |
 | `db_source_hook` | 从校对稿连续摘录的相关原文，仅用于来源核对 |
 | `replacements` | 实际措辞替换的 `from`、`to` 数组，无则空数组 |
 | `title`、`short_title`、`hashtags` | 完整标题、短标题、四个不带井号的标签 |
