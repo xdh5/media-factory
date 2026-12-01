@@ -1,4 +1,4 @@
-"""OpenAI 兼容网关、人工审批、视频预览与诊断管理入口。"""
+"""OpenAI 兼容网关、人工审批、视频预览与任务管理入口。"""
 
 from tools.resources import package_resource_path
 
@@ -274,8 +274,7 @@ async def media(encoded: str, signature: str):
 
 @app.get("/api/overview", dependencies=[Depends(authenticated)])
 async def overview():
-    from agent.diagnostics.knowledge import KnowledgeBase
-    return {"active_tasks": sorted(runtime.active), "documents": await KnowledgeBase(DATABASE).list_documents(),
+    return {"active_tasks": sorted(runtime.active),
             "langsmith": tracing_settings(), "configuration": list(dotenv_values(HOME / "config.env")),
             "home": str(HOME)}
 
@@ -321,52 +320,6 @@ async def configure(request: Request):
     os.environ.update({key: value for key, value in configuration.items() if value is not None})
     langsmith_client.cache_clear()
     return {"saved": True, "message": "模型配置已生效；MCP 业务配置变更后请重启客户端"}
-
-
-@app.post("/api/knowledge/search", dependencies=[Depends(authenticated)])
-async def search(request: Request):
-    from agent.diagnostics.knowledge import KnowledgeBase
-    body = await request.json()
-    with agent_tracing():
-        return await KnowledgeBase(DATABASE).search(body["query"], k=min(20, max(1, body.get("k", 5))))
-
-
-@app.post("/api/knowledge/ingest", dependencies=[Depends(authenticated)])
-async def ingest(request: Request):
-    from agent.diagnostics.knowledge import KnowledgeBase
-    body = await request.json()
-    if body.get("kind") == "solution" and body.get("verified") is not True:
-        raise HTTPException(400, "解决方案必须经人工核验")
-    with agent_tracing():
-        identity = await KnowledgeBase(DATABASE).ingest(body["source"], body["content"], body.get("kind", "document"), body.get("evidence", ""))
-    return {"id": identity}
-
-
-@app.post("/api/knowledge/import-project", dependencies=[Depends(authenticated)])
-async def import_project():
-    from agent.diagnostics.knowledge import KnowledgeBase
-    knowledge = KnowledgeBase(DATABASE)
-    documents = []
-    paths = list((WORKSPACE / "agent").glob("*.md"))
-    for path in paths:
-        with agent_tracing():
-            documents.append(await knowledge.ingest(str(path.relative_to(WORKSPACE)), path.read_text(encoding="utf-8")))
-    return {"imported": len(documents)}
-
-
-@app.post("/api/langsmith/datasets", dependencies=[Depends(authenticated)])
-async def upload_cases(request: Request):
-    from agent.diagnostics.evaluation import upload_diagnostic_cases
-    body = await request.json()
-    return await asyncio.to_thread(upload_diagnostic_cases, body["cases"], body["dataset"])
-
-
-@app.post("/api/langsmith/evaluate-diagnostics", dependencies=[Depends(authenticated)])
-async def evaluate(request: Request):
-    from agent.diagnostics.knowledge import KnowledgeBase
-    from agent.diagnostics.evaluation import evaluate_diagnostics
-    body = await request.json()
-    return await evaluate_diagnostics(KnowledgeBase(DATABASE), body["dataset"], body.get("k", 5))
 
 
 @app.post("/api/shutdown", dependencies=[Depends(authenticated)])

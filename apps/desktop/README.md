@@ -4,14 +4,14 @@
 
 完整交付目录包含 `MediaFactory.exe`、Electron 资源、两个独立内嵌 Python、原版 Open WebUI、已安装的业务包和 FFmpeg。无需安装 Python、Node.js 或 Docker，不创建服务，不修改系统环境变量，不需要管理员权限。不要只复制 EXE，必须保留同目录资源。
 
-双击 `MediaFactory.exe` 会先显示启动提示，随后打开原版 Open WebUI。界面默认启用上游轻量模式，跳过本地向量库及部分本地音频组件；需要界面自带本地文档检索或语音组件时，可设置 `USE_SLIM_DOCKER=false`。项目故障知识与视频生产由独立 Agent 和 MCP 提供。项目内启动自动读取现有 `.env`，不弹配置窗口；模型列表显示 `AGENT_MODEL` 配置的实际模型，业务路由将请求交给动漫、财经、语言学习或发布 Agent。关闭主聊天窗口会退出客户端并回收它启动的服务、MCP、浏览器发布进程和 FFmpeg；不会终止其他软件启动的 Python 进程。
+双击 `MediaFactory.exe` 会先显示启动提示，随后打开原版 Open WebUI。界面默认启用上游轻量模式，跳过本地向量库及部分本地音频组件；需要界面自带本地文档检索或语音组件时，可设置 `USE_SLIM_DOCKER=false`。视频生产由独立 Agent 和 MCP 提供。项目内启动自动读取现有 `.env`，不弹配置窗口；模型列表显示 `AGENT_MODEL` 配置的实际模型，业务路由将请求交给动漫、财经、语言学习或发布 Agent。关闭主聊天窗口会退出客户端并回收它启动的服务、MCP、浏览器发布进程和 FFmpeg；不会终止其他软件启动的 Python 进程。
 
 默认数据目录为 `%APPDATA%\MediaFactory`，与程序目录分离。可通过启动进程的 `MEDIA_FACTORY_HOME` 指定另一个可写目录。升级时替换程序目录，保留数据目录。同一构建版本仅在首次启动时同步发布器运行资源；Agent 模型与故障检索模块在实际请求时加载，MCP 在 GUI 启动等待页期间连接，工具就绪后进入聊天界面，随后保持会话供后续任务使用。
 
 数据目录内容：
 
 - `config.env`：模型及业务凭据，只保存在本机，不回显配置值。
-- `agent.sqlite`：Agent 检查点、调用回执、暂停请求和故障知识。
+- `agent.sqlite`：Agent 检查点、调用回执及暂停请求。
 - `open-webui`：原版聊天界面的数据库及上传文件。
 - `workspace/data`、`workspace/cache`：现有业务模块使用的数据、后台任务文件及成片。
 - `logs`：入盘前原始的本地服务日志。
@@ -34,7 +34,6 @@ LANGSMITH_PROJECT=media-factory
 LANGSMITH_ENDPOINT=https://apac.api.smith.langchain.com
 ```
 
-故障资料保存完整原文，按关键词查找，不需要Embedding接口。
 
 视频生产、云端工作流和平台发布仍需要原业务凭据及授权。浏览器发布适配器沿用项目已有 media-publisher 源码与运行资源，构建机会一并复制；OAuth、扫码登录和平台账号授权不会预置。工具审批当前关闭，发布按用户任务执行。
 
@@ -52,23 +51,13 @@ Open WebUI 将聊天 ID 转发到本地 OpenAI 兼容网关。每个用户的聊
 
 ## 故障诊断、记忆和评估
 
-管理窗口可导入项目文档、录入历史错误、按关键词查找并保存已核验的解决方案。完整故障资料保存在 `agent.knowledge.sqlite`，旧版故障资料如有需要可重新导入。Agent 根据故障按需检索并引用来源。
 
 同一聊天的短期记忆由 LangGraph 检查点维护。跨聊天偏好使用 Deep Agents 原生长期记忆（底层使用 LangGraph Store），按用户保存在 `agent.sqlite`。
 
 执行链路、模型用量、耗时、异常、人工反馈、数据集与实验由 LangSmith 管理。管理页提供启用状态和入口；同一聊天按 `thread_id` 关联。未启用时不写本地 Trace；旧本地执行记录保留，未自动上传。模型费用依赖 LangSmith 对应模型价格配置。
 
-人工验收和诊断正确性在 LangSmith 标注。诊断实验通过原生 `Client.aevaluate` 执行，项目提供来源召回率、来源相关性和关键词命中的领域评分；关键词命中不等同于答案正确，不自动转换为验收标签。
+人工验收与执行追踪使用 LangSmith。
 
-源码运行示例：
-
-```powershell
-python ops/desktop/diagnostics_cli.py index --database cache/diagnostic-eval.sqlite --documents cache/diagnostics/documents
-python ops/desktop/diagnostics_cli.py upload-cases --dataset media-factory-diagnostics --cases cache/diagnostics/cases.json
-python ops/desktop/diagnostics_cli.py evaluate --database cache/diagnostic-eval.sqlite --dataset media-factory-diagnostics
-```
-
-首次上传使用新的数据集名称，后续通过 LangSmith 管理样本和版本。评估使用独立文档库，不混入待评估错误查询；命令返回原生实验链接。桌面管理页也可上传样本并启动实验。项目不携带历史知识、运行日志或验收标签。
 
 ## 从源码构建
 

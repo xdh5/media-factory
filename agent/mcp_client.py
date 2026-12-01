@@ -165,8 +165,7 @@ class ScopedTools:
     def __init__(self, parent, servers, anime_tools):
         self.parent = parent
         self.names = {name for name, server in parent.tool_servers.items()
-                      if server in servers and (server != "anime" or name in anime_tools)
-                      and (server != "knowledge" or name in READ_ONLY)}
+                      if server in servers and (server != "anime" or name in anime_tools)}
         self.instructions = [instructions for server, instructions in zip(parent.servers, parent.instructions)
                              if server in servers]
 

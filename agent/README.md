@@ -1,6 +1,6 @@
 # 独立 AI Agent
 
-本模块使用 `deepagents.create_deep_agent` 管理模型决策、工具执行和后续推理，通过 `langchain_openai.ChatOpenAI` 接入模型并调用项目 MCP。业务数据经 MCP 读写 D1；本地 SQLite 保存 LangGraph 检查点、长期记忆、工具回执及故障资料；追踪、人工反馈、数据集与实验由 LangSmith 管理。
+本模块使用 `deepagents.create_deep_agent` 管理模型决策、工具执行和后续推理，通过 `langchain_openai.ChatOpenAI` 接入模型并调用项目 MCP。业务数据经 MCP 读写 D1；本地 SQLite 保存 LangGraph 检查点、长期记忆及工具回执；追踪、人工反馈、数据集与实验由 LangSmith 管理。
 
 ## 安装与配置
 
@@ -60,7 +60,6 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 - `agent/middleware.py`：处理业务参数校验、暂停、预算和调用回执；MCP 客户端保存在 `mcp_tools`，框架保留的 `tools` 属性仅用于注册工具列表。
 - `agent/streaming.py`：消费框架 `astream` 的消息、工具更新和业务进度，转换为聊天事件。
 - `agent/diagnostics/tracing.py`：配置 LangSmith 客户端及追踪项目。
-- `agent/diagnostics/evaluation.py`：导入 LangSmith 数据集，用原生评估器运行诊断实验。
 - `agent/__main__.py`、`apps/desktop/runtime.py`：运行 Agent，读取结果并交给终端或聊天界面。
 
 核心结构如下：
@@ -106,7 +105,6 @@ Agent 根据启动工具返回的 `poll_tool` 和 `task_path` 调用查询工具
 
 短期记忆由 Deep Agents 线程状态、原生摘要与 LangGraph `AsyncSqliteSaver` 检查点管理。长期记忆使用原生 `memory=["/memory/AGENTS.md"]` 和 `StoreBackend`，沿用 `(agent-memory, 用户标识)` 命名空间和 `/AGENTS.md` 存储键。模型通过文件工具保存用户明确要求记住的偏好，新聊天可读取已有长期偏好。
 
-故障资料在本机数据库保存完整原文，按关键词查找并返回全文与来源；不切片、不调用Embedding服务。Agent需要资料时使用 agent_search_diagnostics。
 
 ## LangSmith
 
@@ -125,19 +123,6 @@ LangSmith API Key 与模型服务密钥独立，在 LangSmith 设置页创建。
 
 人工验收、反馈、标注队列、实验比较与指标聚合使用 LangSmith 页面。框架运行完成不能直接等同于业务验收成功；使用实际产物和业务回执进行人工评分。
 
-## 故障诊断数据集与实验
-
-先准备独立文档库，再将有来源的 JSON 标注集上传为新的 LangSmith 数据集：
-
-```powershell
-python ops/desktop/diagnostics_cli.py index --database cache/diagnostic-eval.sqlite --documents cache/diagnostics/documents
-python ops/desktop/diagnostics_cli.py upload-cases --dataset media-factory-diagnostics --cases cache/diagnostics/cases.json
-python ops/desktop/diagnostics_cli.py evaluate --database cache/diagnostic-eval.sqlite --dataset media-factory-diagnostics
-```
-
-首次上传创建新数据集；后续样本编辑和版本管理在 LangSmith 完成。样本保留 `id`、`query`、`provenance`、`relevant_sources`、`expected_term_groups`、`annotation_source`，不能把评估查询导入文档库。
-
-`Client.aevaluate` 负责运行样本、保存实验和关联评估反馈。项目只提供来源召回率、来源相关性和诊断关键词命中三个领域评分函数，不再自行管理评估表或汇总报告。关键词命中不代表诊断正确；实际答案的正确性在 LangSmith 进行人工标注。命令返回原生实验链接，不会自动运行生产或发布。
 
 参考：[框架中间件](https://docs.langchain.com/oss/python/langchain/middleware/built-in)、[LangSmith SDK](https://reference.langchain.com/python/langsmith)与[原生评估](https://reference.langchain.com/python/langsmith/evaluation)。
 

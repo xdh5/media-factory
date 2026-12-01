@@ -5,7 +5,7 @@ description: 发布或预约指定计划日期的韩语学习成片，包含原�
 
 # 发布韩语成片
 
-未知发布异常与验证后经验保存遵循 [发布异常经验](../publisher-error-knowledge.md)。
+未知发布异常与验证后经验保存遵循 [发布异常处理](../publisher-error-handling.md)。
 
 业务线用 `language_learning`，内容类型 `en-ko`（原版和问答版），默认账号组 `korean`。日期缺失或有歧义时询问。默认北京时间 16:00，未到则预约，已过则立即发布；用户指定时刻和时区优先。
 

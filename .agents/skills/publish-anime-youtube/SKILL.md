@@ -5,7 +5,7 @@ description: 将主页选出的动漫、直接提供的长视频链接或本地�
 
 # 发布动漫到 YouTube
 
-未知发布异常与验证后经验保存遵循 [发布异常经验](../publisher-error-knowledge.md)。
+未知发布异常与验证后经验保存遵循 [发布异常处理](../publisher-error-handling.md)。
 
 1. 用户要求发布后，读取 `anime_get_production_config`。用 `publishing_start_account_check` 检查该账号组的 YouTube 授权，用 `publishing_poll_task` 查结果。需要授权时提供入口，检测失败单独说明。全部通过后提示 **全部账号已登录，开始发布**。
 2. 核实已完结且无缺集。用 `anime_prepare_publication` 准备：主页选片传 `series`、扫描清单、有序作品 ID 和依据；长链接传 `links`、有序链接、剧名和依据；本地传 `local` 和成片清单。
