@@ -8,7 +8,7 @@ def storyboard_reference_path():
 
 
 def read_storyboard_reference() -> bytes:
-    """读取财经分镜的唐僧角色与插画风格参考图。"""
+    """读取财经分镜的成熟唐僧角色与连环画插画风格参考图。"""
     return storyboard_reference_path().read_bytes()
 
 
