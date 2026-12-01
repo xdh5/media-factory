@@ -8,21 +8,6 @@ from workflows.finance.tools.drafts import bare_text, validate_metadata, _cover_
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from media_factory_mcp.finance.infrastructure.collection import write_editorial_drafts
 
-BRAND_NAME = "大鹅"
-
-
-def _brand_replacements(value) -> list[tuple[str, str]]:
-    rows = []
-    for item in value if isinstance(value, list) else []:
-        if not isinstance(item, dict):
-            continue
-        source = str(item.get("from") or "").strip()
-        target = str(item.get("to") or "").strip() or BRAND_NAME
-        if source and target and source != target:
-            rows.append((source, target))
-    return rows
-
-
 def validate_source_hook(source_text: str, hook: str) -> None:
     source = str(source_text or "").strip()
     if not hook or hook not in source:
@@ -30,10 +15,6 @@ def validate_source_hook(source_text: str, hook: str) -> None:
 
 
 def validate_article(editorial: dict) -> dict:
-    replacements = _brand_replacements(editorial.get("replacements"))
-    mismatched = [row for row in replacements if bare_text(row[1]) != bare_text(BRAND_NAME)]
-    if mismatched:
-        raise WorkflowStepError(f"所有品牌只能替换为「{BRAND_NAME}」")
     processed_hook = str(editorial["source_hook"]).strip()
     article = str(editorial.get("article") or "").strip()
     if not bare_text(article).startswith(bare_text(processed_hook)):
@@ -71,8 +52,8 @@ def validate_editorial(source_text: str, editorial: dict) -> dict:
     narration = [row for row in article["article"].splitlines() if row.strip()]
     selection = editorial.get('youtube_short_selection')
     if selection is not None:
-        if not 1 <= selection['start_line'] <= selection['end_line'] < len(narration):
-            raise WorkflowStepError('YouTube切片行号须位于正文中且不包含固定片尾')
+        if not 1 <= selection['start_line'] <= selection['end_line'] <= len(narration):
+            raise WorkflowStepError('YouTube切片行号须位于正文范围内')
         title_lines = selection['title_lines']
         if len(title_lines) not in (1, 2) or ''.join(title_lines) != metadata['title']:
             raise WorkflowStepError('YouTube切片标题须将完整标题拆成一至两行')

@@ -115,9 +115,7 @@ def compose_tts(article: str, cache_root: Path, tts_config: dict, ssml: list[str
         for line, markup in zip(script, ssml, strict=True):
             line['ssml'] = markup
     if voice.startswith('azure:'):
-        from workflows.finance.tools.prepared_outro import append_outro
-        result = generate_tts_azure(script[:-1], cache_root / 'narration.wav', rate=rate)
-        return append_outro(result, script[-1]['text'], voice, rate)
+        return generate_tts_azure(script, cache_root / 'narration.wav', rate=rate)
     engine = generate_tts_fish if voice.lower().startswith("fish:") else generate_tts
     return engine(
         script,

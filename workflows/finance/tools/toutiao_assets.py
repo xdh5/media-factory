@@ -11,7 +11,7 @@ from pathlib import Path
 def prepare_toutiao_assets(manifest: dict) -> dict:
     output = Path(manifest["output_dir"])
     paragraphs = [line.strip() for line in manifest["article"].splitlines() if line.strip()]
-    shots = manifest["shots"][:-1]
+    shots = manifest["shots"]
     plan_path = output / "toutiao-article.json"
     if plan_path.is_file():
         selected = json.loads(plan_path.read_text(encoding="utf-8"))["image_indices"]

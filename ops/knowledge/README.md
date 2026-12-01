@@ -121,7 +121,7 @@ LangChain 可用标准 MCP 客户端加载同一 stdio 工具；`langchain-mcp-a
 
 ## 发布经验初始化
 
-`publisher-experiences.json` 保存三条有真实业务回执的初始化经验。执行 `python ops/knowledge/import_publisher_experiences.py`，通过标准 MCP 注册 publisher-errors、幂等新增并提交向量同步。首次导入后继续调用 sync 核对 ready；重复执行不会重复建文档。证据记录标识及脱敏日志路径，不保存 Cookie、授权链接或二维码。新的优秀文案库可独立注册为 generic，不受发布错误元数据结构约束。
+`publisher-experiences.json` 保存三条有真实业务回执的初始化经验。执行 `python ops/knowledge/import_publisher_experiences.py`，通过标准 MCP 注册 publisher-errors、幂等新增并提交向量同步。首次导入后继续调用 sync 核对 ready；重复执行不会重复建文档。证据记录标识及脱敏日志路径，不保存 Cookie、授权链接或二维码。写作案例库独立使用 generic，不受发布错误元数据结构约束。
 
 ## 参考
 
@@ -134,20 +134,25 @@ LangChain 可用标准 MCP 客户端加载同一 stdio 工具；`langchain-mcp-a
 
 ## 写作知识库与标准切分
 
-`writing-cases` 的精选清单在 `writing-case-selections.json`，只使用 D1 已保存的「@认知觉醒」原文，按作品 ID 和字符范围核对摘录，附宿主写作观察及使用边界；不依据未知播放量宣称爆款。`writing-methods.json` 保存六类有来源的编辑方法：开头、悬念、冲突、结构、情绪和节奏。财经创作 Skill 要求写作前分别检索两库，必要时读取原文，不能照抄、冒充亲历或把案例观点当事实。
+`writing-cases` 保存完整参考原文、结构分析及可追溯元数据。主要案例使用 `stage=writing-primary`，记录真实点赞指标、发布时间、筛选门槛与采集时间；作者身份、主页和作品链接存数据库及本地忽略目录，不进入版本库。完整原文保留整篇论述顺序与信息量，宿主另写冲突、结构、转折、情绪与节奏分析，不能用摘要替代原文，也不能把 ASR 转写误称作者发布的文字稿。已保存校对原文可直接复用，新增转写须由宿主核对后入库。
 
-`writing-default` 使用 `unstructured-title-v1`。Markdown、HTML 和纯文本内容分别由 Unstructured `partition_md`、`partition_html`、`partition_text` 解析，统一调用官方 `chunk_by_title`；不调用推理模型。`document_format` 元数据指定格式，默认 markdown。保留文档标题、章节标题、原始元素 ID、类别和元数据，向量内容为官方 chunk 文本。
+财经创作优先检索主要案例，再用 `knowledge_get` 阅读一至两篇全文，按本篇主题独立创作；方法库只辅助一个明确难点。`writing-methods.json` 保存开头、悬念、冲突、结构、情绪和节奏六类有来源的编辑方法。
 
-结构化解析可能去掉标记并合并段落，新切片的 `start_index/end_index` 表示整篇原文范围，`metadata.chunk_metadata.source_scope=document` 明确其为文档级来源，不伪造精确字符位置。章节及原始元素记录在 `metadata.chunk_metadata`。旧 `recursive-zh-v1` profile 和精确字符定位保持兼容，不自动重建、激活或删除旧索引。迁移 `0044` 只新增片段元数据列。
+`knowledge_start_collect_writing_sources` 接收作者主页、目标数量、最低点赞数与扫描数量，按真实指标选取最新达标作品，复用已存原文或下载完整视频并转写。返回后台路径后用 `knowledge_get_collection_task` 查询；采集结果不自动判定内容，也不直接写入案例库。`knowledge_list_writing_sources(author_name=...)` 只读列出指定作者已保存的完整原文，不占用生产稿件。
+案例库的 `writing-default` 使用 `unstructured-title-v1`。Markdown、HTML 和纯文本内容分别由 Unstructured `partition_md`、`partition_html`、`partition_text` 解析，统一调用官方 `chunk_by_title`；不调用推理模型。`document_format` 元数据指定格式，默认 markdown。保留文档标题、章节标题、原始元素 ID、类别和元数据，向量内容为官方 chunk 文本。
+
+方法库使用独立的 `writing-methods-default` 配置，采用 `recursive-zh-v1`，单块上限800字符、重叠120字符。短方法整篇作为一个片段，方法名称、适用边界和来源保留在同一块；超过上限时依次按段落、换行、句末标点切分。检索片段保留原文格式和精确字符位置。
+
+标题切分的结构化解析可能去掉标记并合并段落，其 `start_index/end_index` 表示整篇原文范围，`metadata.chunk_metadata.source_scope=document` 明确其为文档级来源；章节及原始元素记录在 `metadata.chunk_metadata`。递归切分的字符范围精确对应规范化原文。不同 profile 独立保存片段与同步状态，检索使用知识库当前生效配置。
 
 先准备官方解析器语言资源，再通过标准 MCP 导入：
 
 ```powershell
 .venv-agent/Scripts/python.exe -m nltk.downloader -d .venv-agent/nltk_data punkt_tab averaged_perceptron_tagger_eng
-.venv-agent/Scripts/python.exe ops/knowledge/import_writing_knowledge.py
+.venv-agent/Scripts/python.exe ops/knowledge/import_writing_knowledge.py --cases-manifest cache/knowledge/approved-cases.json
 ```
 
-导入按正文指纹幂等；摘录与当前原文不一致时停止。脚本有限同步并核实 ready，原文落库不等于向量可见。Docker 和桌面构建会准备语言资源，现有已打包桌面程序需重新构建后使用新代码。
+`--cases-manifest` 指向宿主核对后的本地案例 JSON 数组，每条包含 `title`、完整 `content` 与 `metadata`；未指定时只导入方法库。导入按作品来源标识更新既有案例，按正文指纹幂等新增。脚本有限同步并核实 ready，原文落库不等于向量可见。Docker 和桌面构建会准备语言资源，现有已打包桌面程序需重新构建后使用新代码。
 
 财经 Agent 已注册 Knowledge MCP，仅向其开放知识查询工具。Agent extra 包含 rag 依赖；继续使用同一个数据 API、D1、Vectorize 和 Embedding Profile，不在 Agent 或 Codex 保存第二套知识数据。
 

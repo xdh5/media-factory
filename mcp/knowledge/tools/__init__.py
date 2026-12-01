@@ -43,10 +43,24 @@ def register_tools(server: FastMCP) -> None:
         return service.list_bases()
 
     @tool
-    def knowledge_list_writing_sources(cursor: str = "", limit: Annotated[int, Field(ge=1, le=100)] = 50) -> dict:
-        """只读列出已经保存的认知觉醒原文，不采集新作者，不占用生产稿件。"""
+    def knowledge_list_writing_sources(author_name: str, cursor: str = "", limit: Annotated[int, Field(ge=1, le=100)] = 50) -> dict:
+        """按作者只读列出已保存的完整原文，不占用生产稿件。"""
         from ..infrastructure.data_api import knowledge_request
-        return knowledge_request("writing_sources", cursor=cursor, limit=limit)
+        return knowledge_request("writing_sources", author_name=author_name, cursor=cursor, limit=limit)
+
+    @tool
+    def knowledge_start_collect_writing_sources(profile_url: str, count: Annotated[int, Field(ge=1, le=30)] = 10,
+                                                min_likes: Annotated[int, Field(ge=0)] = 1000,
+                                                scan_limit: Annotated[int, Field(ge=1, le=1000)] = 100) -> dict:
+        """按真实点赞门槛选择最新作品并准备完整转写，宿主审核后写入案例库。"""
+        from ..workflows.writing_sources import start_collect_writing_sources
+        return start_collect_writing_sources(profile_url, count, min_likes, scan_limit)
+
+    @tool
+    def knowledge_get_collection_task(task_path: str) -> dict:
+        """读取完整原文采集的后台状态与结果。"""
+        from tools.task_runner import poll_task
+        return poll_task(task_path=task_path)
 
     @tool
     def knowledge_register_base(knowledge_base: str, profile_name: str,

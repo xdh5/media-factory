@@ -20,7 +20,6 @@ from workflows.finance.parameters import (
     STORYBOARD_TEXT_FILE_NAME,
     VIDEO_SIZE,
     VIDEO_RADIO,
-    ENDING_VIDEO_PATH,
 )
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.tools.storyboard import display_subtitle_text, parse_storyboard
@@ -49,7 +48,7 @@ def prepare_image_materials(draft_path: str | Path, image_paths: list[str]) -> d
     resolved_draft, draft = load_draft(draft_path, "财经稿件")
     cache_root = Path(draft["cache_dir"])
     _, context = load_draft(cache_root / STORYBOARD_CONTEXT_FILE_NAME, "配音上下文")
-    shots = parse_storyboard(draft["storyboard"], context["timeline"])[:-1]
+    shots = parse_storyboard(draft["storyboard"], context["timeline"])
     if len(image_paths) != len(shots):
         raise WorkflowStepError(f"需要 {len(shots)} 张分镜图片，收到 {len(image_paths)} 张")
     images = {}
@@ -96,7 +95,7 @@ def prepare_video_searches(
     timeline = context.get("timeline")
     if not isinstance(timeline, list) or not timeline:
         raise WorkflowStepError("分镜上下文缺少 timeline，请先完成 finance_start_production")
-    shots = parse_storyboard(normalized_storyboard, timeline)[:-1]
+    shots = parse_storyboard(normalized_storyboard, timeline)
     storyboard_path = cache_root / STORYBOARD_TEXT_FILE_NAME
     storyboard_path.write_text(normalized_storyboard, encoding="utf-8")
     searches = []
@@ -347,14 +346,6 @@ def _load_saved_storyboard(material_metadata: dict) -> str:
     return saved
 
 
-def _render_ending_video(shot: dict, cache_root: Path) -> None:
-    """复用已含配音和字幕的预制片尾画面，音轨由完整旁白统一混合。"""
-    from workflows.finance.tools.prepared_outro import outro_resources
-    resources = outro_resources()
-    shot["segment_path"] = str(resources["video"])
-
-
-
 def _apply_material(
     manifest: dict,
     shots: list[dict],
@@ -367,8 +358,6 @@ def _apply_material(
     material_metadata = manifest["metadata"]
     if Path(str(material_metadata.get("draft_path") or "")).resolve() != resolved_draft:
         raise WorkflowStepError("素材清单不属于当前稿件，请重新准备镜头素材")
-    _render_ending_video(shots[-1], cache_root)
-    shots = shots[:-1]
     images = manifest.get("images", {})
     for shot in shots:
         if shot["id"] not in images:

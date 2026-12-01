@@ -268,6 +268,8 @@ def _work(item: dict, sec_user_id: str) -> dict | None:
         "published_at": _published_at(item),
         "cover_url": _cover_url(item),
         "is_video": _is_video(item),
+        "statistics": item.get("statistics") or {},
+        "is_top": bool(item.get("is_top")),
     }
 
 
@@ -362,7 +364,7 @@ def _request_page(profile_url: str, sec_user_id: str, max_cursor: str, cookies: 
 
 
 def list_author_works(profile_url: str, limit: int) -> list[dict]:
-    """按发布时间从新到旧返回作者作品，数量不超过 limit。"""
+    """读取作者主页作品及置顶、统计字段，数量不超过 limit。"""
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1 or limit > 1000:
         raise InvalidParameterError("limit", "limit 必须是 1 到 1000 的整数")
     author = resolve_author_profile(profile_url)

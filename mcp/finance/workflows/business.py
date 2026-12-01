@@ -104,7 +104,7 @@ def finance_manage_cover(aweme_id: str, image_paths: dict[str, str] | None = Non
                 "title": editorial["title"], "short_title": editorial["short_title"],
                 "highlighted_words": editorial["cover_highlights"],
                 "reference_image_paths": [str(package_resource_path("media_factory_mcp", "finance", "resources", name))
-                                          for name in ("cover-style-reference.png", "cover-goose-reference.png")],
+                                          for name in ("cover-style-reference.png", "storyboard-style-reference.png")],
                 "instructions": package_resource_path("media_factory_mcp", "finance", "prompts", "cover-image.md").read_text(encoding="utf-8"),
                 "image_requests": [{"id": orientation, "aspect_ratio": f"{width}:{height}",
                                     "output_path": str(PROJECT_CACHE_ROOT / "finance" / "covers" / aweme_id / f"cover-{orientation}.png")}
@@ -132,7 +132,7 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
     """按未使用稿件准备生图清单；传入逐镜 image_paths 则上传 R2 并入库，供 GitHub Runner 下载使用。"""
     source = next(row for row in list_editorial_drafts(False)["records"] if row["aweme_id"] == aweme_id)
     editorial = source["editorial"]
-    rows = [row for row in editorial["storyboard"].splitlines() if row.strip()][:-1]
+    rows = [row for row in editorial["storyboard"].splitlines() if row.strip()]
     if image_paths is not None:
         if len(image_paths) != len(rows):
             raise WorkflowStepError(f"本稿需要 {len(rows)} 张分镜图片")

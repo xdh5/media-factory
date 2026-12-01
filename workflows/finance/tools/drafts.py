@@ -50,7 +50,7 @@ def validate_metadata(title: str, short_title: str, hashtags: list[str]) -> dict
     return {"title": fields[0], "short_title": fields[1], "hashtags": fields[2:]}
 
 
-# 连载/前文指涉：本文必须是「大鹅」独立成篇的文章，出现这些表述必须由 Agent 改写。
+# 每篇文章独立成篇，连载和前文指涉由宿主按本篇语境处理。
 _SERIAL_REFERENCE_PATTERN = re.compile(
     r"第[0-9０-９一二两三四五六七八九十百千]+[集期话]"
     r"|上[一那]?[集期]"
@@ -146,7 +146,7 @@ def save_draft(
     if long_lines:
         raise WorkflowStepError(
             f"每个镜头的台词不得超过{ARTICLE_MAX_LINE_LENGTH}字，请按语义换行；"
-            "黄金钩子与固定开场白须保持在同一个镜头",
+            "第一镜完整呈现黄金钩子",
             {"long_lines": long_lines},
         )
     serial_hits = [
@@ -156,7 +156,7 @@ def save_draft(
     ]
     if serial_hits:
         raise WorkflowStepError(
-            "正文不得出现连载/前文指涉：本文是「大鹅」作者独立的一篇文章，没有任何前文；"
+            "正文不得出现连载/前文指涉：本文独立成篇，没有任何前文；"
             "请把命中处改写成不依赖任何前文也能读懂的独立表述，其余内容按措辞级改写规则处理（保留大结构与信息）",
             {"serial_references": serial_hits},
         )

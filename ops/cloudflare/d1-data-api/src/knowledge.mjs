@@ -70,10 +70,11 @@ async function jobLease(env, b) {
 }
 async function dispatch(action, b, env) {
   if (action === 'writing_sources') {
+    const author = text(b.author_name, 'author_name', 200).replace(/^@/, '');
     const cursor = String(b.cursor || '');
     const limit = positiveInteger(b.limit ?? 50, 'limit', 100);
-    const records = await rows(env.DB.prepare("SELECT aweme_id,author_name,published_at,caption,transcript_corrected,aweme_url FROM douyin_research_contents WHERE replace(author_name,'@','')='认知觉醒' AND aweme_id>? ORDER BY aweme_id LIMIT ?").bind(cursor,limit));
-    return {author:'@认知觉醒',records,next_cursor:records.length===limit?records[records.length-1].aweme_id:''};
+    const records = await rows(env.DB.prepare("SELECT aweme_id,author_name,published_at,caption,transcript_raw,transcript_corrected,aweme_url FROM douyin_research_contents WHERE replace(author_name,'@','')=? AND aweme_id>? ORDER BY aweme_id LIMIT ?").bind(author,cursor,limit));
+    return {author,records,next_cursor:records.length===limit?records[records.length-1].aweme_id:''};
   }
   if (action === 'bases') return { bases: (await rows(env.DB.prepare('SELECT * FROM knowledge_bases ORDER BY id'))).map(baseOutput) };
   if (action === 'register') {

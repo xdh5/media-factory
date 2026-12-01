@@ -93,7 +93,7 @@ def _submit_production(state_path: Path, state: dict, production_source: str) ->
         if progress:
             progress("从 R2 下载定稿分镜图片")
         restored = restore_storyboard_images(draft["source_aweme_id"], draft["storyboard"], image_root)
-        shot_count = len([row for row in draft["storyboard"].splitlines() if row.strip()]) - 1
+        shot_count = len([row for row in draft["storyboard"].splitlines() if row.strip()])
         shot_ids = [f"shot-{i:03d}" for i in range(1, shot_count + 1)]
         missing = [shot_id for shot_id in shot_ids if shot_id not in restored]
         if missing:

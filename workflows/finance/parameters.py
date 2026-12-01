@@ -1,8 +1,5 @@
 """财经生产参数、运行目录和资源位置。"""
 
-import json
-
-from tools.resources import package_resource_path
 from tools.paths import PROJECT_STATIC_ROOT
 from tools.production_dates import (
     BEIJING_TIMEZONE as BEIJING_TIMEZONE,
@@ -30,7 +27,6 @@ STORYBOARD_TEXT_FILE_NAME = "storyboard.txt"
 TOPIC_DEDUPLICATION_DAYS = 30
 VIDEO_SIZE = "1920x1080"
 VIDEO_RADIO = "16:9"
-ENDING_VIDEO_PATH = package_resource_path("workflows", "finance", "resources", "goose-outro.mp4")
 # 缩放变化 10%，平移使用 12% 放大的完整裁切余量。
 IMAGE_MOTION_EFFECTS = (
     {"name": "缓慢放大", "zoom_from": 1.00, "zoom_to": 1.10},
@@ -52,18 +48,12 @@ MATERIAL_STOCK_VIDEO = "stock_video"
 MATERIAL_GENERATED_IMAGES = "generated_images"
 MATERIAL_STRATEGIES = (MATERIAL_GENERATED_IMAGES, MATERIAL_STOCK_VIDEO)
 
-# 正文配音和预制片尾使用同一份资源配置。
-_PREPARED_OUTRO_CONFIG = json.loads(
-    package_resource_path("workflows", "finance", "resources", "goose-outro-prepared.json")
-    .read_text(encoding="utf-8")
-)
-
 # 财经生产参数由 workflow 统一维护。
 DEFAULT_PRODUCTION_CONFIG = {
     "material_strategy": MATERIAL_GENERATED_IMAGES,
     "tts_config": {
-        "voice": _PREPARED_OUTRO_CONFIG["voice"],
-        "rate": _PREPARED_OUTRO_CONFIG["rate"],
+        "voice": "azure:zh-CN-YunyiMultilingualNeural",
+        "rate": "+15%",
     },
     "video_config": {
         "orientation": "landscape",

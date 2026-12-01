@@ -1,12 +1,10 @@
 # 资源维护
 
-## 预制片尾
+## 分镜与配音
 
-资源位于 `workflows/finance/resources/`：`goose-outro-prepared.mp4`、`goose-outro-narration.wav`、`goose-outro-prepared.json`，随安装包和 GitHub 生产镜像分发。
+正文每个非空行对应一张分镜图片和一条配音时间轴，包括开头与自然结尾。Azure、Fish 和 Edge 按完整正文生成配音，音色与语速由生产配置统一维护。
 
-日常生产不重复生成末句配音或字幕。正文追加预制原始音频和画面后统一混入 BGM。结束语、音色、语速或字幕样式变化时，同步重制三项资源。
-
-重制片尾须沿用正文的 `_with_display_text` 字幕分页，每页单独计算底板宽度，左右各留24px；视频为1920×1080、30fps、1/15360时间基，避免拼接截短。核对实际成图和拼接后的片尾。
+分镜画风参考位于 `mcp/finance/resources/storyboard-style-reference.png`，封面排版参考位于同目录的 `cover-style-reference.png`。参考图仅约束画风与排版，每篇按内容独立设计人物，同篇角色保持一致。
 
 ## 图片与缓存
 
