@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from tools.douyin_creator_works import read_creator_works
+from media_factory_mcp.finance.infrastructure.douyin_creator import read_creator_works
 from tools.database.publication_records import list_publication_records
 from tools.database.account_groups import list_publishing_account_groups
 
@@ -23,8 +23,8 @@ def _public_work_identity(work: dict) -> tuple[str, datetime]:
 def gather_douyin_works(progress=None) -> dict:
     """读取公开作品及原始指标，并返回每条作品匹配到的完整定稿。"""
     if progress:
-        progress("正在用发布器读取财经抖音公开作品及详情")
-    snapshot = read_creator_works("finance", metrics_only=True)
+        progress("正在使用 Factory 的 DY_CREATOR_COOKIES 直接读取抖音公开作品及详情")
+    snapshot = read_creator_works(metrics_only=True)
     observed_at = datetime.now(BEIJING_TIMEZONE)
     details = {str(item["id"]): item.get("metrics") or {}
                for response in snapshot["metrics"] for item in response["items"]}
