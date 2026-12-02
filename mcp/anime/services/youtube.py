@@ -20,7 +20,6 @@ def publish_youtube(manifest_path: str, titles: list[str], descriptions: list[st
     """逐段即时公开发布到指定动漫账号组，按文件摘要去重并逐条写回发布记录。"""
     from tools.database.publication_records import list_publication_records, commit_publication_records, delete_publication_records
     from tools.publish_media.accounts import resolve_account_group
-    from tools.publish_media.publisher import _publishing
 
     directory, parts = load_manifest(manifest_path, require_video_files=False)
     if json.loads((directory / "manifest.json").read_text(encoding="utf-8")).get("preview_only"):
@@ -44,10 +43,7 @@ def publish_youtube(manifest_path: str, titles: list[str], descriptions: list[st
     for part in parts[:1]:
         if not (directory / f"youtube-intro-{part['part_index']}.json").is_file():
             raise AnimeError("请先完成第一段前一分钟转写，再根据原文生成共用发布文案")
-    _publishing()
-    from platform_api.account_registry import account_context, verify_account
-    from platform_api.youtube import publish_to_youtube
-    from platform_api.youtube.publish_to_youtube import _upload_tag
+    from publishing.youtube import create_upload_marker, publish_video, verify_youtube_account
 
     from .accounts import production_config
     account_group = production_config(account_group)["account_group"]
@@ -55,7 +51,7 @@ def publish_youtube(manifest_path: str, titles: list[str], descriptions: list[st
     if len(routes) != 1:
         raise AnimeError("目标账号组必须明确对应一个 YouTube 频道")
     route = routes[0]
-    verify_account(route)
+    verify_youtube_account(route)
     results = []
     for part in parts:
         index = part["part_index"]
@@ -138,15 +134,14 @@ def publish_youtube(manifest_path: str, titles: list[str], descriptions: list[st
                 publish_title = attempt["title"]
             else:
                 write_json(attempt_path, {"channel_id": route["platform_account_id"], "video_sha256": digest,
-                                           "title": title.strip()[:100], "upload_tag": _upload_tag(path, run_id)})
+                                           "title": title.strip()[:100], "upload_tag": create_upload_marker(path, run_id)})
                 if upload_attempt_saved:
                     upload_attempt_saved(attempt_path)
-                with account_context(route) as account:
-                    result = publish_to_youtube(route["platform_account_id"], path, title,
-                        description=description, tags=tags, account=account, privacy_status="public",
-                        category_id="24", language="zh", made_for_kids=False,
-                        publication_id=run_id, thumbnail_path=thumbnail,
-                        on_progress=lambda percent, message: progress(f"YouTube：{message}（{percent:.1%}）") if progress else None)
+                result = publish_video(route, path, title,
+                    description=description, tags=tags, privacy_status="public",
+                    category_id="24", language="zh", made_for_kids=False,
+                    publication_id=run_id, thumbnail_path=thumbnail,
+                    on_progress=lambda percent, message: progress(f"YouTube：{message}（{percent:.1%}）") if progress else None)
                 publish_title = title
             write_json(receipt, {**metadata, "title": publish_title, "result": result})
             if receipt_saved:

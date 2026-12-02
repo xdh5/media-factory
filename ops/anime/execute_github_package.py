@@ -31,36 +31,25 @@ from ops.anime.download_checkpoint import CheckpointUploader
 
 def verify_authorization() -> None:
     """只读核验 Action Secret 的 OAuth、频道身份和上传权限，不发布视频。"""
-    import requests
     from tools.database.account_groups import list_publishing_account_groups
-    from tools.publish_media.publisher import _publishing
-
-    _publishing()
-    from platform_api.account_registry import account_context, verify_account
-    from platform_api.youtube.publish_to_youtube import _load_credentials
+    from publishing.youtube import verify_youtube_account
 
     database = list_publishing_account_groups(business_line="anime")
     count = 0
     for group in database["groups"]:
         for route in resolve_account_group(group["name"], "anime", ["youtube"]):
-            verify_account(route)
-            with account_context(route) as account:
-                credentials = _load_credentials(route["platform_account_id"], account)
-                try:
-                    response = requests.get("https://oauth2.googleapis.com/tokeninfo",
-                                            params={"access_token": credentials.token}, timeout=30)
-                except requests.RequestException:
-                    raise AnimeError("YouTube 权限核验网络失败，未执行发布") from None
-                if not response.ok:
-                    raise AnimeError("YouTube 权限核验失败，未执行发布")
-                scopes = set(response.json().get("scope", "").split())
-                required = {
-                    "https://www.googleapis.com/auth/youtube.upload",
-                    "https://www.googleapis.com/auth/youtube.force-ssl",
-                }
-                if not required.issubset(scopes) and "https://www.googleapis.com/auth/youtube" not in scopes:
-                    raise AnimeError("YouTube OAuth 缺少上传或播放列表管理权限")
-                count += 1
+            try:
+                verified = verify_youtube_account(route)
+            except Exception as exc:
+                raise AnimeError("YouTube 权限核验失败，未执行发布") from exc
+            scopes = set(verified["scopes"])
+            required = {
+                "https://www.googleapis.com/auth/youtube.upload",
+                "https://www.googleapis.com/auth/youtube.force-ssl",
+            }
+            if not required.issubset(scopes) and "https://www.googleapis.com/auth/youtube" not in scopes:
+                raise AnimeError("YouTube OAuth 缺少上传或播放列表管理权限")
+            count += 1
     if not count:
         raise AnimeError("未配置动漫 YouTube 频道")
     print(f"动漫 YouTube OAuth、频道身份、上传及播放列表权限验证通过，共 {count} 个频道", flush=True)

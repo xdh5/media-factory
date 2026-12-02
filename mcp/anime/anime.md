@@ -1,5 +1,7 @@
 # 动漫工具调用流程
 
+YouTube 上传、账号授权、上传标记和结果查找统一使用 Publisher 的 `publishing.youtube` 公开接口；动漫清单、分段、播放列表编排及发布回执保留在 Factory。动漫流程不导入 Publisher 的私有实现，Publisher 不读取 Factory 模块或数据库。
+
 1. 调用 `anime_get_production_config` 读取配置和账号组。
 2. 主页找剧使用 `anime_discover_series(profile_url, series_name, limit)`；读取完整扫描结果，识别别称、改名、误标和补发。只检查缺集时到此即可，不制作、不发布。
 3. 疑点使用 `anime_inspect_sources(discovery_path, work_ids, window_starts, cover_reason)` 提取片段；先用标题、集号、发布时间和转写核对，封面只作最后取证。报告扫描范围、集序、缺集、重复、合集覆盖和完结证据；暂未找到与确认缺失分开说明。扫描到上限继续扩大，最多1000条，不能把更新至某集当成完结。
