@@ -26,23 +26,21 @@ def _read_prompt(name: str) -> str:
     return path.read_text(encoding="utf-8").strip()
 
 
-def _validation_prompt(template: str, next_tool: str) -> dict:
+def _validation_prompt(template: str) -> dict:
     return {
         "system_prompt": "只返回符合指定字段的 JSON 对象。",
         "user_prompt": _read_prompt(template),
-        "response_format": "json",
-        "next_tool": next_tool,
     }
 
 
 def build_visual_validation_prompt() -> dict:
     """定位主体边界框。"""
-    return _validation_prompt("visual-validation-user.md", "language_learning_validate_subject_sheet")
+    return _validation_prompt("visual-validation-user.md")
 
 
 def build_sheet_validation_prompt() -> dict:
     """验收实际透明切图。"""
-    return _validation_prompt("sheet-validation-user.md", "language_learning_review_subject_sheet")
+    return _validation_prompt("sheet-validation-user.md")
 
 
 def _format(modes: list[str]) -> tuple[str, list[str]]:
@@ -109,27 +107,6 @@ def build_vocabulary_prompt(topic: str, learning_modes: list[str], recent_words:
         "minimum_new_words": MINIMUM_NEW_WORDS,
         "system_prompt": "按指定格式只输出纯文本词表。",
     }
-
-
-def build_topic_prompt(recent_topics: list[str], requested_topic: str = "", feedback: str = "") -> dict:
-    requested = str(requested_topic or "").strip()
-    prompt = (
-        "选择一个能扩展出10个初学者生活常用词的英文类别词。"
-        f"不得与最近30天主题重复：{recent_topics}。"
-        f"用户指定主题：{requested or '无'}。"
-    )
-    if feedback:
-        prompt += f"\n上一次校验失败：{feedback}"
-    return {"system_prompt": "只返回一个英文单词。", "user_prompt": prompt}
-
-
-def validate_topic_response(response_text: str, recent_topics: list[str]) -> dict:
-    topic = str(response_text or "").strip().strip("“”\"'")
-    if re.fullmatch(r"[A-Za-z]+", topic) is None:
-        raise InvalidVocabularyError("语言学习 TOPIC 必须是一个不含空格的英文单词")
-    if topic.casefold() in {str(item).strip().casefold() for item in recent_topics}:
-        raise InvalidVocabularyError(f"语言学习 TOPIC 最近 30 天已经使用：{topic}")
-    return {"topic": topic}
 
 
 def build_subject_sheet_prompt(topic: str, words: list[dict]) -> dict:

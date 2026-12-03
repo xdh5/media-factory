@@ -22,7 +22,7 @@ from .streaming import tool_event
 READ_ONLY = {
     "finance_list_writing_cases", "finance_get_writing_case",
     "finance_prepare_editorial", "finance_get_config", "finance_get_inventory",
-    "finance_get_task", "language_learning_get_production_config",
+    "finance_get_task", "language_learning_get_context",
     "language_learning_poll_task", "anime_get_production_config",
     "anime_get_task", "publishing_list_account_groups",
     "publishing_preview", "publishing_poll_task", "publishing_batch_status",

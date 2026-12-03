@@ -127,21 +127,6 @@ def language_learning_get_automation_plan(publish_date: str) -> dict:
         raise _map_error(exc) from exc
 
 
-def language_learning_get_production_outputs(publish_date: str) -> dict:
-    """查询某个北京时间计划发布日期的语言学习成片。"""
-    try:
-        return {
-            "publish_date": publish_date,
-            "business_line": WORKFLOW_ID,
-            "records": list_production_outputs(
-                publish_date=publish_date,
-                business_line=WORKFLOW_ID,
-            ),
-        }
-    except Exception as exc:
-        raise _map_error(exc) from exc
-
-
 def language_learning_claim_pack(publish_date: str) -> dict:
     """为 GitHub 生产领取一个包含十张已验收透明主体图的词包。"""
     try:

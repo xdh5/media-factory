@@ -25,29 +25,3 @@ def commit_language_learning_pack(pack: dict) -> dict:
     if not isinstance(payload, dict) or not isinstance(payload.get("pack"), dict):
         raise DatabaseRequestError("语言词包写入接口缺少 pack 对象")
     return payload["pack"]
-
-
-def validate_and_record_words(
-    *,
-    workflow: str,
-    run_id: str,
-    topic: str,
-    entries: list[dict],
-    history_days: int,
-    minimum_new_words: int,
-) -> dict:
-    payload = _request(
-        "POST",
-        "/v1/words/validate-and-record",
-        body={
-            "workflow": workflow,
-            "run_id": run_id,
-            "topic": topic,
-            "entries": entries,
-            "history_days": history_days,
-            "minimum_new_words": minimum_new_words,
-        },
-    )
-    if not isinstance(payload, dict):
-        raise DatabaseRequestError("单词历史接口响应格式不正确")
-    return payload

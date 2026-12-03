@@ -224,7 +224,6 @@ def review_subject_sheet(
             "review": normalized,
             "cutout_review_sheet_path": str(review_sheet_path),
             "cutout_paths": [str(path) for path in cutout_paths],
-            "next_tool": "language_learning_start_compose_cards",
         }
     try:
         history = json.loads(history_path.read_text(encoding="utf-8"))
@@ -249,11 +248,6 @@ def review_subject_sheet(
         "action": action,
         "validation_issues": validation_issues,
         "correction_instruction": correction_instruction,
-        "next_tool": (
-            "language_learning_validate_subject_sheet"
-            if action == "relocalize"
-            else None
-        ),
     }
 
 
@@ -454,7 +448,6 @@ def validate_subject_sheet(
         "cutout_review_sheet_path": str(cutout_review_sheet_path) if cutout_review_sheet_path else "",
         "cutout_paths": cutout_paths,
         "inspection_required": valid,
-        "next_tool": "language_learning_review_subject_sheet" if valid else None,
         "vision": vision,
     }
 
