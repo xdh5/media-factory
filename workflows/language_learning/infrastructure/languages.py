@@ -10,12 +10,6 @@ def language_configurations() -> dict:
     return LANGUAGES
 
 
-def language_configurations() -> dict:
-    """读取当前已配置的目标语言及其语音。"""
-    path = package_resource_path("workflows", "language_learning", "config", "languages.json")
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def language_configuration(language: str) -> dict:
     """读取一种已配置目标语言，未配置时明确报告缺项。"""
     configurations = language_configurations()
