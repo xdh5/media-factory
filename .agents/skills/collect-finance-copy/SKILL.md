@@ -27,6 +27,8 @@ description: 采集认知提升口播，审核并完成口播正文、分镜、�
 
 ## 案例参考库
 
+明确使用write时，按write-finance-author-style读取指定或默认作者的风格档案和写作Skill；需要新作者档案时先按distill-finance-author-style从完整案例库蒸馏。作者配置与默认选择由数据库保存，不在提示词里固定某个作者。
+
 默认rewrite直接处理本篇原稿，不强制另选案例。用户指定参考案例时，用 `finance_list_writing_cases(limit=100)` 读完标题目录，选最相关的一篇，再用 `finance_get_writing_case(case_id)` 读取全文。案例不覆盖本篇原稿，不默认允许全文复用，不切片检索，不把案例当亲历或事实证据。
 
 优秀案例目标50篇，原文与作者、链接、指标和采集口径均保存在数据库，不写入GitHub。采集使用 `finance_start_collect_writing_cases(profile_url,count=50,min_likes=800,scan_limit=200)`，以 `finance_get_task` 跟进；宿主审核完整结果后用 `finance_save_writing_cases(records)` 保存，每篇包含 id、title、content、metadata。已有案例按id更新，不占用生产原稿。

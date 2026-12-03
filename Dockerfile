@@ -28,9 +28,9 @@ COPY .agents/skills/ .agents/skills/
 ARG INSTALL_AGENT=false
 RUN --mount=type=cache,target=/root/.cache/uv \
     if [ "$INSTALL_AGENT" = "true" ]; then \
-        uv sync --locked --no-editable --no-dev --extra agent; \
+        uv sync --locked --no-editable --no-dev --reinstall-package media-factory --extra agent; \
     else \
-        uv sync --locked --no-editable --no-dev --extra mcp --extra publishing; \
+        uv sync --locked --no-editable --no-dev --reinstall-package media-factory --extra mcp --extra publishing; \
     fi
 ENV MEDIA_FACTORY_WORKSPACE=/app \
     MEDIA_PUBLISHER_DIR=/app/integrations/media-publisher \

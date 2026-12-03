@@ -10,11 +10,26 @@ export async function handleWritingCases(request, env, url) {
       const { metadata_json, ...record } = row;
       return jsonResponse({ record: { ...record, metadata: JSON.parse(metadata_json) } });
     }
-    const limit = positiveInteger(url.searchParams.get('limit') || 100, 'limit', 100);
+    if (url.searchParams.get('authors') === '1') {
+      const result = await env.DB.prepare(`SELECT
+        coalesce(json_extract(metadata_json,'$.source_profile_url'),json_extract(metadata_json,'$.sec_user_id')) AS author_id,
+        max(coalesce(json_extract(metadata_json,'$.author_name'),json_extract(metadata_json,'$.author'))) AS display_name,
+        count(*) AS sample_count
+        FROM finance_writing_cases GROUP BY author_id ORDER BY display_name`).all();
+      return jsonResponse({ authors: result.results });
+    }
+    const full = url.searchParams.get('full') === '1';
+    const limit = positiveInteger(url.searchParams.get('limit') || (full ? 50 : 100), 'limit', full ? 50 : 100);
     const cursor = url.searchParams.get('cursor') || '';
-    const count = await env.DB.prepare('SELECT count(*) AS total FROM finance_writing_cases').first();
-    const result = await env.DB.prepare('SELECT id,title,length(content) AS characters FROM finance_writing_cases WHERE id>? ORDER BY id LIMIT ?').bind(cursor,limit).all();
-    const records = result.results;
+    const author = url.searchParams.get('author') || '';
+    const filter = author ? ` AND (json_extract(metadata_json,'$.source_profile_url')=?
+      OR json_extract(metadata_json,'$.sec_user_id')=?
+      OR ltrim(coalesce(json_extract(metadata_json,'$.author_name'),json_extract(metadata_json,'$.author')),'@')=?)` : '';
+    const profile = author.startsWith('MS4') ? `https://www.douyin.com/user/${author}` : author;
+    const values = author ? [profile, author.split('/user/').at(-1), author.replace(/^@/, '')] : [];
+    const count = await env.DB.prepare(`SELECT count(*) AS total FROM finance_writing_cases WHERE 1=1${filter}`).bind(...values).first();
+    const result = await env.DB.prepare(`SELECT id,title,length(content) AS characters,metadata_json${full ? ',content' : ''} FROM finance_writing_cases WHERE id>?${filter} ORDER BY id LIMIT ?`).bind(cursor,...values,limit).all();
+    const records = result.results.map(({metadata_json,...row}) => ({...row,metadata:JSON.parse(metadata_json)}));
     return jsonResponse({ records, total: count.total, next_cursor: records.length===limit ? records.at(-1).id : '' });
   }
   if (request.method === 'POST') {
