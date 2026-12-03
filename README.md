@@ -26,6 +26,7 @@ Copy-Item -LiteralPath .env.example -Destination .env
 | 语言学习 | `uv run --locked --no-editable --no-dev python -m media_factory_mcp.language_learning` |
 | 动漫 | `uv run --locked --no-editable --no-dev python -m media_factory_mcp.anime` |
 | 统一发布 | `uv run --locked --no-editable --no-dev python -m media_factory_mcp.publishing` |
+| 热点 | `uv run --locked --no-editable --no-dev python -m media_factory_mcp.hotspots` |
 
 优秀稿件全文存于Cloudflare D1。财经MCP通过 finance_list_writing_cases 返回标题目录，宿主选一篇后用 finance_get_writing_case 读取完整原文；目标50篇，采集和来源信息仅保存于数据库及本地忽略目录。
 
@@ -62,6 +63,7 @@ docker run --rm -it --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:
 
 ## 延伸说明
 
+- [🔥 热点 MCP：小红书、快手、抖音与B站](mcp/hotspots/README.md)
 - [Agent 使用说明](agent/README.md)
 - [桌面端构建与运行](apps/desktop/README.md)
 - [生产与部署运维](ops/README.md)
