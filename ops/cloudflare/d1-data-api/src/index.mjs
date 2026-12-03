@@ -80,8 +80,8 @@ async function commitPublication(request, env) {
   const fingerprint = requiredText(body.fingerprint, "fingerprint", 64);
   const days = positiveInteger(body.days, "days");
   const historyDays = positiveInteger(body.history_days, "history_days");
-  const minimumNewWords = positiveInteger(body.minimum_new_words, "minimum_new_words", 10);
   const rawEntries = Array.isArray(body.entries) ? body.entries : [];
+  const minimumNewWords = positiveInteger(body.minimum_new_words, "minimum_new_words", rawEntries.length || 10);
   if (!/^[a-f0-9]{64}$/.test(fingerprint)) {
     throw new Error("fingerprint 必须是 64 位小写十六进制 SHA-256");
   }
@@ -308,7 +308,7 @@ export default {
       if (request.method === "POST" && url.pathname === "/v1/publications/commit") return await commitPublication(request, env);
       if (request.method === "GET" && url.pathname === "/v1/words/recent") return await listRecentWords(request, env);
       if (request.method === "POST" && url.pathname === "/v1/words/validate-and-record") return await validateAndRecordWords(request, env);
-      if (request.method === "GET" && url.pathname === "/v1/language-learning-packs/topics") return await listLanguageLearningPackTopics(env);
+      if (request.method === "GET" && url.pathname === "/v1/language-learning-packs/topics") return await listLanguageLearningPackTopics(request, env);
       if (request.method === "POST" && url.pathname === "/v1/language-learning-packs/commit") return await commitLanguageLearningPack(request, env);
       if (request.method === "POST" && url.pathname === "/v1/language-learning-packs/claim") return await claimLanguageLearningPack(request, env);
       if (request.method === "POST" && url.pathname === "/v1/language-learning-packs/release") return await releaseLanguageLearningPack(request, env);

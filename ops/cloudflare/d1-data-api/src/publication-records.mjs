@@ -272,22 +272,21 @@ async function commitProductionOutputs(request, env) {
       contentPart, title, hashtags, source, localPath, r2Url, r2ExpiresAt,
     );
   });
-  const languageRuns = [...new Set(records.filter(row => row.business_line === 'language_learning' && row.source === 'github_workflow').map(row => row.run_id))];
+  const languageRuns = [...new Set(records.filter(row => row.business_line === 'language_learning').map(row => row.run_id))];
   for (const runId of languageRuns) {
     statements.push(env.DB.prepare(
       `UPDATE language_learning_packs SET used_at = COALESCE(used_at, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')), reservation_expires_at = NULL, updated_at = CURRENT_TIMESTAMP
-       WHERE run_id = ? AND status = 'claimed' AND (
-         SELECT COUNT(DISTINCT video.content_kind) FROM production_outputs AS video
-         WHERE video.business_line = 'language_learning' AND video.source = 'github_workflow'
-           AND video.run_id = ? AND video.r2_url IS NOT NULL AND video.content_part = 1
-           AND video.content_kind IN ('en-zh', 'en-ko', 'en-zh-quiz', 'en-ko-quiz')
+       WHERE run_id = ? AND status = 'claimed' AND EXISTS (
+         SELECT 1 FROM production_outputs AS video
+         WHERE video.business_line = 'language_learning' AND video.run_id = ?
+           AND video.r2_url IS NOT NULL AND video.content_part = 1
            AND (video.title NOT LIKE '% 1/2' OR EXISTS (
              SELECT 1 FROM production_outputs AS second_part
              WHERE second_part.business_line = video.business_line AND second_part.source = video.source
                AND second_part.run_id = video.run_id AND second_part.content_kind = video.content_kind
                AND second_part.content_part = 2 AND second_part.r2_url IS NOT NULL
            ))
-       ) = 4`,
+       )`,
     ).bind(runId, runId));
   }
   const results = await env.DB.batch(statements);
