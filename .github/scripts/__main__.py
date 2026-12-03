@@ -40,8 +40,6 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.workflow in {"language_learning_preflight", "language_learning_account_check", "language_learning_produce_day", "language_learning_publish_day"} and not arguments.target_languages:
         parser.error("语言学习流程必须传 --target-languages，例如 zh ko")
-    if arguments.workflow.startswith("language_learning"):
-        os.environ["DASHSCOPE_BUSINESS_LINE"] = "language_learning"
     if arguments.workflow == "finance_render":
         if not arguments.aweme_id.strip() or not arguments.publish_date:
             parser.error("finance_render 必须指定 aweme-id 和 publish-date")

@@ -120,7 +120,6 @@ async def check_accounts(publish_date: str, target_languages: list[str]) -> dict
 
 async def produce_day(publish_date: str, target_languages: list[str]) -> dict:
     """领取词包并交付全部语言版本，失败时归还未使用词包。"""
-    import os
     from tools.paths import PROJECT_ROOT
     from workflows.language_learning.workflow import run
     from workflows.language_learning.steps.packs import language_learning_check_production_output
@@ -130,7 +129,6 @@ async def produce_day(publish_date: str, target_languages: list[str]) -> dict:
         return {"status": "skipped", "reason": "所选语言已有成片"}
     work_dir = PROJECT_ROOT / "cache/github_actions/daily" / publish_date
     work_dir.mkdir(parents=True, exist_ok=True)
-    os.environ["DASHSCOPE_BUSINESS_LINE"] = "language_learning"
     return await run(publish_date, work_dir, target_languages, production_source="github_workflow")
 
 
