@@ -12,7 +12,8 @@ from .tools import (
 
 mcp = FastMCP(
     "media-factory-hotspots",
-    instructions="查询抖音、快手、B站和知乎热点，返回排名、标题、热度、链接和采集时间。",
+    instructions="提供抖音热搜主榜、快手首页热榜、B站热搜词榜和知乎热榜查询。"
+    "按目标平台选择对应工具；查询多个平台时分别调用。四个工具共用limit参数和结构化榜单结果。",
 )
 
 for handler in (
