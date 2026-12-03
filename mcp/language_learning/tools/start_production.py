@@ -8,5 +8,5 @@ from ..server import mcp
 
 @mcp.tool(annotations=ToolAnnotations(openWorldHint=True))
 def language_learning_start_production(publish_date: PublishDate, target_languages: TargetLanguages | None = None) -> TaskSubmission:
-    """按计划日期启动生产。target_languages 默认中文和韩语，也可传已配置语言代码；每种语言制作 parameters.py 中配置的视频版本。返回后台任务路径，用 poll_task 查询结果。"""
+    """按计划日期生产所选语言的全部版本。已有成片时整批跳过；失败后再次启动会创建新任务，从头执行。"""
     return TaskSubmission(**start_production(publish_date, target_languages))

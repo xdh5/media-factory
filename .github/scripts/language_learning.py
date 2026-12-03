@@ -36,9 +36,9 @@ def get_publish_plan(publish_date: str, target_languages: list[str]) -> dict:
     existing = {
         str(row["content_kind"])
         for row in outputs
-        if int(row.get("content_part") or 1) == 1
+        if row.get("r2_url")
     }
-    pending_outputs = sorted(expected - existing)
+    has_output = bool(expected & existing)
     published = {
         (str(row["publication_id"]).split(":")[-2], str(row["platform"]).casefold(), int(row.get("content_part") or 1))
         for row in publications
@@ -53,17 +53,16 @@ def get_publish_plan(publish_date: str, target_languages: list[str]) -> dict:
         target for target in targets
         if any((row["content_kind"], target, int(row.get("content_part") or 1)) not in published for row in publishable)
     ]
-    should_generate = bool(pending_outputs)
+    should_generate = not has_output
     return {
         "publish_date": normalized_date,
         "target_languages": selected,
         "should_generate": should_generate,
-        "pending_outputs": pending_outputs,
         "should_resume_publish": not should_generate and bool(existing_run_id) and bool(pending_targets),
         "existing_run_id": existing_run_id,
         "pending_targets": pending_targets,
         "publish_targets": targets,
-        "skip_reason": "" if should_generate else f"当天已有 {len(outputs)} 条成片记录、{len(publications)} 条发布记录",
+        "skip_reason": "所选语言尚无成片" if should_generate else "所选语言已有成片",
     }
 
 
@@ -128,22 +127,20 @@ async def produce_day(publish_date: str, target_languages: list[str]) -> dict:
     import os
     from tools.paths import PROJECT_ROOT
     from workflows.language_learning.workflow import run
-    from workflows.language_learning.steps.packs import language_learning_get_production_plan
+    from workflows.language_learning.steps.packs import language_learning_check_production_output
 
-    plan = await asyncio.to_thread(language_learning_get_production_plan, publish_date, target_languages=target_languages)
-    if not plan["should_generate"]:
-        return {"status": "skipped", "reason": plan["skip_reason"]}
+    check = await asyncio.to_thread(language_learning_check_production_output, publish_date, target_languages=target_languages)
+    if check["has_output"]:
+        return {"status": "skipped", "reason": "所选语言已有成片"}
     work_dir = PROJECT_ROOT / "cache/github_actions/daily" / publish_date
     work_dir.mkdir(parents=True, exist_ok=True)
     os.environ["DASHSCOPE_BUSINESS_LINE"] = "language_learning"
-    return await run(publish_date, work_dir, plan, production_source="github_workflow")
+    return await run(publish_date, work_dir, target_languages, production_source="github_workflow")
 
 
 async def publish_day(publish_date: str, target_languages: list[str]) -> dict:
     """检查成片完整性后预约尚未发布的平台。"""
     plan = await asyncio.to_thread(get_publish_plan, publish_date, target_languages)
-    if plan["should_generate"]:
-        raise RuntimeError(f"语言成片尚未补齐：{plan['pending_outputs']}")
     if not plan["pending_targets"]:
         return {"status": "skipped", "reason": "目标平台均已有发布记录"}
     run_id = plan["existing_run_id"] or f"run-{publish_date.replace('-', '')}"

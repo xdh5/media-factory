@@ -18,6 +18,7 @@ from workflows.language_learning.config import (
 from workflows.language_learning.errors.exceptions import VocabularyHistoryError
 from tools.publish_media.local_assets import current_language_outputs
 from workflows.language_learning.errors.mapping import _map_error
+from workflows.language_learning.schemas import ProductionCheck
 from workflows.language_learning.schemas import VIDEO_FORMATS
 
 
@@ -91,36 +92,30 @@ def language_learning_get_production_config(topic: str, target_languages: list[s
     return config
 
 
-def language_learning_get_production_plan(publish_date: str, *, target_languages: list[str], production_outputs: list[dict] | None = None) -> dict:
-    """返回指定日期和语言的成片生产计划。"""
+def language_learning_check_production_output(publish_date: str, *, target_languages: list[str]) -> ProductionCheck:
+    """检查指定日期和目标语言是否已有成片。"""
     try:
         selected = normalize_target_languages(target_languages)
         modes = [learning_mode(language) for language in selected]
         normalized_date = normalize_publish_date(publish_date)
-        records = production_outputs if production_outputs is not None else list_production_outputs(
+        records = list_production_outputs(
             publish_date=normalized_date, business_line=WORKFLOW_ID,
         )
         outputs = current_language_outputs(records)
-        github_outputs = [row for row in outputs if row.get("source") == "github_workflow" and row.get("r2_url")]
-        existing_run_id = str(github_outputs[0].get("run_id") or "") if github_outputs else ""
-        expected = [
-            {"learning_mode": mode, "video_format": video_format, "content_part": 1}
+        expected_kinds = {
+            video_content_kind(mode, video_format)
             for mode in modes
             for video_format in VIDEO_FORMATS
-        ]
-        existing_kinds = {row["content_kind"] for row in outputs if int(row["content_part"]) == 1}
-        pending_outputs = [item for item in expected if video_content_kind(item["learning_mode"], item["video_format"]) not in existing_kinds]
-        should_generate = bool(pending_outputs)
+        }
+        existing_kinds = {
+            row["content_kind"]
+            for row in outputs
+            if row.get("r2_url") and row["content_kind"] in expected_kinds
+        }
         return {
             "publish_date": normalized_date,
             "target_languages": selected,
-            "teaching_languages": {language: teaching_language(language) for language in selected},
-            "should_generate": should_generate,
-            "pending_outputs": pending_outputs,
-            "completed_outputs": [row for row in outputs if row.get("r2_url")],
-            "desired_output_count": len(expected),
-            "existing_run_id": existing_run_id,
-            "skip_reason": "" if should_generate else f"该计划发布日期已有 {len(outputs)} 条成片记录",
+            "has_output": bool(existing_kinds),
         }
     except Exception as exc:
         raise _map_error(exc) from exc

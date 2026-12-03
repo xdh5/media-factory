@@ -50,42 +50,6 @@ class SubjectSheetReview(BaseModel):
     subject_count: int = Field(ge=0, description="实际看到的主体数量")
 
 
-class ProductionOutput(BaseModel):
-    id: int = Field(description="成片数据库记录标识")
-    production_id: str = Field(description="成片的幂等业务标识")
-    run_id: str = Field(description="日期对应的生产批次")
-    publish_date: str = Field(description="北京时间计划发布日期")
-    business_line: str = Field(description="业务线标识")
-    content_kind: str = Field(description="语言方向及视频版本，如en-zh或en-ko-quiz")
-    content_part: int = Field(description="成片分段序号")
-    title: str = Field(description="成片标题")
-    hashtags: str = Field(description="空格分隔的发布标签")
-    source: str = Field(description="生产来源，如local_mcp或github_workflow")
-    local_path: str | None = Field(description="本地视频路径")
-    r2_url: str | None = Field(description="成片远端下载地址")
-    r2_expires_at: str | None = Field(description="远端地址的过期时间")
-    created_at: str = Field(description="记录创建时间")
-    updated_at: str = Field(description="记录更新时间")
-
-
-class PendingOutput(BaseModel):
-    learning_mode: LearningMode = Field(description="待生产的语言方向")
-    video_format: VideoFormat = Field(description="待生产的视频版本")
-    content_part: int = Field(description="待生产的分段序号")
-
-
-class ProductionPlan(BaseModel):
-    teaching_languages: dict[str, str] = Field(description="目标语言到教学语言的映射：中文为英文，外语为中文")
-    target_languages: list[TargetLanguage] = Field(description="本次计划选择的目标语言代码")
-    publish_date: str = Field(description="北京时间计划发布日期")
-    should_generate: bool = Field(description="是否存在待生产的成片")
-    pending_outputs: list[PendingOutput] = Field(description="待生产的语言方向和版本")
-    completed_outputs: list[ProductionOutput] = Field(description="已有远端地址的成片记录，用于补产时保留其他版本")
-    desired_output_count: int = Field(description="计划交付的成片数量")
-    existing_run_id: str = Field(description="已有远端成片的生产批次")
-    skip_reason: str = Field(description="无需生成时的原因")
-
-
 class PackDeduplication(BaseModel):
     recent_topics: list[str] = Field(description="主题去重时间范围内已使用的主题")
     pack_topics: list[str] = Field(description="所选语言已入库的词包主题，选题时避开")
@@ -95,9 +59,10 @@ class PackDeduplication(BaseModel):
     minimum_new_words: int = Field(description="每包十个英语词中至少需要的新词数量")
 
 
-class ProductionPlanResult(BaseModel):
-    production_plan: ProductionPlan = Field(description="指定日期和语言的成片生产缺项与已有批次")
-    production_outputs: list[ProductionOutput] = Field(description="指定日期的全部成片记录，包含本地与GitHub来源")
+class ProductionCheckResult(BaseModel):
+    publish_date: str = Field(description="北京时间计划发布日期")
+    target_languages: list[TargetLanguage] = Field(description="查询的目标语言代码")
+    has_output: bool = Field(description="所选语言是否已有成片；已有时生产会跳过")
 
 
 class PackWordsResult(BaseModel):

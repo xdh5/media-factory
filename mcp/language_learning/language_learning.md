@@ -11,7 +11,7 @@
 | 工具 | 用途 |
 | --- | --- |
 | `get_pack_deduplication` | 必传 `target_languages`，查询对应语言主题、近期词汇和去重规则 |
-| `get_production_plan` | 必传日期；可传 `target_languages`，默认读取工作流参数，查询对应语言的成片缺项 |
+| `get_production_plan` | 检查日期和所选语言是否已有成片；已有时整批跳过，没有时生产全部配置版本 |
 | `validate_pack_words` | 校验所选语言 JSON 词表，通过后生成词包标识并返回主体图生成与定位提示词 |
 | `crop_pack_subjects` | 按十个主体框裁切，返回实际验收图与验收提示词 |
 | `commit_pack` | 提交验收结论，合格后上传主体图并将词包入库 |
@@ -32,7 +32,7 @@
 
 视频配音按每种目标语言分别配置教学语言男声和目标语言女声；原版交替读词，问答版由男声提问、女声读目标词。
 
-调用 `start_production(publish_date, target_languages)` 启动生产。`target_languages` 可省略，默认读取工作流参数；视频版本也在工作流参数中配置。通过 `poll_task` 查询同一 `task_path`，需要查看完成情况时调用 `get_production_plan` 并传相同日期和语言列表。生产失败或取消时自动归还未使用词包。
+调用 `get_production_plan` 检查指定日期和语言是否已有成片。已有成片时整批跳过；没有时调用 `start_production` 生产全部配置版本。`target_languages` 可省略，默认读取工作流参数。通过 `poll_task` 查询同一 `task_path`。生产失败或取消时归还词包；下次启动新任务从头执行。
 
 默认目标语言为中文和韩语，可在 MCP 调用或 GitHub Actions 参数中覆盖。新增语言时，在 `workflows/language_learning/config/languages.json` 添加语言代码、中文名称 `name`、英文名称 `english_name` 和音色 `voice`。Docker 提供 Noto 字体，卡片和倒计时文字按语言自动匹配，无需单独放字体文件。宿主负责提供准确词表。词包必须覆盖本次所选语言；同一日期绑定的词包保持不变。
 

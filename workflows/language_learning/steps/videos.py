@@ -3,13 +3,10 @@
 import json
 from pathlib import Path
 
-from tools.database.production_records import commit_production_outputs
 from tools.resources import package_resource_path
 from workflows.language_learning.config import (
     publish_date_from_run_id,
     production_dirs,
-    video_content_kind,
-    video_production_id,
 )
 from workflows.language_learning.errors.exceptions import VocabularyVideoError
 from workflows.language_learning.steps.compose import _one_mode, _one_quiz_mode
@@ -24,21 +21,13 @@ def create_vocabulary_videos(
     production_source: str = "local_mcp",
     *,
     voices: dict[str, dict[str, str]],
-    hashtags_by_mode: dict[str, list[str]] | None = None,
-    pending_outputs: list[dict],
 ) -> dict:
     modes = list(card_dirs)
     if not modes:
         raise VocabularyVideoError("card_dirs 至少需要一个受支持的语言方向，值为卡片文件夹路径")
     if production_source not in {"local_mcp", "github_workflow"}:
         raise VocabularyVideoError("production_source 必须是 local_mcp 或 github_workflow")
-    requested = {
-        (item["learning_mode"], item["video_format"]) for item in pending_outputs
-    }
-    formats = [video_format for video_format in VIDEO_FORMATS if any(item[1] == video_format for item in requested)]
-    unsupported_formats = sorted({item[1] for item in requested} - set(VIDEO_FORMATS))
-    if unsupported_formats:
-        raise VocabularyVideoError(f"video_formats 包含不支持的格式：{unsupported_formats}")
+    formats = list(VIDEO_FORMATS)
     resolved_countdown_audio = None
     if "quiz" in formats:
         resolved_countdown_audio = COUNTDOWN_AUDIO_PATH.resolve()
@@ -54,7 +43,7 @@ def create_vocabulary_videos(
         card_dir = Path(card_dirs[mode]).resolve()
         words = words_by_mode.get(mode) or []
         mode_cache = cache_root / mode
-        if "standard" in formats and (mode, "standard") in requested:
+        if "standard" in formats:
             results_by_key[(mode, "standard")] = _one_mode(
                 mode,
                 card_dir,
@@ -65,7 +54,7 @@ def create_vocabulary_videos(
                 voices,
                 run_id,
             )
-        if "quiz" in formats and resolved_countdown_audio is not None and (mode, "quiz") in requested:
+        if "quiz" in formats and resolved_countdown_audio is not None:
             results_by_key[(mode, "quiz")] = _one_quiz_mode(
                 mode,
                 card_dir,
@@ -94,34 +83,4 @@ def create_vocabulary_videos(
         "video_formats": formats,
         "videos": results,
     }
-    if production_source == "local_mcp":
-        configured_hashtags = hashtags_by_mode or {}
-        payload["production_outputs"] = commit_production_outputs([
-            {
-                "production_id": video_production_id(
-                    "local_mcp",
-                    run_id,
-                    video["learning_mode"],
-                    video["video_format"],
-                    part["part"],
-                ),
-                "run_id": run_id,
-                "publish_date": publish_date,
-                "business_line": "language_learning",
-                "content_kind": video_content_kind(video["learning_mode"], video["video_format"]),
-                "content_part": part["part"],
-                "title": part["title"],
-                "hashtags": " ".join(
-                    f"#{str(tag).strip().lstrip('#')}"
-                    for tag in configured_hashtags.get(video["learning_mode"], [])
-                    if str(tag).strip().lstrip("#")
-                ),
-                "source": "local_mcp",
-                "local_path": part["output_path"],
-                "r2_url": None,
-                "r2_expires_at": None,
-            }
-            for video in results
-            for part in video["video_parts"]
-        ])
     return payload

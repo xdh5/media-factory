@@ -70,10 +70,6 @@ def _video_format(payload: dict) -> str:
     return str(payload.get("video_format") or "standard").strip() or "standard"
 
 
-def _item_key(item: dict) -> str:
-    return f"{item.get('learning_mode') or ''}:{_video_format(item)}"
-
-
 def attach_publish_manifest(video_result: dict, words_by_mode: dict, publish_config: dict[str, dict]) -> dict:
     """给成片补上交付清单；这里只记录内容元数据，不包含平台和账号路由。"""
     topic = str(video_result.get("topic") or "").strip()
@@ -96,17 +92,7 @@ def attach_publish_manifest(video_result: dict, words_by_mode: dict, publish_con
         return {**video_result, "status": "done"}
     output_dir = Path(video_result["output_dir"]).resolve()
     manifest_path = output_dir / PUBLISH_MANIFEST_FILENAME
-    kept_items = []
-    new_keys = {
-        f"{video.get('learning_mode') or ''}:{_video_format(video)}"
-        for video in (video_result.get("videos") or [])
-    }
-    if manifest_path.is_file():
-        previous = _load_manifest(manifest_path)
-        for item in previous.get("items") or []:
-            if _item_key(item) not in new_keys:
-                kept_items.append(item)
-    items = [*kept_items, *delivery_items]
+    items = delivery_items
     status = "produced"
     database_entries = build_database_word_entries(words_by_mode)
     minimum_new_words = max(1, (len(database_entries) + 1) // 2)
@@ -216,9 +202,6 @@ def upload_publish_assets_to_r2(
         manifest["subject_sheet_r2_key"] = stored["key"]
         uploaded.append({"kind": "subject_sheet", "source_name": sheet_path.name, **stored})
     manifest["r2_uploaded"] = True
-    manifest["production_outputs"] = commit_production_outputs(output_records) if output_records else []
-    if production_source == "github_workflow":
-        manifest["database_commit_result"] = _commit_manifest_database(manifest)
     stored_manifest = upload_manifest(
         path, manifest, f"runs/{WORKFLOW_ID}/{run_id}/publish-manifest.json",
     )
@@ -245,6 +228,10 @@ def upload_publish_assets_to_r2(
         f"runs/{WORKFLOW_ID}/{run_id}/r2-manifest.json",
         content_type="application/json",
     )
+    if production_source == "github_workflow":
+        manifest["database_commit_result"] = _commit_manifest_database(manifest)
+    manifest["production_outputs"] = commit_production_outputs(output_records) if output_records else []
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return {
         "manifest_path": str(path),
         "manifest_url": stored_delivery["url"],
