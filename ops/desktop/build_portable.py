@@ -132,7 +132,7 @@ def main():
         return
     environment = dict(os.environ, PYTHONUTF8="1")
     packages = [str(ROOT),
-                str(ROOT / "integrations/media-publisher/python")]
+                str(ROOT / "integrations/media-publisher/src/publishing_backend")]
     dependency_identity = hashlib.sha256((ROOT / "uv.lock").read_bytes()).hexdigest()
     for extra, environment_root in (("desktop", runtime), ("agent", agent_runtime)):
         requirements = CACHE / f"{extra}-requirements.txt"

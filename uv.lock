@@ -2210,7 +2210,7 @@ requires-dist = [
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.26,<2" },
     { name = "media-factory", extras = ["mcp", "publishing"], marker = "extra == 'agent'" },
     { name = "media-factory", extras = ["publishing"], marker = "extra == 'desktop'" },
-    { name = "media-publisher-python", marker = "extra == 'publishing'", editable = "integrations/media-publisher/python" },
+    { name = "media-publisher-python", marker = "extra == 'publishing'", editable = "integrations/media-publisher/src/publishing_backend" },
     { name = "msgpack", specifier = ">=1.0" },
     { name = "open-webui", marker = "extra == 'desktop'", specifier = "==0.12.3" },
     { name = "openai", marker = "extra == 'agent'", specifier = ">=2,<4" },
@@ -2230,10 +2230,11 @@ provides-extras = ["publishing", "mcp", "anime", "agent", "desktop"]
 [[package]]
 name = "media-publisher-python"
 version = "0.1.0"
-source = { editable = "integrations/media-publisher/python" }
+source = { editable = "integrations/media-publisher/src/publishing_backend" }
 dependencies = [
     { name = "google-api-python-client" },
     { name = "google-auth-oauthlib" },
+    { name = "pysocks" },
     { name = "python-dotenv" },
     { name = "requests" },
     { name = "tzdata" },
@@ -2243,6 +2244,7 @@ dependencies = [
 requires-dist = [
     { name = "google-api-python-client", specifier = ">=2.140" },
     { name = "google-auth-oauthlib", specifier = ">=1.2.1" },
+    { name = "pysocks", specifier = ">=1.7.1" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "requests", specifier = ">=2.31" },
     { name = "tzdata", specifier = ">=2024.1" },

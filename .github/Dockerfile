@@ -14,7 +14,7 @@ RUN apt-get update \
 WORKDIR /workspace
 COPY pyproject.toml uv.lock LICENSE ./
 # uv 读取发布包元数据。
-COPY integrations/media-publisher/python/ integrations/media-publisher/python/
+COPY integrations/media-publisher/src/publishing_backend/ integrations/media-publisher/src/publishing_backend/
 COPY tools/database/ tools/database/
 COPY tools/r2_files/ tools/r2_files/
 COPY tools/generate_final_video/ tools/generate_final_video/

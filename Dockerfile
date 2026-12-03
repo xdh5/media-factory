@@ -15,8 +15,8 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY pyproject.toml uv.lock LICENSE ./
-COPY integrations/media-publisher/python/pyproject.toml integrations/media-publisher/python/pyproject.toml
-COPY integrations/media-publisher/python/ integrations/media-publisher/python/
+COPY integrations/media-publisher/src/publishing_backend/pyproject.toml integrations/media-publisher/src/publishing_backend/pyproject.toml
+COPY integrations/media-publisher/src/publishing_backend/ integrations/media-publisher/src/publishing_backend/
 COPY tools/ tools/
 COPY agent/ agent/
 COPY mcp/ mcp/

@@ -59,8 +59,8 @@ python -m media_factory_mcp.publishing
 | `config/` | 服务说明、缓存路径和 MCP 标识 |
 | `infrastructure/` | 后台任务、D1 与通用发布服务适配入口 |
 | `tools/publish_media/` | 发布业务服务：选片、去重、素材选择、平台文案、封面规格、章节、原创和 AI 声明策略、R2 公网地址和发布记录 |
-| `integrations/media-publisher/python/publishing/` | 执行适配：解析账号路由、校验平台能力、转换明确的发布参数并调用 CLI 或官方接口 |
-| `integrations/media-publisher/python/platform_api/` | YouTube、TikTok、Instagram、Facebook 的官方接口 |
+| `integrations/media-publisher/src/publishing_backend/publishing/` | 执行适配：解析账号路由、校验平台能力、转换明确的发布参数并调用 CLI 或官方接口 |
+| `integrations/media-publisher/src/publishing_backend/platform_api/` | YouTube、TikTok、Instagram、Facebook 的官方接口 |
 
 当前没有独立只读 Resource 和可复用 Prompt，因此不创建空的 `resources/`、`prompts/` 目录。业务服务已经由 `tools/publish_media/` 提供，不在 MCP 内复制一套 `services/`。
 
