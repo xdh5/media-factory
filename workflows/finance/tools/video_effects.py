@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import ImageFont
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTFont
-from tools.generate_final_video._size import parse_size
+from workflows.finance.tools.video_composer._size import parse_size
 from tools.generate_subtitles import generate_subtitles
 from tools.generate_subtitles._constants import SUBTITLE_FONT_DIRECTORY
 from workflows.finance.parameters import VIDEO_SIZE, MCP_ID

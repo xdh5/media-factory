@@ -9,7 +9,7 @@ ENV PYTHONUNBUFFERED=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg fontconfig fonts-dejavu-core fonts-noto-cjk \
+    && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg fontconfig fonts-dejavu-core fonts-noto-core fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 COPY pyproject.toml uv.lock LICENSE ./
@@ -17,10 +17,8 @@ COPY pyproject.toml uv.lock LICENSE ./
 COPY integrations/media-publisher/src/publishing_backend/ integrations/media-publisher/src/publishing_backend/
 COPY tools/database/ tools/database/
 COPY tools/r2_files/ tools/r2_files/
-COPY tools/generate_final_video/ tools/generate_final_video/
 COPY tools/generate_shot/ tools/generate_shot/
 COPY tools/generate_stock_video/ tools/generate_stock_video/
-COPY tools/generate_sticker/ tools/generate_sticker/
 COPY tools/generate_subtitles/ tools/generate_subtitles/
 COPY tools/generate_tts/ tools/generate_tts/
 COPY tools/publish_media/ tools/publish_media/

@@ -32,11 +32,14 @@ def main() -> None:
     parser.add_argument("--variant", choices=("long", "short"), default="long")
     parser.add_argument("--run-id", default="")
     parser.add_argument("--targets", default="")
+    parser.add_argument("--target-languages", nargs="+", help="语言学习目标语言代码，例如 zh ko；中文使用英文教学，外语使用中文教学")
     parser.add_argument("--publish-date", default="")
     parser.add_argument("--publish-dates", default="")
     parser.add_argument("--default-days-ahead", type=int, choices=(0, 1), default=0)
     parser.add_argument("--week-start", default="")
     arguments = parser.parse_args()
+    if arguments.workflow in {"language_learning_preflight", "language_learning_account_check", "language_learning_produce_day", "language_learning_publish_day"} and not arguments.target_languages:
+        parser.error("语言学习流程必须传 --target-languages，例如 zh ko")
     if arguments.workflow.startswith("language_learning"):
         os.environ["DASHSCOPE_BUSINESS_LINE"] = "language_learning"
     if arguments.workflow == "finance_render":
@@ -50,11 +53,13 @@ def main() -> None:
         business_line = "finance" if arguments.workflow == "finance_preflight" else "language_learning"
         from ._dates import resolve_publish_date
         from workflows.finance.tools.drafts import finance_get_automation_plan
-        from workflows.language_learning.tools.packs import language_learning_get_automation_plan
 
         publish_date = resolve_publish_date(arguments.publish_date, arguments.default_days_ahead)
-        get_plan = finance_get_automation_plan if business_line == "finance" else language_learning_get_automation_plan
-        payload = asyncio.run(asyncio.to_thread(get_plan, publish_date))
+        if business_line == "finance":
+            payload = asyncio.run(asyncio.to_thread(finance_get_automation_plan, publish_date))
+        else:
+            from .language_learning import get_publish_plan
+            payload = asyncio.run(asyncio.to_thread(get_publish_plan, publish_date, arguments.target_languages))
         output_path = os.getenv("GITHUB_OUTPUT", "").strip()
         if output_path:
             with Path(output_path).open("a", encoding="utf-8") as stream:
@@ -115,7 +120,8 @@ def main() -> None:
             "language_learning_produce_day": produce_language,
             "language_learning_publish_day": publish_day,
         }
-        payload = asyncio.run(handlers[arguments.workflow](resolve_publish_date(arguments.publish_date)))
+        options = {"target_languages": arguments.target_languages} if arguments.workflow.startswith("language_learning") else {}
+        payload = asyncio.run(handlers[arguments.workflow](resolve_publish_date(arguments.publish_date), **options))
     print(json.dumps(payload, ensure_ascii=False))
 
 

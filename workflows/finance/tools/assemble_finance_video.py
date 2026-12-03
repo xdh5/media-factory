@@ -6,7 +6,7 @@ from .toutiao_assets import prepare_toutiao_assets
 from .youtube_short import produce_youtube_short
 from pathlib import Path
 from tools.paths import PROJECT_ROOT, PROJECT_STATIC_ROOT
-from tools.generate_final_video._defaults import (
+from workflows.finance.tools.video_composer._defaults import (
     DEFAULT_HOOK_SUBTITLE_POSITION,
     DEFAULT_HOOK_TITLE_DARK_OUTLINE,
     DEFAULT_HOOK_TITLE_FIRST_LINE_COLOR,
@@ -34,7 +34,7 @@ from workflows.finance.tools.cover import restore_cover_image
 from tools.database.production_records import commit_production_outputs
 from tools.r2_files import upload_file, upload_manifest
 from tools.database.topic_history import record_topic_usage as commit_topic
-from tools.generate_final_video import generate_final_video, safe_filename
+from workflows.finance.tools.video_composer import compose_finance_video, safe_filename
 from workflows.finance.parameters import (
     CONTENT_KIND,
     MCP_ID,
@@ -227,7 +227,7 @@ def finish_finance_video(
         video_shots, settings, metadata, str(draft.get("source_hook") or ""), cache_root
     )
     try:
-        final_result = generate_final_video(
+        final_result = compose_finance_video(
             _with_display_text(video_shots),
             output_root / f"{safe_filename(metadata['title'])}.mp4",
             cache_root / "shot-cache",

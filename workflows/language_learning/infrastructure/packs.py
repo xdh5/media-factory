@@ -2,17 +2,20 @@
 
 from tools.database._errors import DatabaseRequestError
 from tools.database.client import _request
+from workflows.language_learning.config import normalize_pack_words
 
 
-def claim_language_learning_pack(*, run_id: str, publish_date: str) -> dict:
+def claim_language_learning_pack(*, run_id: str, publish_date: str, target_languages: list[str]) -> dict:
     """为 GitHub 生产原子领取一个未使用语言词包。"""
     payload = _request(
         "POST", "/v1/language-learning-packs/claim",
-        body={"run_id": run_id, "publish_date": publish_date},
+        body={"run_id": run_id, "publish_date": publish_date, "target_languages": target_languages},
     )
     if not isinstance(payload, dict) or not isinstance(payload.get("pack"), dict):
         raise DatabaseRequestError("语言词包领取接口缺少 pack 对象")
-    return payload["pack"]
+    pack = payload["pack"]
+    pack["words"] = normalize_pack_words(pack["words"])
+    return pack
 
 
 def release_language_learning_pack(*, run_id: str, publish_date: str) -> dict:

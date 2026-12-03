@@ -6,17 +6,26 @@ from collections import deque
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageOps
+from tools.paths import PROJECT_CACHE_ROOT
 
-from workflows.language_learning.parameters import (
-    CARD_GRID_COLUMNS,
-    SUBJECT_ALPHA_THRESHOLD,
-    SUBJECT_COMPONENT_MIN_RATIO,
-    SUBJECT_CUTOUT_STRATEGY_VERSION,
-    SUBJECT_GENERATION_MAX_ATTEMPTS,
-    SUBJECT_SHEET_SIZE,
-    WORDS_PER_TASK,
-)
+from workflows.language_learning.config import WORKFLOW_ID
 from workflows.language_learning.errors.exceptions import CardCompositionError
+from media_factory_mcp.language_learning.services.vocabulary import PACK_WORD_COUNT
+
+# 主体定位图裁切使用的固定尺寸、网格与图像验收规则。
+SUBJECT_SHEET_SIZE = (1920, 1080)
+CARD_GRID_COLUMNS = 5
+SUBJECT_ALPHA_THRESHOLD = 16
+SUBJECT_COMPONENT_MIN_RATIO = 0.03
+SUBJECT_GENERATION_MAX_ATTEMPTS = 3
+SUBJECT_CUTOUT_STRATEGY_VERSION = "transparent-first-host-agent-boxes-v18"
+SUBJECT_CUTOUT_CACHE_DIR_NAME = "subject-cutouts"
+
+
+def pack_cutout_cache_dir(pack_id: str) -> Path:
+    """返回词包主体切图的验收缓存目录。"""
+    value = str(pack_id or "").strip()
+    return PROJECT_CACHE_ROOT / WORKFLOW_ID / "packs" / value / SUBJECT_CUTOUT_CACHE_DIR_NAME
 
 def _fit_sheet(image: Image.Image) -> Image.Image:
     """缩放到主体图尺寸。比例一致时只缩放，不一致时居中裁切，不报尺寸错误。"""
@@ -108,7 +117,7 @@ def _sheet_signature(path: Path) -> str:
 
 
 def _cutout_cache_paths(cache_dir: Path) -> tuple[Path, list[Path]]:
-    return cache_dir / "signature.txt", [cache_dir / f"{index:02d}.png" for index in range(1, WORDS_PER_TASK + 1)]
+    return cache_dir / "signature.txt", [cache_dir / f"{index:02d}.png" for index in range(1, PACK_WORD_COUNT + 1)]
 
 
 def _inspection_paths(cache_dir: Path) -> tuple[Path, Path]:
@@ -118,32 +127,6 @@ def _inspection_paths(cache_dir: Path) -> tuple[Path, Path]:
 def _cutout_review_sheet_path(cache_dir: Path) -> Path:
     """返回十张切图的整体验收图路径。"""
     return cache_dir / "subject-cutouts-review.png"
-
-
-def _load_cached_cutouts(cache_dir: Path, signature: str) -> list[Image.Image] | None:
-    marker, paths = _cutout_cache_paths(cache_dir)
-    if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != signature:
-        return None
-    inspection_path, _ = _inspection_paths(cache_dir)
-    try:
-        inspection = json.loads(inspection_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    if inspection.get("signature") != signature or inspection.get("approved") is not True:
-        return None
-    images: list[Image.Image] = []
-    for path in paths:
-        if not path.is_file():
-            return None
-        try:
-            with Image.open(path) as source:
-                image = source.convert("RGBA")
-        except Exception:
-            return None
-        if _visible_mask(image).getbbox() is None:
-            return None
-        images.append(image)
-    return images
 
 
 def _save_cached_cutouts(cache_dir: Path, signature: str, subjects: list[Image.Image]) -> None:
@@ -259,9 +242,18 @@ def approved_subject_cutout_paths(
     sheet_path = Path(subject_sheet_path).resolve()
     cache_dir = Path(cutout_cache_dir).resolve()
     signature = _sheet_signature(sheet_path)
-    if _load_cached_cutouts(cache_dir, signature) is None:
+    marker, paths = _cutout_cache_paths(cache_dir)
+    if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != signature:
+        raise CardCompositionError("主体图切图缓存与当前原图不匹配，请重新切图验收")
+    inspection_path, _ = _inspection_paths(cache_dir)
+    try:
+        inspection = json.loads(inspection_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CardCompositionError("主体图尚未完成整图验收") from exc
+    if inspection.get("signature") != signature or inspection.get("approved") is not True:
         raise CardCompositionError("预制词包主题图尚未完成切图和整图验收，不能提交词包")
-    _, paths = _cutout_cache_paths(cache_dir)
+    if any(not path.is_file() for path in paths):
+        raise CardCompositionError("十张透明切图缓存不完整，请重新切图验收")
     return [str(path.resolve()) for path in paths]
 
 
@@ -290,9 +282,9 @@ def _validated_visual_layout(payload: dict) -> dict:
     if not isinstance(raw_boxes, list):
         issues.append("宿主 Agent 没有返回主体边界框列表")
     else:
-        if len(raw_boxes) != WORDS_PER_TASK:
+        if len(raw_boxes) != PACK_WORD_COUNT:
             issues.append(
-                f"宿主 Agent 返回 {len(raw_boxes)} 个主体边界框，必须为 {WORDS_PER_TASK} 个"
+                f"宿主 Agent 返回 {len(raw_boxes)} 个主体边界框，必须为 {PACK_WORD_COUNT} 个"
             )
         for index, raw_box in enumerate(raw_boxes, 1):
             if not isinstance(raw_box, list) or len(raw_box) != 4:
@@ -309,7 +301,7 @@ def _validated_visual_layout(payload: dict) -> dict:
             boxes.append(box)
     return {
         "valid": not issues,
-        "object_count": WORDS_PER_TASK,
+        "object_count": PACK_WORD_COUNT,
         "top_count": CARD_GRID_COLUMNS,
         "bottom_count": CARD_GRID_COLUMNS,
         "has_text": False,
@@ -450,13 +442,3 @@ def validate_subject_sheet(
         "inspection_required": valid,
         "vision": vision,
     }
-
-
-def _extract_subjects(sheet: Image.Image, sheet_path: Path, cache_dir: Path | None) -> list[Image.Image]:
-    """按识别位置裁切十个主体；同一主体图的结果写入本次生产缓存，中韩拼卡共用。"""
-    signature = _sheet_signature(sheet_path)
-    if cache_dir is not None:
-        cached = _load_cached_cutouts(cache_dir, signature)
-        if cached is not None:
-            return cached
-    raise CardCompositionError("透明主体切图尚未通过整图视觉验收，不能制作卡片")

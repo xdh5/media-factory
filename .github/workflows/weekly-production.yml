@@ -13,6 +13,11 @@ on:
         description: 发布指定日期，填写一个或多个日期（YYYY-MM-DD），用英文逗号分隔。两项都留空时生产下周
         required: false
         type: string
+      target_languages:
+        description: 目标语言代码，以空格分隔，默认中文和韩语
+        required: false
+        type: string
+        default: zh ko
 
 permissions:
   contents: read
@@ -79,6 +84,7 @@ jobs:
       PUBLISHING_CREDENTIALS_JSON: ${{ secrets.PUBLISHING_CREDENTIALS_JSON }}
       AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
       AZURE_SPEECH_REGION: ${{ vars.AZURE_SPEECH_REGION }}
+      TARGET_LANGUAGES: ${{ inputs.target_languages || 'zh ko' }}
     steps:
       - name: 检查生产所需配置
         id: configuration
@@ -112,16 +118,22 @@ jobs:
       - name: 检查语言发布账号
         id: language-accounts
         if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
-        run: python -m github_actions language_learning_account_check --publish-date "${{ matrix.publish_date }}"
+        run: |
+          read -r -a target_languages <<< "$TARGET_LANGUAGES"
+          python -m github_actions language_learning_account_check --publish-date "${{ matrix.publish_date }}" --target-languages "${target_languages[@]}"
 
       - name: 生产语言视频
         id: language-production
         if: ${{ !cancelled() && steps.language-accounts.outcome == 'success' }}
-        run: python -m github_actions language_learning_produce_day --publish-date "${{ matrix.publish_date }}"
+        run: |
+          read -r -a target_languages <<< "$TARGET_LANGUAGES"
+          python -m github_actions language_learning_produce_day --publish-date "${{ matrix.publish_date }}" --target-languages "${target_languages[@]}"
 
       - name: 预约发布学中文
         if: ${{ !cancelled() && steps.language-production.outcome == 'success' }}
-        run: python -m github_actions language_learning_publish_day --publish-date "${{ matrix.publish_date }}"
+        run: |
+          read -r -a target_languages <<< "$TARGET_LANGUAGES"
+          python -m github_actions language_learning_publish_day --publish-date "${{ matrix.publish_date }}" --target-languages "${target_languages[@]}"
 
       - name: 保存配音失败诊断
         if: failure()

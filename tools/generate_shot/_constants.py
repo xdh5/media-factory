@@ -1,6 +1,6 @@
 """从图片生成镜头的编码参数。
 
-镜头只出画面、无音轨；成片再一次叠配音/BGM/字幕。编码参数须与 generate_final_video 一致。
+镜头只出画面、无音轨；各工作流成片步骤再叠加配音和其他音轨。
 """
 
 from __future__ import annotations

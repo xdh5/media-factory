@@ -7,7 +7,7 @@ import re
 import unicodedata
 
 from .client import _request
-from ._constants import DEFAULT_DEDUPLICATION_DAYS
+from ._constants import DEFAULT_DEDUPLICATION_DAYS, DEFAULT_WORD_HISTORY_DAYS
 from ._errors import DatabaseConflictError, DatabaseRequestError, TopicParameterError, DuplicateTopicError
 
 
@@ -55,7 +55,7 @@ def reserve_topic(workflow: str, topic: str, days: int = DEFAULT_DEDUPLICATION_D
 def record_topic_usage(
     workflow: str, topic: str, publication_id: str, *,
     days: int = DEFAULT_DEDUPLICATION_DAYS, entries: list[dict] | None = None,
-    history_days: int = 100, minimum_new_words: int = 5,
+    history_days: int = DEFAULT_WORD_HISTORY_DAYS, minimum_new_words: int = 5,
 ) -> dict:
     """幂等登记正式话题及可选词汇使用记录。"""
     topic = _validate_text(topic, "topic")

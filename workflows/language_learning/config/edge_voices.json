@@ -1,0 +1,450 @@
+[
+  {
+    "voice_id": "en-US-AnaNeural",
+    "name": "Microsoft Ana Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-US-AriaNeural",
+    "name": "Microsoft Aria Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-KE-AsiliaNeural",
+    "name": "Microsoft Asilia Online (Natural) - English (Kenya)",
+    "language": "en",
+    "locale": "en-KE",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-US-AvaNeural",
+    "name": "Microsoft Ava Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-US-AvaMultilingualNeural",
+    "name": "Microsoft AvaMultilingual Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-CA-ClaraNeural",
+    "name": "Microsoft Clara Online (Natural) - English (Canada)",
+    "language": "en",
+    "locale": "en-CA",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-IE-EmilyNeural",
+    "name": "Microsoft Emily Online (Natural) - English (Ireland)",
+    "language": "en",
+    "locale": "en-IE",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-US-EmmaNeural",
+    "name": "Microsoft Emma Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-US-EmmaMultilingualNeural",
+    "name": "Microsoft EmmaMultilingual Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-NG-EzinneNeural",
+    "name": "Microsoft Ezinne Online (Natural) - English (Nigeria)",
+    "language": "en",
+    "locale": "en-NG",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-TZ-ImaniNeural",
+    "name": "Microsoft Imani Online (Natural) - English (Tanzania)",
+    "language": "en",
+    "locale": "en-TZ",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-US-JennyNeural",
+    "name": "Microsoft Jenny Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-ZA-LeahNeural",
+    "name": "Microsoft Leah Online (Natural) - English (South Africa)",
+    "language": "en",
+    "locale": "en-ZA",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-GB-LibbyNeural",
+    "name": "Microsoft Libby Online (Natural) - English (United Kingdom)",
+    "language": "en",
+    "locale": "en-GB",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-SG-LunaNeural",
+    "name": "Microsoft Luna Online (Natural) - English (Singapore)",
+    "language": "en",
+    "locale": "en-SG",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-GB-MaisieNeural",
+    "name": "Microsoft Maisie Online (Natural) - English (United Kingdom)",
+    "language": "en",
+    "locale": "en-GB",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-US-MichelleNeural",
+    "name": "Microsoft Michelle Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-NZ-MollyNeural",
+    "name": "Microsoft Molly Online (Natural) - English (New Zealand)",
+    "language": "en",
+    "locale": "en-NZ",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-AU-NatashaNeural",
+    "name": "Microsoft Natasha Online (Natural) - English (Australia)",
+    "language": "en",
+    "locale": "en-AU",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-IN-NeerjaNeural",
+    "name": "Microsoft Neerja Online (Natural) - English (India)",
+    "language": "en",
+    "locale": "en-IN",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-IN-NeerjaExpressiveNeural",
+    "name": "Microsoft Neerja Online (Natural) - English (India) (Preview)",
+    "language": "en",
+    "locale": "en-IN",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-PH-RosaNeural",
+    "name": "Microsoft Rosa Online (Natural) - English (Philippines)",
+    "language": "en",
+    "locale": "en-PH",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-GB-SoniaNeural",
+    "name": "Microsoft Sonia Online (Natural) - English (United Kingdom)",
+    "language": "en",
+    "locale": "en-GB",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-HK-YanNeural",
+    "name": "Microsoft Yan Online (Natural) - English (Hong Kong SAR)",
+    "language": "en",
+    "locale": "en-HK",
+    "gender": "female"
+  },
+  {
+    "voice_id": "en-NG-AbeoNeural",
+    "name": "Microsoft Abeo Online (Natural) - English (Nigeria)",
+    "language": "en",
+    "locale": "en-NG",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-AndrewNeural",
+    "name": "Microsoft Andrew Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-AndrewMultilingualNeural",
+    "name": "Microsoft AndrewMultilingual Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-BrianNeural",
+    "name": "Microsoft Brian Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-BrianMultilingualNeural",
+    "name": "Microsoft BrianMultilingual Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-KE-ChilembaNeural",
+    "name": "Microsoft Chilemba Online (Natural) - English (Kenya)",
+    "language": "en",
+    "locale": "en-KE",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-ChristopherNeural",
+    "name": "Microsoft Christopher Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-IE-ConnorNeural",
+    "name": "Microsoft Connor Online (Natural) - English (Ireland)",
+    "language": "en",
+    "locale": "en-IE",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-TZ-ElimuNeural",
+    "name": "Microsoft Elimu Online (Natural) - English (Tanzania)",
+    "language": "en",
+    "locale": "en-TZ",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-EricNeural",
+    "name": "Microsoft Eric Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-GuyNeural",
+    "name": "Microsoft Guy Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-PH-JamesNeural",
+    "name": "Microsoft James Online (Natural) - English (Philippines)",
+    "language": "en",
+    "locale": "en-PH",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-CA-LiamNeural",
+    "name": "Microsoft Liam Online (Natural) - English (Canada)",
+    "language": "en",
+    "locale": "en-CA",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-ZA-LukeNeural",
+    "name": "Microsoft Luke Online (Natural) - English (South Africa)",
+    "language": "en",
+    "locale": "en-ZA",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-NZ-MitchellNeural",
+    "name": "Microsoft Mitchell Online (Natural) - English (New Zealand)",
+    "language": "en",
+    "locale": "en-NZ",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-IN-PrabhatNeural",
+    "name": "Microsoft Prabhat Online (Natural) - English (India)",
+    "language": "en",
+    "locale": "en-IN",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-RogerNeural",
+    "name": "Microsoft Roger Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-GB-RyanNeural",
+    "name": "Microsoft Ryan Online (Natural) - English (United Kingdom)",
+    "language": "en",
+    "locale": "en-GB",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-HK-SamNeural",
+    "name": "Microsoft Sam Online (Natural) - English (Hongkong)",
+    "language": "en",
+    "locale": "en-HK",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-US-SteffanNeural",
+    "name": "Microsoft Steffan Online (Natural) - English (United States)",
+    "language": "en",
+    "locale": "en-US",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-GB-ThomasNeural",
+    "name": "Microsoft Thomas Online (Natural) - English (United Kingdom)",
+    "language": "en",
+    "locale": "en-GB",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-SG-WayneNeural",
+    "name": "Microsoft Wayne Online (Natural) - English (Singapore)",
+    "language": "en",
+    "locale": "en-SG",
+    "gender": "male"
+  },
+  {
+    "voice_id": "en-AU-WilliamMultilingualNeural",
+    "name": "Microsoft WilliamMultilingual Online (Natural) - English (Australia)",
+    "language": "en",
+    "locale": "en-AU",
+    "gender": "male"
+  },
+  {
+    "voice_id": "ko-KR-SunHiNeural",
+    "name": "Microsoft SunHi Online (Natural) - Korean (Korea)",
+    "language": "ko",
+    "locale": "ko-KR",
+    "gender": "female"
+  },
+  {
+    "voice_id": "ko-KR-HyunsuMultilingualNeural",
+    "name": "Microsoft HyunsuMultilingual Online (Natural) - Korean (Korea)",
+    "language": "ko",
+    "locale": "ko-KR",
+    "gender": "male"
+  },
+  {
+    "voice_id": "ko-KR-InJoonNeural",
+    "name": "Microsoft InJoon Online (Natural) - Korean (Korea)",
+    "language": "ko",
+    "locale": "ko-KR",
+    "gender": "male"
+  },
+  {
+    "voice_id": "zh-HK-HiuGaaiNeural",
+    "name": "Microsoft HiuGaai Online (Natural) - Chinese (Cantonese Traditional)",
+    "language": "zh",
+    "locale": "zh-HK",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-HK-HiuMaanNeural",
+    "name": "Microsoft HiuMaan Online (Natural) - Chinese (Hong Kong SAR)",
+    "language": "zh",
+    "locale": "zh-HK",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-TW-HsiaoChenNeural",
+    "name": "Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)",
+    "language": "zh",
+    "locale": "zh-TW",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-TW-HsiaoYuNeural",
+    "name": "Microsoft HsiaoYu Online (Natural) - Chinese (Taiwanese Mandarin)",
+    "language": "zh",
+    "locale": "zh-TW",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-CN-liaoning-XiaobeiNeural",
+    "name": "Microsoft Xiaobei Online (Natural) - Chinese (Northeastern Mandarin)",
+    "language": "zh",
+    "locale": "zh-CN-liaoning",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-CN-shaanxi-XiaoniNeural",
+    "name": "Microsoft Xiaoni Online (Natural) - Chinese (Zhongyuan Mandarin Shaanxi)",
+    "language": "zh",
+    "locale": "zh-CN-shaanxi",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-CN-XiaoxiaoNeural",
+    "name": "Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)",
+    "language": "zh",
+    "locale": "zh-CN",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-CN-XiaoyiNeural",
+    "name": "Microsoft Xiaoyi Online (Natural) - Chinese (Mainland)",
+    "language": "zh",
+    "locale": "zh-CN",
+    "gender": "female"
+  },
+  {
+    "voice_id": "zh-HK-WanLungNeural",
+    "name": "Microsoft WanLung Online (Natural) - Chinese (Hong Kong SAR)",
+    "language": "zh",
+    "locale": "zh-HK",
+    "gender": "male"
+  },
+  {
+    "voice_id": "zh-TW-YunJheNeural",
+    "name": "Microsoft YunJhe Online (Natural) - Chinese (Taiwan)",
+    "language": "zh",
+    "locale": "zh-TW",
+    "gender": "male"
+  },
+  {
+    "voice_id": "zh-CN-YunjianNeural",
+    "name": "Microsoft Yunjian Online (Natural) - Chinese (Mainland)",
+    "language": "zh",
+    "locale": "zh-CN",
+    "gender": "male"
+  },
+  {
+    "voice_id": "zh-CN-YunxiNeural",
+    "name": "Microsoft Yunxi Online (Natural) - Chinese (Mainland)",
+    "language": "zh",
+    "locale": "zh-CN",
+    "gender": "male"
+  },
+  {
+    "voice_id": "zh-CN-YunxiaNeural",
+    "name": "Microsoft Yunxia Online (Natural) - Chinese (Mainland)",
+    "language": "zh",
+    "locale": "zh-CN",
+    "gender": "male"
+  },
+  {
+    "voice_id": "zh-CN-YunyangNeural",
+    "name": "Microsoft Yunyang Online (Natural) - Chinese (Mainland)",
+    "language": "zh",
+    "locale": "zh-CN",
+    "gender": "male"
+  }
+]

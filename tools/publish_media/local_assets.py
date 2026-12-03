@@ -7,7 +7,6 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from tools.database.production_records import commit_production_outputs, list_production_outputs
-from tools.generate_final_video import safe_filename
 from tools.r2_files import R2FilesError, download_file
 
 from ._constants import PROJECT_ROOT
@@ -67,7 +66,12 @@ def stored_video_filename(record: dict) -> str:
     title = str(record.get("title") or "").strip()
     if not title:
         raise InvalidPublishRequestError("production_outputs 缺少 r2_url 或 title，无法确定本地文件名")
-    return f"{safe_filename(title)}.mp4"
+    invalid = '<>:"/\\|?*'
+    filename = "".join("_" if character in invalid else character for character in title)
+    filename = filename.rstrip(" .")
+    if not filename:
+        raise InvalidPublishRequestError("production_outputs.title 不能为空")
+    return f"{filename}.mp4"
 
 
 def _r2_dir_for_record(record: dict) -> str:

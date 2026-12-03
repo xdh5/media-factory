@@ -24,7 +24,7 @@ from workflows.finance.parameters import (
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.tools.storyboard import display_subtitle_text, parse_storyboard
 from workflows.finance.tools.drafts import load_draft
-from tools.generate_final_video._ffmpeg import _probe
+from workflows.finance.tools.video_composer._ffmpeg import _probe
 from workflows.finance.tools.storyboard_images import save_storyboard_images, bind_storyboard_images
 
 

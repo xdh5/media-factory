@@ -41,6 +41,8 @@ TTS_RATE_PATTERN = re.compile(r"^[+-]\d+%$")
 
 
 def _resolve_voice(voice: str) -> str:
+    if re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})+-[A-Za-z0-9]+Neural", voice):
+        return voice
     for item in TTS_VOICES:
         if voice in (item["id"], item["name"]):
             return item["id"]

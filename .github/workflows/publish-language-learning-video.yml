@@ -11,12 +11,22 @@ on:
         description: 计划发布日期（YYYY-MM-DD）
         required: true
         type: string
+      target_languages:
+        description: 目标语言代码，以空格分隔，默认中文和韩语
+        required: false
+        type: string
+        default: zh ko
   workflow_dispatch:
     inputs:
       publish_date:
         description: 计划发布日期（YYYY-MM-DD）；留空默认北京时间今天
         required: false
         type: string
+      target_languages:
+        description: 目标语言代码，以空格分隔，默认中文和韩语
+        required: false
+        type: string
+        default: zh ko
 
 permissions:
   contents: read
@@ -28,6 +38,7 @@ concurrency:
 
 env:
   PYTHONPYCACHEPREFIX: ${{ github.workspace }}/cache/pycache
+  TARGET_LANGUAGES: ${{ inputs.target_languages || 'zh ko' }}
 
 jobs:
   runner-image:
@@ -58,7 +69,10 @@ jobs:
           CLOUDFLARE_DATA_API_URL: ${{ secrets.CLOUDFLARE_DATA_API_URL }}
           CLOUDFLARE_DATA_API_TOKEN: ${{ secrets.CLOUDFLARE_DATA_API_TOKEN }}
           INPUT_PUBLISH_DATE: ${{ inputs.publish_date }}
-        run: python -m github_actions language_learning_preflight --publish-date "$INPUT_PUBLISH_DATE"
+          TARGET_LANGUAGES: ${{ inputs.target_languages || 'zh ko' }}
+        run: |
+          read -r -a target_languages <<< "$TARGET_LANGUAGES"
+          python -m github_actions language_learning_preflight --publish-date "$INPUT_PUBLISH_DATE" --target-languages "${target_languages[@]}"
 
       - name: 说明无需发布的原因
         if: ${{ steps.preflight.outputs.should_resume_publish != 'true' }}
