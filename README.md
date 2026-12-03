@@ -63,7 +63,7 @@ docker run --rm -it --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:
 
 ## 延伸说明
 
-- [🔥 热点 MCP：小红书、快手、抖音与B站](mcp/hotspots/README.md)
+- [🔥 热点 MCP：抖音、快手、B站与知乎](mcp/hotspots/README.md)
 - [Agent 使用说明](agent/README.md)
 - [桌面端构建与运行](apps/desktop/README.md)
 - [生产与部署运维](ops/README.md)

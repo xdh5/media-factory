@@ -1,13 +1,13 @@
 # 🔥 热点 MCP
 
-读取四个平台的公开榜单，为选题提供带来源的热点词条。
+读取抖音、快手、B站和知乎的公开榜单，为选题提供带来源的热点词条。
 
 | 工具 | 榜单 |
 | --- | --- |
-| `hotspots_get_xiaohongshu` | 小红书搜索热榜 |
 | `hotspots_get_kuaishou` | 快手首页热榜 |
 | `hotspots_get_douyin` | 抖音热搜榜 |
 | `hotspots_get_bilibili` | B站热搜词榜 |
+| `hotspots_get_zhihu` | 知乎热榜 |
 
 ## 🚀 启动
 
@@ -38,6 +38,4 @@ docker run --rm -i media-factory python -m media_factory_mcp.hotspots
 
 ## 💡 使用说明
 
-获取榜单后，可以让 Agent 按情绪、关系、职场等方向筛选选题。热度按平台各自口径展示，不能直接跨平台比较；`fetched_at` 是本次采集时间。
-
-平台限制访问或数据获取失败时，工具会返回错误。小红书可能因访问限制暂时无法获取。
+获取榜单后，可以让 Agent 按情绪、关系、职场等方向筛选选题。
