@@ -16,6 +16,11 @@ LANGUAGES = {
         "english_name": 'Chinese',
         # 目标语言女声的 Edge TTS 音色标识。
         "voice": 'zh-CN-XiaoxiaoNeural',
+        # 跟读版男声朗读使用的语言。
+        "teaching_language": "en",
+        # 问答版的男声提问与完整问题。
+        "question_voice": "en-US-GuyNeural",
+        "question_text": "What is this?",
     },
     "ko": {
         # 目标语言的中文名称。
@@ -24,6 +29,11 @@ LANGUAGES = {
         "english_name": 'Korean',
         # 目标语言女声的 Edge TTS 音色标识。
         "voice": 'ko-KR-SunHiNeural',
+        # 跟读版先由英语男声读词，再由韩语女声跟读。
+        "teaching_language": "en",
+        # 问答版由韩语男声提问，韩语女声回答。
+        "question_voice": "ko-KR-InJoonNeural",
+        "question_text": "이게 뭐예요?",
     },
 }
 

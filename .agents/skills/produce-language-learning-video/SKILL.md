@@ -8,7 +8,7 @@ description: 按日期和目标语言制作词汇短视频，默认中文、韩�
 
 ## 检查制作计划
 
-确认北京时间 `publish_date` 和目标语言。默认 `target_languages=["zh", "ko"]`。其他目标语言须先在 `workflows/language_learning/parameters.py` 配置名称和音色，再传相应小写 ISO 代码。中文使用英文教学，外语使用中文教学。调用 `language_learning_get_production_plan` 检查是否已有成片。已有时整批跳过。
+确认北京时间 `publish_date` 和目标语言。默认 `target_languages=["zh", "ko"]`。其他目标语言须先在 `workflows/language_learning/parameters.py` 配置名称和音色，再传相应小写 ISO 代码。教学语言按参数配置；中文和韩语跟读版均为英语男声先读、目标语言女声跟读。韩语问答版由韩语男声问“이게 뭐예요?”，韩语女声回答。调用 `language_learning_get_production_plan` 检查是否已有成片。已有时整批跳过。
 
 ## 启动制作
 

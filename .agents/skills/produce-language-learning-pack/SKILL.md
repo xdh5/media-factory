@@ -8,7 +8,7 @@ description: 按目标语言制作可复用词包与十张透明主体图，默�
 
 ## 选择主题
 
-默认 `target_languages=["zh", "ko"]`，其他语言先在 `workflows/language_learning/parameters.py` 配置名称和音色，再使用对应代码。中文用英文教学，外语用中文教学。给 `language_learning_get_pack_deduplication` 传入相同语言列表，查 `pack_topics` 和近期词库。用一个英文单词选题，避开库内和本批重复。批量覆盖名词、动词和形容词。图包无需发布日期。
+默认 `target_languages=["zh", "ko"]`，其他语言先在 `workflows/language_learning/parameters.py` 配置名称和音色，再使用对应代码。教学语言按参数配置；中文和韩语跟读版均为英语男声先读、目标语言女声跟读。韩语问答版由韩语男声问“이게 뭐예요?”，韩语女声回答。给 `language_learning_get_pack_deduplication` 传入相同语言列表，查 `pack_topics` 和近期词库。用一个英文单词选题，避开库内和本批重复。批量覆盖名词、动词和形容词。图包无需发布日期。
 
 ## 生成词表
 

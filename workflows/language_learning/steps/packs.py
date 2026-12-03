@@ -13,7 +13,7 @@ from workflows.language_learning.errors.exceptions import VocabularyHistoryError
 from tools.publish_media.local_assets import current_language_outputs
 from workflows.language_learning.errors.mapping import _map_error
 from workflows.language_learning.schemas import ProductionCheck
-from workflows.language_learning.parameters import VIDEO_FORMATS
+from workflows.language_learning.parameters import LANGUAGES, VIDEO_FORMATS
 
 
 def normalize_english_word(value: str) -> str:
@@ -73,6 +73,8 @@ def language_learning_get_production_config(topic: str, target_languages: list[s
         config["voices"][language] = {
             "teaching": teaching_voice["voice_id"],
             "target": target_voice,
+            "question": LANGUAGES[language]["question_voice"],
+            "question_text": LANGUAGES[language]["question_text"],
         }
     config["learning_modes"] = [learning_mode(language) for language in selected]
     config["publish_config"] = {}

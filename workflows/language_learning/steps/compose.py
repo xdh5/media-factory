@@ -355,10 +355,10 @@ def _one_quiz_mode(
     target_key = "target"
     language_voices = voices.get(language, {})
     target_voice = str(language_voices.get("target") or "").strip()
-    question_voice = str(language_voices.get("teaching") or "").strip()
-    question_text = "What is this?" if teaching == "en" else "这是什么？"
+    question_voice = language_voices["question"]
+    question_text = language_voices["question_text"]
     if not target_voice or not question_voice:
-        raise VocabularyVideoError("问答版必须包含教学语言的提问音色和目标语言的回答音色")
+        raise VocabularyVideoError("问答版必须包含提问男声和回答女声")
     if not countdown_audio_path.is_file():
         raise VocabularyVideoError(f"倒计时音轨不存在：{countdown_audio_path}")
     countdown_duration = _probe(countdown_audio_path)['duration']

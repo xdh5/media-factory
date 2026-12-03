@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, JsonValue, StringConstraints
 LearningMode = Annotated[str, Field(pattern=r"^(?:en-zh|en-ko|zh-[a-z]{2,3})$")]
 VideoFormat = Literal["standard", "quiz"]
 TargetLanguage = Annotated[str, Field(pattern=r"^[a-z]{2,3}$", description="目标语言的小写 ISO 代码，当前配置 zh中文、ko韩语，其他语言需先配置")]
-TargetLanguages = Annotated[list[TargetLanguage], Field(min_length=1, description="要学习的目标语言列表；zh中文使用英文教学，其他语言使用中文教学，例如[zh,ko]；其他语言需先配置名称和音色")]
+TargetLanguages = Annotated[list[TargetLanguage], Field(min_length=1, description="要学习的目标语言列表；教学语言以工作流参数为准，例如[zh,ko]；其他语言需先配置名称和音色")]
 VocabularyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Topic = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z]+$"), Field(description="一个英文类别词，例如Kitchen；作为词包主题")]
 PackId = Annotated[str, Field(pattern=r"^language-pack-[a-f0-9]{32}$", description="validate_pack_words校验通过后返回的词包标识")]

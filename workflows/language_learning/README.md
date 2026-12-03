@@ -7,7 +7,7 @@
 - **跟读版**：男声、女声交替朗读教学语言和目标词语。
 - **问答版**：先看图听问题，倒计时结束后揭晓答案。
 
-学中文时用英文教学，学外语时用中文教学。视频按实际词条数量和配音时长制作。
+教学语言按参数配置；中文和韩语跟读版均为英语男声先读、目标语言女声跟读。韩语问答版由韩语男声问“이게 뭐예요?”，韩语女声回答。视频按实际词条数量和配音时长制作。
 
 ## 🚀 开始制作
 
@@ -43,7 +43,10 @@
    "en": {
      "name": "英语",
      "english_name": "English",
-     "voice": "en-US-AriaNeural"
+     "voice": "en-US-AriaNeural",
+     "teaching_language": "zh",
+     "question_voice": "en-US-GuyNeural",
+     "question_text": "What is this?"
    }
    ```
 
@@ -61,7 +64,7 @@ DEFAULT_TARGET_LANGUAGES = ("en",)
 
 也可以保留多种语言，例如 `("zh", "ko", "en")`。
 
-添加其他语言时，将上述 `en` 换成对应的小写语言代码，并选用该语言的女声音色。可用音色见[本地音色目录](infrastructure/static/edge_voices.json)，使用其中的 `voice_id`；如果目录没有该语言，需要先补充对应的 Edge TTS 音色记录。外语统一使用中文男声教学，中文使用英文男声教学。
+添加其他语言时，将上述 `en` 换成对应的小写语言代码，并选用该语言的女声音色。可用音色见[本地音色目录](infrastructure/static/edge_voices.json)，使用其中的 `voice_id`；如果目录没有该语言，需要先补充对应的 Edge TTS 音色记录。教学语言按参数配置；中文和韩语跟读版均为英语男声先读、目标语言女声跟读。韩语问答版由韩语男声问“이게 뭐예요?”，韩语女声回答。
 
 修改配置或素材后，按[项目首页](../../README.md#快速开始)重新构建 Docker 镜像，并重启客户端中的语言 MCP 服务。
 

@@ -33,8 +33,8 @@ def normalize_target_languages(target_languages: list[str]) -> list[str]:
 
 
 def teaching_language(target_language: str) -> str:
-    """中文使用英文教学，其他语言使用中文教学。"""
-    return "en" if target_language == "zh" else "zh"
+    """读取跟读版第一遍朗读所用的语言。"""
+    return language_configuration(target_language)["teaching_language"]
 
 
 def learning_mode(target_language: str) -> str:
