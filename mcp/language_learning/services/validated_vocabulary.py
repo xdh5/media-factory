@@ -3,7 +3,7 @@
 import json
 
 from workflows.language_learning.errors.exceptions import LanguageLearningError
-from workflows.language_learning.config import normalize_pack_words
+from workflows.language_learning.infrastructure.languages import normalize_pack_words
 from media_factory_mcp.language_learning.services.subject_cutouts import pack_cutout_cache_dir
 
 

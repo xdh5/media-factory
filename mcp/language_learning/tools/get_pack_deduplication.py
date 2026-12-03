@@ -5,9 +5,9 @@ from media_factory_mcp.language_learning.tools.schemas import PackDeduplication,
 from media_factory_mcp.language_learning.services.vocabulary import list_recent_words
 from mcp.types import ToolAnnotations
 from tools.database.topic_history import list_recent_topics
-from workflows.language_learning.config import normalize_target_languages
-from mcp.language_learning.config import TOPIC_DEDUPLICATION_DAYS, WORD_HISTORY_DAYS
-from workflows.language_learning.config import WORKFLOW_ID
+from workflows.language_learning.infrastructure.languages import normalize_target_languages
+from tools.database._constants import DEFAULT_DEDUPLICATION_DAYS, DEFAULT_WORD_HISTORY_DAYS
+from workflows.language_learning.steps.files import WORKFLOW_ID
 from media_factory_mcp.language_learning.services.vocabulary import MINIMUM_NEW_PACK_WORDS
 
 from workflows.language_learning.errors.mapping import _map_error
@@ -20,10 +20,10 @@ def language_learning_get_pack_deduplication(target_languages: TargetLanguages) 
     try:
         target_languages = normalize_target_languages(target_languages)
         return PackDeduplication(
-            recent_topics=[row["topic"] for row in list_recent_topics(WORKFLOW_ID, TOPIC_DEDUPLICATION_DAYS)],
+            recent_topics=[row["topic"] for row in list_recent_topics(WORKFLOW_ID, DEFAULT_DEDUPLICATION_DAYS)],
             pack_topics=list_language_learning_pack_topics(target_languages),
-            deduplication_days=TOPIC_DEDUPLICATION_DAYS,
-            recent_words=list_recent_words(), word_history_days=WORD_HISTORY_DAYS,
+            deduplication_days=DEFAULT_DEDUPLICATION_DAYS,
+            recent_words=list_recent_words(), word_history_days=DEFAULT_WORD_HISTORY_DAYS,
             minimum_new_words=MINIMUM_NEW_PACK_WORDS,
         )
     except Exception as exc:

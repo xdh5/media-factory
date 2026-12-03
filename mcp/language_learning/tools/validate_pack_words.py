@@ -17,8 +17,8 @@ from media_factory_mcp.language_learning.services.vocabulary import list_recent_
 from mcp.types import ToolAnnotations
 from workflows.language_learning.errors.exceptions import LanguageLearningError
 from workflows.language_learning.errors.mapping import _map_error
-from workflows.language_learning.config import normalize_target_languages
-from mcp.language_learning.config import WORD_HISTORY_DAYS
+from workflows.language_learning.infrastructure.languages import normalize_target_languages
+from tools.database._constants import DEFAULT_WORD_HISTORY_DAYS
 from media_factory_mcp.language_learning.services.vocabulary import MINIMUM_NEW_PACK_WORDS
 from workflows.language_learning.steps.packs import normalize_english_word
 from ..server import mcp
@@ -55,7 +55,7 @@ def language_learning_validate_pack_words(
         english = [item["english"].strip() for item in words["languages"][selected_languages[0]]]
         new_words = [word for word in english if normalize_english_word(word) not in recent]
         if len(new_words) < MINIMUM_NEW_PACK_WORDS:
-            raise LanguageLearningError(f"词包至少需要 {MINIMUM_NEW_PACK_WORDS} 个最近 {WORD_HISTORY_DAYS} 天未使用的新词")
+            raise LanguageLearningError(f"词包至少需要 {MINIMUM_NEW_PACK_WORDS} 个最近 {DEFAULT_WORD_HISTORY_DAYS} 天未使用的新词")
         result = PackWordsResult(
             pack_id=f"language-pack-{uuid.uuid4().hex}",
             topic=clean_topic,

@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 from tools.generate_shot import SHOT_RENDERER_VERSION, generate_shot_from_image
 from workflows.language_learning.steps.cards import CARD_CANVAS_SIZE
 from workflows.language_learning.errors.exceptions import VocabularyVideoError
-from workflows.language_learning.config import target_language_from_mode, teaching_language
+from workflows.language_learning.infrastructure.languages import target_language_from_mode, teaching_language
 from workflows.language_learning.steps.delivery import build_video_title
 from workflows.language_learning.steps.ffmpeg import _executable, _probe
 from workflows.language_learning.steps.files import safe_filename

@@ -1,14 +1,15 @@
 """目标语言、教学语言和词包格式的统一规则。"""
 
 import re
-from functools import lru_cache
 
-import json
-from tools.generate_tts._constants import TTS_VOICES
-from tools.resources import package_resource_path
+from workflows.language_learning.parameters import LANGUAGES
 
 
-@lru_cache(maxsize=1)
+def language_configurations() -> dict:
+    """读取已配置的目标语言及其音色。"""
+    return LANGUAGES
+
+
 def language_configurations() -> dict:
     """读取当前已配置的目标语言及其语音。"""
     path = package_resource_path("workflows", "language_learning", "config", "languages.json")
@@ -19,7 +20,7 @@ def language_configuration(language: str) -> dict:
     """读取一种已配置目标语言，未配置时明确报告缺项。"""
     configurations = language_configurations()
     if language not in configurations:
-        raise ValueError(f"目标语言 {language} 尚未配置，请先在 workflows/language_learning/config/languages.json 配置名称和音色")
+        raise ValueError(f"目标语言 {language} 尚未配置，请先在 workflows/language_learning/parameters.py 配置名称和音色")
     return configurations[language]
 
 

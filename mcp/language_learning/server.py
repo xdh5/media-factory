@@ -7,9 +7,9 @@ warnings.filterwarnings("ignore", message=r"Field 'lifespan' has an incomplete d
 
 from mcp.server.fastmcp import FastMCP
 
-from .config import SERVER_INSTRUCTIONS, SERVER_NAME
+SERVER_NAME = "media-factory-language-learning"
 
-mcp = FastMCP(SERVER_NAME, instructions=SERVER_INSTRUCTIONS)
+mcp = FastMCP(SERVER_NAME)
 
 _TOOL_MODULES = (
     "get_pack_deduplication",

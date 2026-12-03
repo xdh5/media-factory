@@ -6,14 +6,10 @@ from tools.database.publication_records import list_publication_records
 from tools.publish_media.local_assets import current_language_outputs
 from tools.publish_media import publish_local_outputs
 from tools.production_dates import publish_date_from_run_id
-from workflows.language_learning.config import (
-    WORKFLOW_ID,
-    learning_mode,
-    normalize_publish_date,
-    normalize_target_languages,
-    video_content_kind,
-)
-from workflows.language_learning.schemas import VIDEO_FORMATS
+from workflows.language_learning.steps.files import WORKFLOW_ID, video_content_kind
+from workflows.language_learning.infrastructure.languages import learning_mode, normalize_target_languages
+from tools.production_dates import normalize_publish_date
+from workflows.language_learning.parameters import VIDEO_FORMATS
 
 
 def get_publish_plan(publish_date: str, target_languages: list[str]) -> dict:

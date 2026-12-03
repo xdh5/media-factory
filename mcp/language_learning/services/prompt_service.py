@@ -1,4 +1,4 @@
-"""词表 Prompt 生成与严格解析。"""
+"""读取图片提示词并校验词表。"""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from tools.resources import package_resource_path
 
 import re
 
-from workflows.language_learning.config import normalize_target_languages
+from workflows.language_learning.infrastructure.languages import normalize_target_languages
 from media_factory_mcp.language_learning.tools.schemas import MultilingualVocabulary
 import json
 from workflows.language_learning.errors.exceptions import InvalidVocabularyError
@@ -31,12 +31,12 @@ def _validation_prompt(template: str) -> dict:
 
 def build_visual_validation_prompt() -> dict:
     """定位主体边界框。"""
-    return _validation_prompt("visual-validation-user.md")
+    return _validation_prompt("subject-location.md")
 
 
 def build_sheet_validation_prompt() -> dict:
     """验收实际透明切图。"""
-    return _validation_prompt("sheet-validation-user.md")
+    return _validation_prompt("cutout-review.md")
 
 
 def _normalize_korean_romanization(korean: str, romanization: str, row_index: int) -> str:

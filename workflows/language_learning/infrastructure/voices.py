@@ -8,7 +8,7 @@ import edge_tts
 
 from .languages import language_configurations, teaching_language
 
-VOICE_TABLE_PATH = Path(__file__).with_name("edge_voices.json")
+VOICE_TABLE_PATH = Path(__file__).parent / "static" / "edge_voices.json"
 
 
 def _supported_languages() -> set[str]:

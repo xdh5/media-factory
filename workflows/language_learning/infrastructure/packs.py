@@ -2,7 +2,7 @@
 
 from tools.database._errors import DatabaseRequestError
 from tools.database.client import _request
-from workflows.language_learning.config import normalize_pack_words
+from workflows.language_learning.infrastructure.languages import normalize_pack_words
 
 
 def claim_language_learning_pack(*, run_id: str, publish_date: str, target_languages: list[str]) -> dict:

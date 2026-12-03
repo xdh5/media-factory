@@ -2,6 +2,7 @@
 import asyncio
 import shutil
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from .steps.packs import language_learning_claim_pack
 from .steps.packs import language_learning_get_production_config
@@ -10,9 +11,10 @@ from .steps.cards import compose_fixed_cards_from_subjects
 from .steps.videos import create_vocabulary_videos
 from .steps.delivery import attach_publish_manifest, upload_publish_assets_to_r2
 from .infrastructure.packs import release_language_learning_pack
-from .config import production_dirs, production_run_id, normalize_publish_date
+from workflows.language_learning.steps.files import production_dirs
+from tools.production_dates import production_run_id, normalize_publish_date
 from tools.r2_files import download_file
-from .config import learning_mode
+from workflows.language_learning.infrastructure.languages import learning_mode
 from .schemas import ProductionResult
 from .parameters import DEFAULT_TARGET_LANGUAGES
 

@@ -4,13 +4,11 @@ import json
 from pathlib import Path
 
 from tools.resources import package_resource_path
-from workflows.language_learning.config import (
-    publish_date_from_run_id,
-    production_dirs,
-)
+from tools.production_dates import publish_date_from_run_id
+from workflows.language_learning.steps.files import production_dirs
 from workflows.language_learning.errors.exceptions import VocabularyVideoError
 from workflows.language_learning.steps.compose import _one_mode, _one_quiz_mode
-from workflows.language_learning.schemas import VIDEO_FORMATS
+from workflows.language_learning.parameters import VIDEO_FORMATS
 
 COUNTDOWN_AUDIO_PATH = package_resource_path("workflows", "language_learning", "infrastructure", "static", "countdown.mp3")
 def create_vocabulary_videos(

@@ -1,49 +1,27 @@
 # 📚 语言学习 MCP
 
-按目标语言制作词包、原版和倒计时问答版视频。中文用英文教学，外语用中文教学。
+让 Agent 帮你准备语言词包、整理配图，并提交视频制作任务。词包可以保存复用，不必每次从头准备。
 
-启动入口：`python -m media_factory_mcp.language_learning`。
+## ✨ 能做什么
 
-## 🧰 工具
+- **准备词包**：查询已有主题和词汇，校验新词表。
+- **整理配图**：裁出透明主体图，查看实际切图后验收入库。
+- **提交制作**：按日期和语言启动视频制作，查询进度并获取成片。
 
-下列工具统一带 `language_learning_` 前缀，参数和返回字段通过 MCP 的结构化 Schema 提供。
+## 🚀 开始使用
 
-| 工具 | 用途 |
-| --- | --- |
-| `get_pack_deduplication` | 必传 `target_languages`，查询对应语言主题、近期词汇和去重规则 |
-| `get_production_plan` | 检查日期和所选语言是否已有成片；已有时整批跳过，没有时生产全部配置版本 |
-| `validate_pack_words` | 校验所选语言 JSON 词表，通过后生成词包标识并返回主体图生成与定位提示词 |
-| `crop_pack_subjects` | 按十个主体框裁切，返回实际验收图与验收提示词 |
-| `commit_pack` | 提交验收结论，合格后上传主体图并将词包入库 |
-| `start_production` | 按日期和目标语言启动视频生产与交付 |
-| `poll_task` | 查询任务进度、成片、交付地址或错误原因 |
+先按[项目首页](../../README.md#快速开始)准备 Docker 镜像和环境配置，再将语言学习 MCP 接入你的 Agent 客户端：
 
-## 🎨 制作词包
+```powershell
+docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.language_learning
+```
 
-调用 `get_pack_deduplication(target_languages)` 查看已有主题、近期词库与去重规则，选择一个英文类别词。宿主按[词表提示词](prompts/vocabulary-user.md)生成同一组十个概念的所选语言词表。
+## 💬 这样告诉 Agent
 
-将 `topic`、`target_languages` 和宿主生成的 JSON `response_text` 交给 `validate_pack_words`，校验通过后取得 `pack_id`，后续裁图与入库沿用这个标识。按回执中的 `subject_sheet_prompt` 生成透明 PNG，并按 `visual_validation_prompt` 确定十个主体框。定位框使用0～1000整数相对坐标，顺序为上排左到右、下排左到右，每框填写左、上、右、下。
+> 做一个水果主题的中文、韩语学习词包，配好图片并入库。
 
-调用 `crop_pack_subjects` 取得十张切图和整体验收图，宿主按 `review_prompt` 查看实际图像，再通过 `commit_pack` 提交 `pack_id`、主体图路径和 `review`；入库直接读取该标识保存的已校验主题与词表。`status=committed` 表示入库完成；`needs_revision` 返回修正动作与问题，修正后重新裁切和验收。
+> 用已有词包，制作 2026 年 12 月 5 日的中文学习视频。
 
-## 🎬 制作视频
+Agent 会按[词包技能](../../.agents/skills/produce-language-learning-pack/SKILL.md)或[视频技能](../../.agents/skills/produce-language-learning-video/SKILL.md)完成对应任务。
 
-`target_languages` 使用小写 ISO 代码，例如 `["zh", "ko"]` 制作中文和韩语，`["zh"]` 只做中文，`["ko"]` 只做韩语。中文自动用英文教学，外语自动用中文教学，卡片、配音和标题使用同一规则。
-
-视频配音按每种目标语言分别配置教学语言男声和目标语言女声；原版交替读词，问答版由男声提问、女声读目标词。
-
-调用 `get_production_plan` 检查指定日期和语言是否已有成片。已有成片时整批跳过；没有时调用 `start_production` 生产全部配置版本。`target_languages` 可省略，默认读取工作流参数。通过 `poll_task` 查询同一 `task_path`。生产失败或取消时归还词包；下次启动新任务从头执行。
-
-默认目标语言为中文和韩语，可在 MCP 调用或 GitHub Actions 参数中覆盖。新增语言时，在 `workflows/language_learning/config/languages.json` 添加语言代码、中文名称 `name`、英文名称 `english_name` 和音色 `voice`。Docker 提供 Noto 字体，卡片和倒计时文字按语言自动匹配，无需单独放字体文件。宿主负责提供准确词表。词包必须覆盖本次所选语言；同一日期绑定的词包保持不变。
-
-
-## 📁 工作目录
-
-| 内容 | 目录 |
-| --- | --- |
-| 生产缓存与任务 | `cache/language_learning/run-YYYYMMDD/` |
-| 已校验词表 | `cache/language_learning/packs/{pack_id}/validated-vocabulary.json` |
-| 词包切图与验收图 | `cache/language_learning/packs/{pack_id}/subject-cutouts/` |
-| 本地成片 | `cache/output/language_learning/run-YYYYMMDD/` |
-
-词包与成片记录保存在 Cloudflare D1，主体图和远端成片保存在 R2。技能入口为 `produce-language-learning-pack` 和 `produce-language-learning-video`。
+视频样式和制作说明见[语言学习工作流](../../workflows/language_learning/README.md)。
