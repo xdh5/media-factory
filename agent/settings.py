@@ -13,4 +13,4 @@ class AgentSettings:
     database: Path = PROJECT_DATA_ROOT / "agent" / "checkpoints.sqlite"
     run_timeout: float = 1800
     codex_command: str = os.getenv("AGENT_CODEX_COMMAND", "codex")
-    model: str | None = os.getenv("AGENT_MODEL") or None
+    model: str | None = os.getenv("AGENT_CODEX_MODEL") or None

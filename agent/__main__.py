@@ -79,6 +79,8 @@ async def execute_command(arguments):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     arguments = parser().parse_args()
     arguments.database = arguments.database.resolve()
     arguments.database.parent.mkdir(parents=True, exist_ok=True)

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import shutil
 import sys
 from contextlib import suppress
@@ -32,7 +33,7 @@ class CodexAppServer:
         self.process = await asyncio.create_subprocess_exec(
             command, "app-server", "--listen", "stdio://", cwd=ROOT,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-            stderr=None, limit=16 * 1024 * 1024)
+            stderr=None, env={**os.environ, "PYTHONUTF8": "1"}, limit=16 * 1024 * 1024)
         self.reader = asyncio.create_task(self.read_messages())
         try:
             await self.request("initialize", {"clientInfo": {"name": "media_factory", "version": "0.1.0"},
@@ -134,7 +135,9 @@ class CodexAppServer:
                 print(params.get("delta", ""), end="", flush=True)
             elif method in {"item/started", "item/completed"}:
                 item = params.get("item", {})
-                if item.get("type") != "agentMessage":
+                if method == "item/completed" and item.get("type") == "agentMessage":
+                    state["last_message"] = item.get("text", "")
+                if item.get("type") not in {"agentMessage", "reasoning", "userMessage"}:
                     print(json.dumps({"event": method, "item": item}, ensure_ascii=False), flush=True)
             elif method == "turn/completed" and params["turn"]["id"] == turn_id:
                 turn = params["turn"]
