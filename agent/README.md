@@ -4,10 +4,10 @@
 
 ## 安装与配置
 
-在项目根目录执行（Python 3.12）：
+在项目根目录构建 Agent 镜像：
 
 ```powershell
-uv sync --locked --no-editable --no-dev --extra agent
+docker build --build-arg INSTALL_AGENT=true -t media-factory-agent .
 ```
 
 默认复用 `.env` 中现有的百炼配置，包括 `DASHSCOPE_API_KEY`、`DASHSCOPE_BASE_URL`、`DASHSCOPE_MODEL` 和业务线密钥选择规则。模型必须支持 OpenAI 兼容的 `tools` 和 `tool_calls`。
@@ -27,10 +27,9 @@ AGENT_MODEL=支持工具调用的模型名称
 ## 运行
 
 ```powershell
-$env:DASHSCOPE_BUSINESS_LINE = "finance"
-uv run --locked --no-editable --no-dev --extra agent python -m agent run finance-check-001 "读取财经生产配置，查询稿件余量并汇总" --business finance
-uv run --locked --no-editable --no-dev --extra agent python -m agent status finance-check-001
-uv run --locked --no-editable --no-dev --extra agent python -m agent resume finance-check-001
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent run finance-check-001 "读取财经生产配置，查询稿件余量并汇总" --business finance
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent status finance-check-001
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent resume finance-check-001
 ```
 
 `--business` 可选 `anime`、`finance`、`language_learning` 和 `publishing`。省略时由无工具的模型路由识别业务。专用 Agent 只加载对应技能和工具。发布 Agent 使用统一发布 MCP，并加载动漫 YouTube 发布需要的动漫工具。`agent_request_input` 用于询问日期等缺失信息。
@@ -42,8 +41,8 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 ## 暂停与人工审批
 
 ```powershell
-uv run --locked --no-editable --no-dev --extra agent python -m agent pause finance-check-001
-uv run --locked --no-editable --no-dev --extra agent python -m agent resume finance-check-001 --response '{}'
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent pause finance-check-001
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent resume finance-check-001 --response '{}'
 ```
 
 暂停请求在当前操作结束后的图节点边界生效，不会强行终止当前工具调用。独立部署的远程工作流继续运行；原有 stdio MCP 的本地线程任务仍受 MCP 子进程生命周期约束，退出或进程崩溃可能中断这些后台任务，恢复后应先查询任务文件与实际产物，再决定是否重新启动，不能把图检查点视作媒体计算进程的检查点。
@@ -60,7 +59,7 @@ uv run --locked --no-editable --no-dev --extra agent python -m agent resume fina
 - `agent/middleware.py`：处理业务参数校验、暂停、预算和调用回执；MCP 客户端保存在 `mcp_tools`，框架保留的 `tools` 属性仅用于注册工具列表。
 - `agent/streaming.py`：消费框架 `astream` 的消息、工具更新和业务进度，转换为聊天事件。
 - `agent/diagnostics/tracing.py`：配置 LangSmith 客户端及追踪项目。
-- `agent/__main__.py`、`apps/desktop/runtime.py`：运行 Agent，读取结果并交给终端或聊天界面。
+- `agent/__main__.py`：运行 Agent 命令行。
 
 核心结构如下：
 
@@ -85,14 +84,14 @@ Deep Agents 负责完整的模型与工具循环；上下文摘要使用 `Summar
 
 ## Docker
 
-在现有镜像中启用可选依赖，不改变原镜像默认行为：
+构建包含 Agent 依赖的镜像：
 
 ```powershell
 docker build --build-arg INSTALL_AGENT=true -t media-factory-agent .
 docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent run check-001 "查询财经稿件余量" --business finance
 ```
 
-后续状态、审批和恢复使用同样的镜像及目录挂载。媒体文件路径必须在容器内有效，生产和发布仍需部署相应系统依赖及凭据。命令行和桌面端共用同一 Agent 构造入口，当前实现面向单机任务。
+后续状态、审批和恢复使用同样的镜像及目录挂载。媒体文件路径必须在容器内有效，生产和发布仍需部署相应系统依赖及凭据。Agent 通过命令行和 MCP 工具运行。
 
 实现依据：[LangGraph 持久化](https://docs.langchain.com/oss/python/langgraph/persistence)与[人工中断](https://docs.langchain.com/oss/python/langgraph/interrupts)。
 

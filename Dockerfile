@@ -10,7 +10,7 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg fontconfig fonts-noto-core fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -21,7 +21,6 @@ COPY tools/ tools/
 COPY agent/ agent/
 COPY mcp/ mcp/
 COPY workflows/ workflows/
-COPY apps/desktop/ apps/desktop/
 COPY ops/anime/ ops/anime/
 COPY .github/scripts/ .github/scripts/
 COPY .agents/skills/ .agents/skills/

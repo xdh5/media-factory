@@ -22,8 +22,8 @@
 生产任务按 Git 提交找到已构建的 Runner，并使用容器仓库返回的镜像摘要启动。镜像首次使用时自动构建，重新运行同一个提交时复用已有镜像。更新 Python 生产依赖时，更新根目录 `pyproject.toml` 和 `uv.lock` 并一同提交。生产镜像通过 uv 按锁文件安装工作区依赖。
 
 ```powershell
-uv lock
-uv lock --check
+docker run --rm -v "${PWD}:/workspace" -w /workspace media-factory uv lock
+docker run --rm -v "${PWD}:/workspace" -w /workspace media-factory uv lock --check
 ```
 
 动漫执行目录里的 `youtube-upload-attempt-*.json` 标记已开始的上传，`youtube-receipt-*.json` 保存确认的 YouTube 视频 ID。上传中断后优先用同一执行 ID 重跑。如果仍提示上传结果待核对，请按标记中的频道、标题和内容标签检查 YouTube Studio。只有人工确认该段确实未上传后，才清除对应分段的本地及 R2 尝试标记，再重跑同一执行。已确认的回执应保留。

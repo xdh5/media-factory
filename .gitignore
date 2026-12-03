@@ -42,8 +42,6 @@ Thumbs.db
 /.wrangler/
 
 # 本地运行、评估和验收记录
-/apps/desktop/*-results.json
-/apps/desktop/verification.md
 /agent/verification.md
 /evals/diagnostics/historical_cases.json
 
