@@ -144,7 +144,7 @@ def _compose_cards_with_subjects(
             except (OSError, RuntimeError) as exc:
                 raise CardCompositionError(str(exc)) from exc
             draw.text(tuple(visual_parameters["nickname_position"]), nickname, font=nickname_font, fill="#111111", anchor="lm")
-        heading = f"{topic} IN CHINESE" if language == "zh" else f"{language_name(language)}词汇"
+        heading = f"{topic} IN {language_name(language, 'en').upper()}"
         _draw(draw, heading, layout["topic"], language)
         teaching_text = word["english"].upper() if teaching == "en" else word["chinese"]
         _draw(draw, teaching_text, layout["teaching"], language)
