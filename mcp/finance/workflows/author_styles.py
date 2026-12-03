@@ -12,7 +12,7 @@ def finance_list_writing_case_authors() -> dict:
 
 
 def finance_prepare_author_style(author: str, case_ids: list[str] | None = None, limit: int = 40) -> dict:
-    """按作者准备完整样本、来源指纹与Style Alchemy方法，交由宿主蒸馏；不调用模型。author可填主页、账号ID或唯一昵称。"""
+    """按作者准备完整样本、原始有序话题、来源指纹与Style Alchemy方法，交由宿主蒸馏；不调用模型。author可填主页、账号ID或唯一昵称。"""
     return prepare_style(author, case_ids, limit)
 
 
@@ -20,7 +20,7 @@ def finance_manage_author_styles(action: Literal["list", "get", "save", "set_def
                                  author: str = "", case_ids: list[str] | None = None,
                                  style_profile: dict | None = None, analysis_report: str = "",
                                  writing_skill: str = "", make_default: bool = False) -> dict:
-    """管理任意作者的风格档案、分析报告和写作Skill。save校验样本及五维依据；write返回指定或默认风格的写作输入。"""
+    """管理任意作者的风格档案、分析报告和写作Skill。save校验样本、五维及原始话题依据；write返回指定或默认风格的正文与标签定稿输入。"""
     if action == "list":
         return _request("GET", "/v1/finance-author-styles")
     if action == "get":

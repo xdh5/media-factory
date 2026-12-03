@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 
 from tools.database.client import _request
 from tools.paths import PROJECT_DATA_ROOT
@@ -9,6 +10,22 @@ from tools.resources import package_resource_path
 
 
 DIMENSIONS = ("title_craft", "opening_craft", "rhythm", "language_style", "ending_craft")
+
+
+def tag_sample(record):
+    """从原始发布文案读取话题，保留出现顺序，不根据正文补造。"""
+    metadata = record["metadata"]
+    for field in ("source_title", "description", "title"):
+        value = metadata.get(field)
+        if isinstance(value, str):
+            tags = list(dict.fromkeys(re.findall(r"#([^\s#]+)", value)))
+            if tags:
+                return {"case_id": record["id"], "field": f"metadata.{field}", "raw_text": value, "tags": tags}
+    values = metadata.get("hashtags")
+    if isinstance(values, list) and values and all(isinstance(value, str) for value in values):
+        tags = list(dict.fromkeys(value.strip().lstrip("#") for value in values if value.strip().lstrip("#")))
+        return {"case_id": record["id"], "field": "metadata.hashtags", "raw_text": values, "tags": tags}
+    return {"case_id": record["id"], "field": None, "raw_text": None, "tags": []}
 
 
 def _prompt(name):
@@ -53,14 +70,16 @@ def load_samples(author, case_ids=None, limit=40):
     display_name = metadata.get("author_name") or metadata.get("author") or author
     profile_id = "author-" + hashlib.sha256(identity.encode()).hexdigest()[:12]
     manifest = [{"case_id": row["id"], "title": row["title"],
-                 "content_sha256": hashlib.sha256(row["content"].encode()).hexdigest()} for row in records]
+                 "content_sha256": hashlib.sha256(row["content"].encode()).hexdigest(),
+                 "tag_source_sha256": hashlib.sha256(json.dumps(tag_sample(row), ensure_ascii=False, sort_keys=True).encode()).hexdigest()} for row in records]
     return {"author_id": identity, "display_name": display_name, "profile_url": metadata.get("source_profile_url") or identity,
             "profile_id": profile_id, "sample_count": len(records), "sample_manifest": manifest, "samples": records}
 
 
 def prepare_style(author, case_ids=None, limit=40):
     result = load_samples(author, case_ids, limit)
-    return {**result, "instructions": _prompt("author-style-distillation.md"),
+    return {**result, "tag_samples": [tag_sample(row) for row in result["samples"]],
+            "instructions": _prompt("author-style-distillation.md"),
             "methodology": json.loads(_prompt("style-alchemy/source.json")),
             "references": [f"finance://author-style/{name}" for name in ("analysis-framework", "style-profile-schema", "writing-skill-template")],
             "sample_quality": "少于15篇时按现有样本标注局限；ASR状态保留，不声称逐条校听"}
@@ -87,6 +106,20 @@ def save_style(author, case_ids, style_profile, analysis_report, writing_skill, 
     for dimension in DIMENSIONS:
         if len({item["case_id"] for item in evidence if item["dimension"] == dimension}) < 2:
             raise ValueError(f"{dimension}至少需要两篇不同案例的原文依据")
+    if "tag_craft" in profile:
+        craft = profile["tag_craft"]
+        sources = {row["id"]: tag_sample(row) for row in prepared["samples"]}
+        available = sum(bool(row["tags"]) for row in sources.values())
+        if craft.get("sample_count") != len(samples) or craft.get("tagged_sample_count") != available:
+            raise ValueError("标签样本数须与原始发布文案一致")
+        seen = set()
+        for item in craft.get("evidence", []):
+            source = sources.get(item.get("case_id"))
+            if not source or not source["tags"] or item.get("field") != source["field"] or item.get("tags") != source["tags"]:
+                raise ValueError("标签依据须与本次案例原始话题及顺序一致")
+            seen.add(item["case_id"])
+        if len(seen) < min(2, available):
+            raise ValueError("标签规律至少需要两篇有原始话题的案例依据；不足时如实记录")
     name = f"write-as-{prepared['profile_id']}"
     if not writing_skill.startswith("---\n") or f"name: {name}\n" not in writing_skill or "references/style_profile.yaml" not in writing_skill:
         raise ValueError("写作Skill须包含正确名称的frontmatter并读取风格档案")
@@ -127,4 +160,5 @@ def get_style(author=""):
 def writing_context(author=""):
     record = get_style(author)
     return {**record, "instructions": _prompt("editorial-write.md"),
+            "metadata_instructions": _prompt("editorial-metadata.md"),
             "mode": "write", "message": "宿主读取写作Skill和风格档案后，结合本次主题与原稿独立写作；MCP不调用模型"}

@@ -41,3 +41,5 @@
 明确write时，action=write返回所选或默认风格的完整Skill、结构化档案和正文要求；按宿主Skill执行独立写作。默认rewrite不加载作者风格。通用模型由宿主提供，MCP不连接模型、读取模型密钥或执行模型回退。
 
 方法来源：Style Alchemy（https://github.com/snowmays/style-alchemy），固定版本与MIT许可保存在prompts/style-alchemy。项目适配加入完整案例库、短原文依据校验和口播规则，不把上游示例风格当作真实作者结论。
+
+标签风格使用准备结果中的tag_samples：从原始发布文案提取有序话题，宿主归纳选择、组合和排序，保存为tag_craft。保存时核对原始字段及完整标签顺序，来源指纹包含标签原文。write同时返回metadata_instructions，配套标签沿用同一作者规则；缺少话题或跨平台迁移时明确证据范围。
