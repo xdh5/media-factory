@@ -382,6 +382,7 @@ def _one_quiz_mode(
             ],
             [countdown_video_duration, WORD_PAUSE_SECONDS],
             segment_dir / "tts" / f"w{index:02d}" / "narration.wav",
+            trim_question_end=language == "ko",
         )
 
     word_tts: list[dict | None] = [None] * len(rows)
