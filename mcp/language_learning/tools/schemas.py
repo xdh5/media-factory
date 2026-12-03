@@ -152,6 +152,17 @@ class VideoResult(BaseModel):
     word_count: int = Field(description="视频包含的单词数量")
 
 
+class ProductionOutput(BaseModel):
+    production_id: str = Field(description="成片业务标识")
+    run_id: str = Field(description="生产批次")
+    publish_date: str = Field(description="计划日期")
+    content_kind: str = Field(description="语言方向与视频版本")
+    title: str = Field(description="成片标题")
+    hashtags: str = Field(description="成片标签")
+    local_path: str | None = Field(default=None, description="本地成片路径")
+    r2_url: str | None = Field(default=None, description="远端成片地址")
+
+
 class LanguageTaskResult(BaseModel):
     run_id: str = Field(description="成片所属的生产批次")
     topic: str = Field(description="本次词包主题")
