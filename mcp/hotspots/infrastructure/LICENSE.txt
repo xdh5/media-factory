@@ -1,3 +1,5 @@
+小红书请求头来源：https://github.com/vikiboss/60s/blob/main/src/modules/rednote.module.ts
+
 MIT License
 
 Copyright (c) 2022-Present Viki <hi@viki.moe>
