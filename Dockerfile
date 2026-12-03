@@ -1,4 +1,8 @@
 # syntax=docker/dockerfile:1
+FROM node:24-bookworm-slim AS codex-runtime
+ARG CODEX_VERSION=0.173.0
+RUN npm install -g @openai/codex@${CODEX_VERSION}
+
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /uvx /bin/
 
@@ -25,6 +29,9 @@ COPY ops/anime/ ops/anime/
 COPY .github/scripts/ .github/scripts/
 COPY .agents/skills/ .agents/skills/
 ARG INSTALL_AGENT=false
+COPY --from=codex-runtime /usr/local/lib/node_modules/ /opt/codex-node-modules/
+COPY --from=codex-runtime /usr/local/bin/node /usr/local/bin/node
+RUN ln -s /opt/codex-node-modules/@openai/codex/bin/codex.js /usr/local/bin/codex
 RUN --mount=type=cache,target=/root/.cache/uv \
     if [ "$INSTALL_AGENT" = "true" ]; then \
         uv sync --locked --no-editable --no-dev --reinstall-package media-factory --extra agent; \

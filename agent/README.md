@@ -1,176 +1,34 @@
-# 独立 AI Agent
+# Codex 业务 Agent
 
-本模块使用 `deepagents.create_deep_agent` 管理模型决策、工具执行和后续推理，通过 `langchain_openai.ChatOpenAI` 接入模型并调用项目 MCP。业务数据经 MCP 读写 D1；本地 SQLite 保存 LangGraph 检查点、长期记忆及工具回执；追踪、人工反馈、数据集与实验由 LangSmith 管理。
+项目通过 `codex app-server --listen stdio://` 接入官方 Codex 运行时。App Server 管理模型与工具循环、上下文压缩和持久化会话，直接启动业务 stdio MCP。Python 入口保存任务 ID 与 Codex thread ID 的对应关系，转发文本、工具事件及暂停请求。
 
-## 安装与配置
+## 本机运行
 
-在项目根目录构建 Agent 镜像：
-
-```powershell
-docker build --build-arg INSTALL_AGENT=true -t media-factory-agent .
-```
-
-默认复用 `.env` 中现有的百炼配置，包括 `DASHSCOPE_API_KEY`、`DASHSCOPE_BASE_URL`、`DASHSCOPE_MODEL` 和业务线密钥选择规则。模型必须支持 OpenAI 兼容的 `tools` 和 `tool_calls`。
-
-只配置了业务线密钥时，还需设置 `DASHSCOPE_BUSINESS_LINE=finance` 或 `DASHSCOPE_BUSINESS_LINE=language_learning`，选择项目对应的密钥。LLM 所用密钥与本次连接哪些 MCP 服务分别配置。
-
-也可以在 `.env` 或环境变量单独配置以下三个参数：
-
-```dotenv
-AGENT_API_KEY=你的密钥
-AGENT_BASE_URL=https://你的模型服务/v1
-AGENT_MODEL=支持工具调用的模型名称
-```
-
-工具继续读取项目现有的 D1、素材、发布账号等配置。不要将密钥放入任务描述。检查点包含任务、工具参数及结果，应保护 `data/agent` 目录。
-
-## 运行
+安装 Codex CLI 并完成 `codex login`，然后安装项目 Agent 依赖：
 
 ```powershell
-docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent run finance-check-001 "读取财经生产配置，查询稿件余量并汇总" --business finance
-docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent status finance-check-001
-docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent resume finance-check-001
+uv sync --locked --no-editable --extra agent
+uv run --locked --no-editable --extra agent python -m agent run finance-001 "查询认知稿件余量" --business finance
+uv run --locked --no-editable --extra agent python -m agent status finance-001
+uv run --locked --no-editable --extra agent python -m agent pause finance-001
+uv run --locked --no-editable --extra agent python -m agent resume finance-001 --response "继续查询"
 ```
 
-`--business` 可选 `anime`、`finance`、`language_learning` 和 `publishing`。省略时由无工具的模型路由识别业务。专用 Agent 只加载对应技能和工具。发布 Agent 使用统一发布 MCP，并加载动漫 YouTube 发布需要的动漫工具。`agent_request_input` 用于询问日期等缺失信息。
+`--business` 支持动漫、认知内容、语言学习和发布；省略时向 Codex 提供当前环境允许的全部业务 MCP 与技能入口，由模型判断。云端运行配置不提供发布服务。
 
-执行控制参数：`--max-steps 60`（每次执行的模型调用次数上限，由框架的 `ModelCallLimitMiddleware` 管理）、`--max-attempts 3`（只读工具最大尝试次数）、`--tool-timeout 180`、`--llm-timeout 180`、`--run-timeout 1800`（每次执行的时间预算，不含 MCP 连接与发现，单位秒）。MCP 初始化和发现使用 `--llm-timeout` 作为请求超时。达到模型调用次数上限、超时或进程中断后，可恢复相同任务；恢复时开始新的执行预算。已完成的命令行任务不能重用 ID。
+默认使用 Codex 自身的模型、登录和服务商配置。`AGENT_CODEX_COMMAND` 指定 Codex 可执行文件，`AGENT_MODEL` 可覆盖模型。自定义服务商需在 Codex 配置中设置，接口须符合 Codex 支持的 Responses 协议。百炼配置仅供项目既有业务 Runner 使用。
 
-业务 Agent 使用独立版本的检查点。升级后请新建聊天或命令行任务，业务产物与发布回执保留。
+`--run-timeout` 默认 1800 秒。暂停通过 `turn/interrupt` 中断本轮；恢复调用 `thread/resume` 并开始新一轮，模型先核对既有业务回执。超时或连接异常后使用同一任务 ID 恢复。媒体后台进程与 Codex 会话生命周期独立，恢复会话不等于恢复媒体计算进程。
 
-## 暂停与人工审批
-
-```powershell
-docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent pause finance-check-001
-docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent resume finance-check-001 --response '{}'
-```
-
-暂停请求在当前操作结束后的图节点边界生效，不会强行终止当前工具调用。独立部署的远程工作流继续运行；原有 stdio MCP 的本地线程任务仍受 MCP 子进程生命周期约束，退出或进程崩溃可能中断这些后台任务，恢复后应先查询任务文件与实际产物，再决定是否重新启动，不能把图检查点视作媒体计算进程的检查点。
-
-当前工具审批关闭，采集、生产、写库及发布按用户任务直接执行，不需要再次回复同意。审批策略入口为 `agent/approval_policy.py`：在 `APPROVAL_REQUIRED_TOOLS` 添加工具名即可通过 `create_deep_agent(interrupt_on=...)` 启用原生审批。只读分类仍用于重试和回执去重。
-
-缺少日期等业务信息仍通过聊天询问。操作结果不确定时，Agent 使用查询工具核对回执；不能确认时报告状态，不重复执行，也不要求人工授权重试。
-
-实现入口为 `agent/agent.py`，职责分工如下：
-
-- `agent/agent.py`：组合模型、工具、系统提示词和检查点，`create_media_agent` 返回 Deep Agents 实例。
-- `agent/llm.py`：创建 `ChatOpenAI`；用量统计使用官方 `UsageMetadataCallbackHandler`。
-- `agent/mcp_client.py`：通过官方 MCP Adapter 复用会话、发现工具并处理业务拦截。
-- `agent/middleware.py`：处理业务参数校验、暂停、预算和调用回执；MCP 客户端保存在 `mcp_tools`，框架保留的 `tools` 属性仅用于注册工具列表。
-- `agent/streaming.py`：消费框架 `astream` 的消息、工具更新和业务进度，转换为聊天事件。
-- `agent/diagnostics/tracing.py`：配置 LangSmith 客户端及追踪项目。
-- `agent/__main__.py`：运行 Agent 命令行。
-
-核心结构如下：
-
-```python
-model = create_chat_model(settings, usage)
-agent = create_deep_agent(
-    model=model,
-    tools=[*registered_tools, agent_request_input],
-    system_prompt=system_prompt,
-    checkpointer=saver,
-)
-result = await agent.ainvoke(state, config)
-```
-
-Deep Agents 负责完整的模型与工具循环；上下文摘要使用 `SummarizationMiddleware`。项目中间件处理业务参数校验、暂停和调用回执，不再自行搭建决策与执行节点。检查点使用框架支持的 `AsyncSqliteSaver`，补充业务信息通过 `interrupt/Command` 恢复。同一任务由文件锁禁止并行运行。
-
-工具完成后先保存调用回执，再推进图状态。只读查询按调用 ID 缓存，允许多次轮询；有副作用的工具按工具名与规范化参数去重，避免模型换用调用 ID 重复执行。后台任务返回的 `task_path` 会随工具结果持久化。
-
-外部 API 与本地检查点无法组成事务，因此不承诺跨系统严格一次执行。若副作用执行中超时、报错或崩溃，回执保持不确定状态；恢复后交回 Agent 查询业务记录，不直接重复执行。
-
-操作结果不确定时先查询业务回执，不自动重复副作用。只读请求通过 `ToolRetryMiddleware` 有限重试后将错误交回 LLM；模型请求关闭 SDK 自动重试，失败后保留检查点，由用户恢复任务；读取超时、流中断和输出截断不自动重发。副作用不会自动重试。审批拒绝和工具结果都进入会话，供模型调整下一步。
+旧 LangGraph 检查点需新建任务，原业务数据与工具回执保留。Codex 历史保存在其 `CODEX_HOME`；任务映射保存在 `data/agent/checkpoints.sqlite`。本入口按用户任务直接执行，使用完整文件权限和 `approvalPolicy=never`；需要人工处理的平台步骤由模型报告。工具事件转发不包含内部推理。
 
 ## Docker
 
-构建包含 Agent 依赖的镜像：
-
 ```powershell
 docker build --build-arg INSTALL_AGENT=true -t media-factory-agent .
-docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory-agent python -m agent run check-001 "查询财经稿件余量" --business finance
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" -v "${HOME}/.codex:/root/.codex" media-factory-agent python -m agent run finance-001 "查询稿件余量" --business finance
 ```
 
-后续状态、审批和恢复使用同样的镜像及目录挂载。媒体文件路径必须在容器内有效，生产和发布仍需部署相应系统依赖及凭据。Agent 通过命令行和 MCP 工具运行。
+Agent 镜像安装固定版本的 Codex CLI。容器需挂载持久化 Codex 配置与登录目录；其中配置引用的路径应在容器内有效。生产与发布继续使用业务 MCP 凭据及系统依赖。
 
-实现依据：[LangGraph 持久化](https://docs.langchain.com/oss/python/langgraph/persistence)与[人工中断](https://docs.langchain.com/oss/python/langgraph/interrupts)。
-
-## Token 消耗控制
-
-Agent 根据启动工具返回的 `poll_tool` 和 `task_path` 调用查询工具。查询工具内部每 15 秒检查一次，直到完成或失败；等待期间不额外请求模型。上下文压缩由 LangChain 摘要中间件管理。
-
-
-## 记忆与故障检索
-
-短期记忆由 Deep Agents 线程状态、原生摘要与 LangGraph `AsyncSqliteSaver` 检查点管理。长期记忆使用原生 `memory=["/memory/AGENTS.md"]` 和 `StoreBackend`，沿用 `(agent-memory, 用户标识)` 命名空间和 `/AGENTS.md` 存储键。模型通过文件工具保存用户明确要求记住的偏好，新聊天可读取已有长期偏好。
-
-
-## LangSmith
-
-在项目 `.env` 中配置：
-
-```dotenv
-LANGSMITH_TRACING=true
-LANGSMITH_API_KEY=你的LangSmith密钥
-LANGSMITH_PROJECT=media-factory
-LANGSMITH_ENDPOINT=https://apac.api.smith.langchain.com
-```
-
-LangSmith API Key 与模型服务密钥独立，在 LangSmith 设置页创建。上述接口对应亚太组织，页面为 `https://apac.smith.langchain.com`；区域按组织所在的数据区选择，与使用者的物理位置无关。其他区域或企业部署使用对应 `LANGSMITH_ENDPOINT`，管理页入口随接口配置切换。未启用追踪时 Agent 可以运行；启用追踪而没有密钥时会明确报错。桌面管理页显示启用状态，并提供 LangSmith 入口。
-
-任务、模型调用、工具调用和检索链路由 SDK 原生记录；`thread_id` 关联同一聊天，运行结果中的 `run_id` 对应本次原生执行。模型与工具耗时、Token 用量和异常在 LangSmith 查看；模型费用取决于 LangSmith 是否已配置对应模型价格。执行记录和评分不再双写本地 Trace 表；旧本地记录保留，未自动上传。
-
-人工验收、反馈、标注队列、实验比较与指标聚合使用 LangSmith 页面。框架运行完成不能直接等同于业务验收成功；使用实际产物和业务回执进行人工评分。
-
-
-参考：[框架中间件](https://docs.langchain.com/oss/python/langchain/middleware/built-in)、[LangSmith SDK](https://reference.langchain.com/python/langsmith)与[原生评估](https://reference.langchain.com/python/langsmith/evaluation)。
-
-
-### MCP 与模型职责
-
-业务工具全量注册，由宿主 Agent 判断何时调用。MCP 内部不请求文本生成和视觉理解模型。
-财经字幕翻译、重点句排版和章节标题由宿主通过 `finance_get_video_editorial_input` 取得输入后定稿；
-动漫封面取证返回图片，由宿主识别，桌面 Agent 将图片作为多模态工具结果交给当前模型。
-因此封面识别要求宿主模型支持图片输入，工具执行要求宿主模型支持工具调用。
-生图、TTS、ASR 专用服务独立保留。
-
-
-### 当前时间上下文
-
-每次模型调用通过中间件动态读取 `datetime.now().astimezone()`，追加到系统消息，恢复任务也获取最新时间。宿主本地工具 `agent_calculate_datetime` 负责日期偏移、周定位和时区转换；模型只理解意图，不自行算日期。用户指定时区优先，完整时刻返回带偏移的 ISO 8601；仅日期不补零点，必要信息缺失或夏令时歧义需询问用户。没有新增 MCP 或模型调用。
-
-
-### 业务 Skill
-
-通过 Deep Agents 原生 `skills=["/skills/"]` 加载业务技能，`CompositeBackend` 仅挂载当前业务对应的技能目录。框架加载技能名称和描述，模型通过 `read_file` 读取匹配的 `SKILL.md` 及参考文件。桌面构建包含技能目录。
-
-
-### 执行状态流
-
-`ActivityMiddleware` 使用框架的 `abefore_model` 和 `awrap_tool_call`，通过 `get_stream_writer()` 发送 `custom` 状态事件。模型请求前显示“模型思考中”，所有工具开始、结束、失败或暂停均报告状态与耗时。现有 `astream(messages/updates/custom)` 转发这些事件，桌面 SSE 输出状态提示；MCP 已返回的后台任务进度沿用现有展示。没有新增模型调用，也不展示模型内部思考内容。MCP 内部未上报的细分步骤无法自动显示。
-
-
-### 发布上下文开销
-
-Agent 接收发布预览时，将完整嵌套任务转换为摘要，相同成片与排期的平台合并。完整结果仍可由 MCP 的 `detailed=true` 查询。只读工具仅对超时和连接错误自动重试，参数与业务错误交给模型修正。工具仍全量注册，没有新增模型或 Token 预算限制。
-
-
-### 上下文控制
-
-上下文摘要、历史保留、工具参数裁剪及长回执卸载全部使用 `create_deep_agent` 默认内置机制，不再注册额外的 `ContextEditingMiddleware` 或自定义摘要中间件，也不设置固定或比例阈值、最近消息条数和卸载大小。Deep Agents 根据模型 Profile 决定其默认策略。
-
-模型容量优先取 `model.profile.max_input_tokens`；未知容量时通过 `.env` 的 `AGENT_MAX_INPUT_TOKENS` 补充有效的最大输入容量，再交给 Deep Agents 使用。该配置只描述模型能力，不控制上下文压缩策略。检查点查询不要求容量配置。
-
-内置文件后端保存卸载的工具回执和历史引用，模型按返回的路径读取。业务原始回执继续保存在 Journal，任务状态、去重和暂停恢复仍由原有业务机制处理。
-
-当前检查点引擎标识为 `deepagents-business-v2`。此前 LangChain 或旧版 Deep Agents 线程需要新建任务；已有业务产物、调用回执和用户长期记忆保留。
-
-Agent 的 MCP 接入使用官方 `langchain-mcp-adapters`：`MultiServerMCPClient.session` 保持 stdio 长连接，`load_mcp_tools` 负责工具发现、Schema 及多模态结果转换。业务拦截器仅处理后台轮询等待、发布预览摘要和图片附件；结构化回执从 Adapter 的工具产物读取。独立命令行脚本继续使用 `media_factory_mcp.client.ProjectMCP`。
-
-接入方式参考 [LangChain 官方 MCP Adapter](https://github.com/langchain-ai/langchain-mcp-adapters)，使用显式会话加载工具，避免每次调用重新启动 stdio 服务。
-
-上下文机制参考 [Deep Agents 上下文管理](https://docs.langchain.com/oss/python/deepagents/context-engineering)。
-
-工具执行异常与 Journal 状态在同一边界处理：`ToolException` 和只读异常记为完成，副作用执行异常保留不确定状态，框架中断直接传播。这里保留自定义捕获，避免拆为 `ToolErrorMiddleware` 后额外传递回执状态；只读自动重试继续由内层 `ToolRetryMiddleware(on_failure="error")` 执行。
-
-文件操作默认使用 `StateBackend`，用户记忆使用 Store，业务技能使用目录后端。原生 `FilesystemMiddleware` 按框架默认策略将长工具结果保存到后端，模型按路径读取；本机不开放通用 Shell。通过 Harness Profile 关闭通用子 Agent，不注册 `task` 工具。
+协议依据：[官方 App Server 文档](https://developers.openai.com/codex/app-server)。
