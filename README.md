@@ -31,6 +31,7 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace media-factory uv lock
 | 动漫 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.anime` |
 | 统一发布 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.publishing` |
 | 媒体分析 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_analysis.mcp.server` |
+| 抖音研究作者 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.douyin_research.server` |
 
 
 工作区包含两个发行包：`media-factory` 提供业务工具、采集接口、Agent、MCP 和生产命令；`media-publisher-python` 提供发布适配。包内静态资源与可写工作目录分离。

@@ -91,10 +91,10 @@ class CodexAppServer:
         selected = [business] if business else list(BUSINESSES)
         servers = {server for name in selected for server in BUSINESSES[name][1]}
         skills = {skill for name in selected for skill in BUSINESSES[name][2]}
-        config = {"mcp_servers": {name: {"enabled": False} for name in ("finance", "analysis", "hotspots", "language_learning", "anime", "publishing")}}
+        config = {"mcp_servers": {name: {"enabled": False} for name in ("finance", "analysis", "douyin_research", "hotspots", "language_learning", "anime", "publishing")}}
         config["mcp_servers"].update({name: {
             "enabled": True,
-            "command": sys.executable, "args": ["-m", ("media_analysis.mcp.server" if name == "analysis" else f"media_factory_mcp.{name}")],
+            "command": sys.executable, "args": ["-m", ("media_analysis.mcp.server" if name == "analysis" else "media_factory_mcp.douyin_research.server" if name == "douyin_research" else f"media_factory_mcp.{name}")],
             "cwd": str(ROOT), "tool_timeout_sec": self.settings.run_timeout,
             "env": {"MEDIA_FACTORY_WORKSPACE": str(ROOT), "MEDIA_ANALYSIS_WORKSPACE": str(ROOT / "data/media-analysis"), "PYTHONSAFEPATH": "1"},
         } for name in servers})

@@ -21,7 +21,8 @@ class MCPCallError(RuntimeError):
 class ProjectMCP:
     def __init__(self, module: str, project_root: Path, *, session_timeout_seconds: float | None = None,
                  environment_overrides: dict[str, str] | None = None):
-        self.module = "media_analysis.mcp.server" if module == "media_factory_mcp.analysis" else module
+        self.module = {"media_factory_mcp.analysis": "media_analysis.mcp.server",
+                       "media_factory_mcp.douyin_research": "media_factory_mcp.douyin_research.server"}.get(module, module)
         self.project_root = project_root
         self._stack = AsyncExitStack()
         self._session: ClientSession | None = None
