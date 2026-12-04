@@ -18,7 +18,7 @@ runs:
         install -d -m 700 "$HOME/.ssh"
         printf '%s\n' "$ANALYSIS_DEPLOY_KEY" > "$key_file"
         chmod 600 "$key_file"
-        curl -fsSL https://api.github.com/meta | python3 -c 'import json,sys; print("\n".join("github.com " + key for key in json.load(sys.stdin)["ssh_keys"]))' >> "$HOME/.ssh/known_hosts"
+        cat "$GITHUB_ACTION_PATH/github_known_hosts" >> "$HOME/.ssh/known_hosts"
         git submodule sync --recursive
         git -c 'url.git@github.com:xdh5/media-analysis.git.insteadOf=https://github.com/xdh5/media-analysis.git' \
           -c core.sshCommand="ssh -i $key_file -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
