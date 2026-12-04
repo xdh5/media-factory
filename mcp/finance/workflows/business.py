@@ -13,7 +13,6 @@ from workflows.finance.parameters import (
     normalize_publish_date,
     PROJECT_CACHE_ROOT,
 )
-from media_factory_mcp.douyin_research.infrastructure.collection import get_collection_review_stats
 from media_factory_mcp.finance.resources.reference_image import image_generation_reference
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from workflows.finance.tools.storyboard_images import save_storyboard_images, storyboard_hash
@@ -114,8 +113,8 @@ def finance_get_task(task_path: str = "", workflow_id: str = "") -> dict:
 
 
 def finance_get_inventory(publish_date: str = "") -> dict:
-    """只读查询稿件库存、近期话题和采集弃稿统计；指定日期时同时返回成片及待生产分片，不占用稿件。"""
-    result = {"sources": a.finance_get_source_stats(), "topics": a.finance_get_topics(), "collection_review": get_collection_review_stats()}
+    """只读查询稿件库存和近期话题；指定日期时同时返回成片及待生产分片，不占用稿件。"""
+    result = {"sources": a.finance_get_source_stats(), "topics": a.finance_get_topics()}
     if publish_date:
         date = normalize_publish_date(publish_date)
         result.update({"outputs": a.finance_get_production_outputs(date),

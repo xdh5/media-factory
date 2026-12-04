@@ -111,40 +111,6 @@ async function removeFinanceSourceAuthor(request, env) {
   return jsonResponse({ author: financeSourceAuthor(record) });
 }
 
-async function listFinanceRejectedAwemes(env) {
-  const result = await env.DB.prepare(
-    `SELECT aweme_id FROM finance_rejected_awemes
-     UNION SELECT aweme_id FROM finance_collection_reviews WHERE decision != 'normal'`,
-  ).all();
-  return jsonResponse({
-    aweme_ids: (result.results || []).map((row) => String(row.aweme_id)),
-  });
-}
-
-async function rejectFinanceAweme(request, env) {
-  const body = await request.json();
-  const awemeId = requiredText(body.aweme_id, "aweme_id", 64);
-  if (!/^\d+$/.test(awemeId)) {
-    throw new Error("aweme_id 格式不正确");
-  }
-  const reason = requiredText(body.reason, "reason", 16);
-  if (reason !== "ad") {
-    throw new Error("reason 只能是 ad");
-  }
-  const now = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const record = await env.DB.prepare(
-    `INSERT INTO finance_rejected_awemes(aweme_id, reason, created_at)
-     VALUES (?, ?, ?)
-     ON CONFLICT(aweme_id) DO NOTHING
-     RETURNING aweme_id, reason, created_at`,
-  ).bind(awemeId, reason, now).first();
-  return jsonResponse({
-    aweme_id: awemeId,
-    reason,
-    already_rejected: !record,
-  }, record ? 201 : 200);
-}
-
 async function listDouyinResearchIds(env) {
   const result = await env.DB.prepare(
     "SELECT aweme_id FROM douyin_research_contents ORDER BY created_at DESC",
@@ -353,7 +319,7 @@ function douyinResearchRecord(value) {
     published_at: String(value.published_at || "").trim() || null,
     caption: requiredText(value.caption || "无文案", "caption", 10000),
     transcript_raw: requiredText(value.transcript_raw, "transcript_raw", 50000),
-    transcript_corrected: requiredText(value.transcript_corrected, "transcript_corrected", 50000),
+    transcript_corrected: optionalText(value.transcript_corrected, "transcript_corrected", 50000) || "",
     aweme_url: requiredText(value.aweme_url, "aweme_url", 1000),
     cover_url: String(value.cover_url || "").trim() || null,
   };
@@ -420,4 +386,4 @@ async function commitDouyinResearch(request, env) {
   }, insertedCount || discoveryCount ? 201 : 200);
 }
 
-export { listFinanceGeneratedImages, commitFinanceGeneratedImages, listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listFinanceRejectedAwemes, rejectFinanceAweme, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch };
+export { listFinanceGeneratedImages, commitFinanceGeneratedImages, listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch };

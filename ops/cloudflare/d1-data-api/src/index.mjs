@@ -3,10 +3,9 @@ import { handleDashboard } from "./dashboard.mjs";
 import { handleAuthorStyles } from './finance-author-styles.mjs';
 import { cleanupExpiredScriptReservations, releaseScriptReservation, renewScriptReservation } from './finance-script-reservations.mjs';
 import { listPublicationRecords, deletePublicationRecords, listPublishingAccountGroups, commitPublicationRecords, listProductionOutputs, deleteProductionOutputs, commitProductionOutputs } from "./publication-records.mjs";
-import { listFinanceGeneratedImages, commitFinanceGeneratedImages, listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listFinanceRejectedAwemes, rejectFinanceAweme, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch } from "./finance-data.mjs";
+import { listFinanceGeneratedImages, commitFinanceGeneratedImages, listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch } from "./finance-data.mjs";
 import { validateWordEntries, commitLanguageLearningPack, claimLanguageLearningPack, releaseLanguageLearningPack, listRecentWords, validateAndRecordWords, listLanguageLearningPackTopics } from "./language-learning-data.mjs";
 
-import { financeCollectionReviewStats, recordFinanceCollectionReview } from "./finance-collection-reviews.mjs";
 import { listFinanceEditorialDrafts, commitFinanceEditorialDrafts, listUsedFinanceEditorialDrafts } from "./finance-editorial.mjs";
 import { listStoryboardImages, saveStoryboardImages, bindStoryboardImages, cleanupStoryboardImages, savePublicationTargets } from "./finance-storyboard-images.mjs";
 
@@ -320,8 +319,6 @@ export default {
       if (request.method === "GET" && url.pathname === "/v1/production-outputs") return await listProductionOutputs(request, env);
       if (request.method === "DELETE" && url.pathname === "/v1/production-outputs") return await deleteProductionOutputs(request, env);
       if (request.method === "POST" && url.pathname === "/v1/production-outputs/commit") return await commitProductionOutputs(request, env);
-      if (request.method === "GET" && url.pathname === "/v1/finance-collection-reviews") return await financeCollectionReviewStats(env);
-      if (request.method === "POST" && url.pathname === "/v1/finance-collection-reviews") return await recordFinanceCollectionReview(request, env);
       if (request.method === "GET" && url.pathname === "/v1/finance-editorial-drafts") return await listFinanceEditorialDrafts(request, env);
       if (request.method === "GET" && url.pathname === "/v1/finance-editorial-drafts/used") return await listUsedFinanceEditorialDrafts(request, env);
       if (request.method === "POST" && url.pathname === "/v1/finance-editorial-drafts") return await commitFinanceEditorialDrafts(request, env);
@@ -333,12 +330,6 @@ export default {
       }
       if (request.method === "DELETE" && url.pathname === "/v1/finance-source-authors") {
         return await removeFinanceSourceAuthor(request, env);
-      }
-      if (request.method === "GET" && url.pathname === "/v1/finance-rejected-awemes") {
-        return await listFinanceRejectedAwemes(env);
-      }
-      if (request.method === "POST" && url.pathname === "/v1/finance-rejected-awemes") {
-        return await rejectFinanceAweme(request, env);
       }
       if (request.method === "GET" && url.pathname === "/v1/douyin-research/ids") return await listDouyinResearchIds(env);
       if (request.method === "POST" && url.pathname === "/v1/douyin-research/commit") return await commitDouyinResearch(request, env);

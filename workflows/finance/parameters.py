@@ -70,7 +70,6 @@ DEFAULT_PRODUCTION_CONFIG = {
 
 
 
-COLLECTION_CACHE_ROOT = PROJECT_CACHE_ROOT / "collect_finance_copy"
 
 
 def production_dirs(run_id: str, content_part: int = 1) -> tuple[Path, Path]:

@@ -1,73 +1,45 @@
-"""准备指定作者的原始转写，交由宿主 Agent 校对及广告审核。"""
+"""获取指定作者的作品并直接保存研究原文。"""
 
 from pathlib import Path
-import sys
 
-from tools.transcribe import transcribe
-from tools.download_video import download
 from tools.list_author_works import list_author_works, resolve_author_profile
-
 from workflows.finance.errors.exceptions import WorkflowStepError
-from media_factory_mcp.douyin_research.infrastructure.collection import list_saved_script_ids, list_rejected_video_ids
-from .copy_review import save_review_context, load_review_context, review_result
+from ..infrastructure.collection import list_saved_script_ids
+from .collect_copy import collect_copy
 
 
-def collect_author_copies(profile_url: str, count: int, cache_dir: str | Path) -> dict:
-    """按指定作者和数量准备待审原文，未审核前不入库。"""
+def collect_author_copies(profile_url: str, count: int, cache_dir: str | Path, *, progress=None) -> dict:
+    """选择指定条数的最新未入库视频，逐条处理并报告实际结果。"""
     if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 300:
-        raise WorkflowStepError("抓取数量必须是 1 到 300 的整数")
+        raise WorkflowStepError("作品条数必须是 1 到 300 的整数")
     author = resolve_author_profile(profile_url)
     works = list_author_works(author["profile_url"], min(1000, count * 20))
     works.sort(key=lambda work: work["published_at"], reverse=True)
-    author["display_name"] = works[0]["author_name"] if works else author["sec_user_id"]
+    seen = set(list_saved_script_ids())
+    selected = []
+    for work in works:
+        if not work["is_video"] or work["aweme_id"] in seen:
+            continue
+        selected.append(work)
+        seen.add(work["aweme_id"])
+        if len(selected) == count:
+            break
+    records, failures = [], []
+    saved_count = duplicate_count = 0
     root = Path(cache_dir).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    context = {"requested_count": count, "saved_count": 0,
-               "authors": [{**author, "requested_count": count, "saved_count": 0,
-                            "next_index": 0, "works": works}],
-               "pending": [], "failures": []}
-    path = root / "copy-review.json"
-    save_review_context(path, context)
-    return continue_collect_author_copies(str(path))
-
-
-def continue_collect_author_copies(context_path: str) -> dict:
-    """沿用候选列表补足弃稿或失败作品占用的配额，不重复启动原任务。"""
-    path, context = load_review_context(context_path)
-    if context["pending"]:
-        return review_result(path, context)
-    excluded = set(list_saved_script_ids()) | set(list_rejected_video_ids())
-    excluded.update(item["aweme_id"] for item in context.get("reviewed", []) if item["kind"] not in ("keep", "normal"))
-    for author in context["authors"]:
-        pending_count = 0
-        while author["saved_count"] + pending_count < author["requested_count"]:
-            if author["next_index"] >= len(author["works"]):
-                break
-            work = author["works"][author["next_index"]]
-            author["next_index"] += 1
-            save_review_context(path, context)
-            if work["aweme_id"] in excluded or not work["is_video"]:
-                continue
-            try:
-                downloaded = download(work["work_url"], path.parent / work["aweme_id"] / "video.mp4")
-                recognized = transcribe(downloaded["video_path"], language="zh", filename=f"抖音作品{work['aweme_id']}")
-                original = str(recognized.get("raw_text") or "").strip()
-                if not original:
-                    raise WorkflowStepError("作品转写为空")
-            except Exception as error:
-                context["failures"].append({"aweme_id": work["aweme_id"], "message": str(error)})
-                save_review_context(path, context)
-                continue
-            context["pending"].append({
-                "aweme_id": work["aweme_id"], "sec_user_id": author["sec_user_id"],
-                "collection_code": "finance", "collection_name": "财经",
-                "search_keyword": "author_homepage", "search_rank": author["saved_count"] + pending_count + 1,
-                "author_name": work["author_name"] or author["display_name"],
-                "published_at": work["published_at"], "caption": work["title"] or "无文案",
-                "transcript_raw": original, "aweme_url": work["work_url"], "cover_url": work["cover_url"],
-            })
-            pending_count += 1
-            excluded.add(work["aweme_id"])
-            save_review_context(path, context)
-            print(f"原始转写已准备：{author['display_name']}，{work['aweme_id']}", file=sys.stderr, flush=True)
-    return review_result(path, context)
+    for index, work in enumerate(selected, 1):
+        if progress:
+            progress(f"获取第{index}/{len(selected)}条作品：{work['aweme_id']}")
+        try:
+            result = collect_copy(work["work_url"], root / work["aweme_id"],
+                                  source={**work, "search_rank": index})
+        except Exception as error:
+            failures.append({"aweme_id": work["aweme_id"], "message": str(error)})
+            continue
+        records.extend(result["records"])
+        saved_count += result["saved_count"]
+        duplicate_count += result["duplicate_count"]
+    return {**author, "requested_count": count, "selected_count": len(selected),
+            "collected_count": len(records), "saved_count": saved_count, "duplicate_count": duplicate_count,
+            "completed": len(records) == count, "records": records,
+            "transcription_status": "原始转写，未校听", "failures": failures}

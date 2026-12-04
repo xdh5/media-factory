@@ -1,6 +1,6 @@
 # 财经 MCP
 
-提供原创定稿、作者风格和财经视频制作。作者管理、采集审核和热点查询使用[抖音研究 MCP](../douyin_research/README.md)。通过 `python -m media_factory_mcp.finance` 启动。
+提供原创定稿、作者风格和财经视频制作。作者管理、作品获取和热点查询使用[抖音研究 MCP](../douyin_research/README.md)。通过 `python -m media_factory_mcp.finance` 启动。
 
 | 工具 | 职责 |
 | --- | --- |

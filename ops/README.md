@@ -13,7 +13,7 @@
 
 ## 财经稿件定稿与生产
 
-抖音研究 MCP 负责采集和审核提交，宿主校对原文并按蒸馏风格原创生成定稿；研究工具 `finance_finalize_collection` 校验后保存。原始转写与校对原稿保留，定稿写入 `finance_editorial_drafts`。
+抖音研究 MCP 获取作品并直接保存原始转写，供研究使用。财经正文由宿主按热点主题与蒸馏风格原创撰写，定稿由财经 MCP 校验和保存。
 
 未使用旧稿通过 `finance_manage_drafts(action="list")` 读取、`finance_manage_drafts(action="save")` 定稿；已使用记录不能修改。缺少有效定稿的文章计入待编辑，不进入生产队列。生产前由宿主完成并登记封面和分镜图片，Action 只读取已定稿内容，启动完整生产任务后自动配音、合成并交付 R2。
 

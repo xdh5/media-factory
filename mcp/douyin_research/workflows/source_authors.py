@@ -1,4 +1,4 @@
-"""财经作者名单：查看、添加和删除。"""
+"""抖音研究作者名单：查看、添加和删除。"""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from workflows.finance.errors.mapping import _map_error
 
 
 def finance_list_source_authors() -> dict:
-    """查看财经作者名单。按添加顺序返回主页、sec_user_id 和显示名。"""
+    """查看抖音研究作者名单。按添加顺序返回主页、sec_user_id 和显示名。"""
     try:
         authors = list_source_authors()
     except Exception as extra:
@@ -19,7 +19,7 @@ def finance_list_source_authors() -> dict:
 
 
 def finance_add_source_author(profile_url: str, display_name: str = "") -> dict:
-    """添加或更新财经作者。未指定显示名时获取昵称，获取失败则保存作者 ID。"""
+    """添加或更新抖音研究作者。未指定显示名时获取昵称，获取失败则保存作者 ID。"""
     try:
         author = resolve_author_profile(profile_url)
         name = str(display_name or "").strip()
@@ -46,7 +46,7 @@ def finance_add_source_author(profile_url: str, display_name: str = "") -> dict:
 
 
 def finance_remove_source_author(author: str) -> dict:
-    """从财经作者名单删除一位作者。author 可以是主页链接或 sec_user_id。"""
+    """从抖音研究作者名单删除一位作者。author 可以是主页链接或 sec_user_id。"""
     try:
         resolved = resolve_author_profile(author)
         record = remove_source_author(resolved["sec_user_id"])
