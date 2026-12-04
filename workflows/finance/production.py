@@ -11,10 +11,10 @@ from threading import Event, Thread
 from .tools import drafts as a, assemble_finance_video as d
 from workflows.finance.parameters import MATERIAL_GENERATED_IMAGES, SOURCE_RESERVATION_MINUTES, normalize_publish_date, production_dirs
 from workflows.finance.errors.exceptions import WorkflowStepError
-from tools.task_runner import submit_task as runner_submit_task
+from media_factory_mcp.infrastructure.task_runner import submit_task as runner_submit_task
 from workflows.finance.tools.storyboard import prepare_storyboard
 from workflows.finance.tools.assemble_finance_video import upload_finance_assets_to_r2
-from tools.task_runner import poll_task
+from media_factory_mcp.infrastructure.task_runner import poll_task
 from workflows.finance.tools.storyboard_images import restore_storyboard_images
 from workflows.finance.infrastructure.scripts import release_source_script, renew_source_script
 

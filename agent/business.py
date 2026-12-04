@@ -1,6 +1,6 @@
 """媒体业务范围与技能入口。"""
 
-from tools.runtime_profile import publishing_enabled
+from media_factory_mcp.infrastructure.runtime_profile import publishing_enabled
 
 BUSINESSES = {
     "anime": ("动漫", ("anime",), ("produce-anime-video",)),

@@ -1,7 +1,7 @@
 """财经抖音公开作品取数的后台入口。"""
 
 from workflows.finance.parameters import PROJECT_CACHE_ROOT
-from tools.task_runner import submit_task as runner_submit_task
+from media_factory_mcp.infrastructure.task_runner import submit_task as runner_submit_task
 from media_factory_mcp.finance.services.douyin_performance import gather_douyin_works
 
 

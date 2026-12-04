@@ -1,7 +1,7 @@
 """财经后台任务编排。"""
 from __future__ import annotations
-from tools.task_runner import TaskNotFoundError as RunnerTaskNotFoundError
-from tools.task_runner import poll_task as runner_poll_task
+from media_factory_mcp.infrastructure.task_runner import TaskNotFoundError as RunnerTaskNotFoundError
+from media_factory_mcp.infrastructure.task_runner import poll_task as runner_poll_task
 from workflows.finance.errors.exceptions import TaskNotFoundError
 
 def finance_poll_task(task_path: str) -> dict:

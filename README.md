@@ -54,12 +54,12 @@ docker run --rm -it --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:
 | --- | --- |
 | `workflows/` | 财经与语言学习共用的业务流程，供 MCP 和 GitHub 调用 |
 | `mcp/` | 业务工具入口、工作流与后台任务 |
-| `tools/` | 可复用的媒体处理、数据读写和发布适配 |
-| `tools/paths.py` | 工作区、数据、缓存和媒体资源路径 |
+| `mcp/infrastructure/` | 可复用的媒体处理、数据读写和发布适配 |
+| `mcp/infrastructure/paths.py` | 工作区、数据、缓存和媒体资源路径 |
 | `agent/`、`.agents/skills/` | Agent 运行时与业务技能 |
 | `integrations/` | 随主仓库维护的发布器源码 |
 | `ops/` | GitHub Runner、Cloudflare Worker 及运维入口 |
-| `tools/static/` | 字体、封面底图、音乐和音效 |
+| `mcp/infrastructure/static/` | 字体、封面底图、音乐和音效 |
 
 本地持久数据放在 `data/`，生产中间文件与工具缓存放在 `cache/`，成片在 `cache/output/`，临时文件在 `cache/tmp/`。这些目录均独立于源码提交。
 
@@ -74,7 +74,7 @@ docker run --rm -it --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:
 
 主仓库使用 [MIT 许可证](LICENSE)。采集工具使用 MIT，发布器源码保留 GPL-2.0-only 许可证。
 
-财经与语言学习的生产参数分别维护在各自 workflow 的配置模块中。语言学习工作流由 `workflows/language_learning/workflow.py` 编排，入参与结果结构放在 `schemas.py`，制作步骤放在 `steps/`；外部存储接入和包内资源放在 `infrastructure/`，提示词放在独立 `prompts/`。MCP 和 GitHub 仅调用公共 workflow；公共任务执行、日期处理和媒体能力放在根目录 `tools/`，workflow 不导入 MCP 业务包。
+财经与语言学习的生产参数分别维护在各自 workflow 的配置模块中。语言学习工作流由 `workflows/language_learning/workflow.py` 编排，入参与结果结构放在 `schemas.py`，制作步骤放在 `steps/`；外部存储接入和包内资源放在 `infrastructure/`，提示词放在独立 `prompts/`。MCP 和 GitHub 仅调用公共 workflow；公共任务执行、日期处理和媒体能力放在 `mcp/infrastructure/`，workflow 复用 MCP 公共基础模块。
 
 Python 字节码缓存统一保存在工作目录的 `cache/pycache/`。Docker、MCP 和 GitHub Actions 已配置对应目录。
 

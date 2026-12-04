@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [tool.hatch.build.targets.wheel]
-only-include = ["workflows", "mcp", "tools", "agent", "ops/anime", ".github/scripts", ".agents/skills"]
+only-include = ["workflows", "mcp", "agent", "ops/anime", ".github/scripts", ".agents/skills"]
 
 [tool.hatch.build.targets.wheel.sources]
 "mcp" = "media_factory_mcp"
@@ -36,7 +36,7 @@ only-include = ["workflows", "mcp", "tools", "agent", "ops/anime", ".github/scri
 ".agents/skills" = "agent/skills"
 
 [tool.hatch.build.targets.sdist]
-only-include = ["workflows", "mcp", "tools", "agent", "ops", ".github/scripts", ".agents/skills", "integrations/media-publisher/src/publishing_backend", "pyproject.toml", "uv.lock", "LICENSE"]
+only-include = ["workflows", "mcp", "agent", "ops", ".github/scripts", ".agents/skills", "integrations/media-publisher/src/publishing_backend", "pyproject.toml", "uv.lock", "LICENSE"]
 
 [project.optional-dependencies]
 publishing = ["media-publisher-python==0.1.0"]

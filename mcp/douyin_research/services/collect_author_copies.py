@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from tools.list_author_works import list_author_works, resolve_author_profile
+from media_factory_mcp.douyin_research.services.list_author_works import list_author_works, resolve_author_profile
 from workflows.finance.errors.exceptions import WorkflowStepError
 from ..infrastructure.collection import list_saved_script_ids
 from .collect_copy import collect_copy

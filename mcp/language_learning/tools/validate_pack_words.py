@@ -18,7 +18,7 @@ from mcp.types import ToolAnnotations
 from workflows.language_learning.errors.exceptions import LanguageLearningError
 from workflows.language_learning.errors.mapping import _map_error
 from workflows.language_learning.infrastructure.languages import normalize_target_languages
-from tools.database._constants import DEFAULT_WORD_HISTORY_DAYS
+from media_factory_mcp.infrastructure.database._constants import DEFAULT_WORD_HISTORY_DAYS
 from media_factory_mcp.language_learning.services.vocabulary import MINIMUM_NEW_PACK_WORDS
 from workflows.language_learning.steps.packs import normalize_english_word
 from ..server import mcp

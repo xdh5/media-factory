@@ -15,7 +15,7 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from tools.paths import PROJECT_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
 
 from ._a_bogus import ABogusPureSigner
 from ._errors import AuthorWorksError, InvalidParameterError

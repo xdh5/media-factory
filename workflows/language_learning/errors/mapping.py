@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 
-from tools.database._errors import DatabaseError
-from tools.r2_files import R2FilesError
-from tools.database._errors import TopicHistoryError
+from media_factory_mcp.infrastructure.database._errors import DatabaseError
+from media_factory_mcp.infrastructure.r2_files import R2FilesError
+from media_factory_mcp.infrastructure.database._errors import TopicHistoryError
 
 from workflows.language_learning.errors.exceptions import LanguageLearningError
 

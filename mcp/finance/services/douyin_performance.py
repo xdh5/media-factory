@@ -4,8 +4,8 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from media_factory_mcp.finance.infrastructure.douyin_creator import read_creator_works
-from tools.database.publication_records import list_publication_records
-from tools.database.account_groups import list_publishing_account_groups
+from media_factory_mcp.infrastructure.database.publication_records import list_publication_records
+from media_factory_mcp.infrastructure.database.account_groups import list_publishing_account_groups
 
 from workflows.finance.parameters import BEIJING_TIMEZONE
 from media_factory_mcp.finance.infrastructure.collection import list_used_editorial_drafts

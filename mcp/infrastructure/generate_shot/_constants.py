@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from tools.paths import PROJECT_STATIC_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_STATIC_ROOT
 
 SHOT_RENDERER_VERSION = 20
 SHOT_FPS = 30
@@ -54,7 +54,7 @@ CARD_SHADOW_OFFSET_Y = 36
 CARD_SHADOW_OPACITY = 0.52
 CARD_SHADOW_BLUR = 40
 
-# 音效统一放在tools/static/sfx/（提示音效库）
+# 音效统一放在公共基础模块的 static/sfx/ 目录。
 _STATIC_DIR = PROJECT_STATIC_ROOT / "sfx"
 SFX_ALERT_PATH = _STATIC_DIR / "shuidi.wav"
 SFX_SHUTTER_PATH = _STATIC_DIR / "shutter.wav"

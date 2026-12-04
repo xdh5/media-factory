@@ -10,8 +10,8 @@ from typing import Callable
 from uuid import uuid4
 
 from .stickers import generate_rec_sticker
-from tools.generate_subtitles import generate_subtitles
-from tools.generate_subtitles._constants import SUBTITLE_DEFAULT_FONT_SIZE
+from media_factory_mcp.infrastructure.generate_subtitles import generate_subtitles
+from media_factory_mcp.infrastructure.generate_subtitles._constants import SUBTITLE_DEFAULT_FONT_SIZE
 
 from ._compose_shots import compose_shots, _hash_file
 from ._mix_body import mix_body
@@ -199,7 +199,7 @@ def _secondary_subtitle_ass(
         gap = float(follow_chinese["gap"])
         # 与 generate_subtitles 同口径推算中文换行行数：
         # 逻辑宽 = 可用宽×2/字号（CJK 每字 2 个逻辑单位），逐字贪心断行，块内最多 2 行。
-        from tools.generate_subtitles._text import _line_width
+        from media_factory_mcp.infrastructure.generate_subtitles._text import _line_width
 
         available_width = width * 0.8
         max_width = max(1, round(available_width * 2 / max(1, chinese_font_size)))

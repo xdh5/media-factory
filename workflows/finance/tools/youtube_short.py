@@ -7,8 +7,8 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-from tools.generate_subtitles import generate_subtitles
-from tools.generate_subtitles._constants import SUBTITLE_FONT_DIRECTORY
+from media_factory_mcp.infrastructure.generate_subtitles import generate_subtitles
+from media_factory_mcp.infrastructure.generate_subtitles._constants import SUBTITLE_FONT_DIRECTORY
 
 
 def _filter_path(path: Path) -> str:

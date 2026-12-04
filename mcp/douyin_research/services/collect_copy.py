@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from tools.transcribe import transcribe
-from tools.download_video import download
+from media_factory_mcp.douyin_research.services.transcribe import transcribe
+from media_factory_mcp.douyin_research.services.download_video import download
 from workflows.finance.errors.exceptions import WorkflowStepError
 from ..infrastructure.collection import save_transcribed_scripts
 

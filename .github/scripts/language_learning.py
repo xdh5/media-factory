@@ -1,14 +1,14 @@
 """语言学习自动化入口与发布调度。"""
 import asyncio
 
-from tools.database.production_records import list_production_outputs
-from tools.database.publication_records import list_publication_records
-from tools.publish_media.local_assets import current_language_outputs
-from tools.publish_media import publish_local_outputs
-from tools.production_dates import publish_date_from_run_id
+from media_factory_mcp.infrastructure.database.production_records import list_production_outputs
+from media_factory_mcp.infrastructure.database.publication_records import list_publication_records
+from media_factory_mcp.infrastructure.publish_media.local_assets import current_language_outputs
+from media_factory_mcp.infrastructure.publish_media import publish_local_outputs
+from media_factory_mcp.infrastructure.production_dates import publish_date_from_run_id
 from workflows.language_learning.steps.files import WORKFLOW_ID, video_content_kind
 from workflows.language_learning.infrastructure.languages import learning_mode, normalize_target_languages
-from tools.production_dates import normalize_publish_date
+from media_factory_mcp.infrastructure.production_dates import normalize_publish_date
 from workflows.language_learning.parameters import VIDEO_FORMATS
 
 
@@ -107,7 +107,7 @@ async def schedule_publication(
 
 async def check_accounts(publish_date: str, target_languages: list[str]) -> dict:
     """仅核验本次待发布平台对应的官方账号。"""
-    from tools.publish_media.accounts import resolve_account_group
+    from media_factory_mcp.infrastructure.publish_media.accounts import resolve_account_group
 
     plan = await asyncio.to_thread(get_publish_plan, publish_date, target_languages)
     targets = plan["publish_targets"] if plan["should_generate"] else plan["pending_targets"]
@@ -120,7 +120,7 @@ async def check_accounts(publish_date: str, target_languages: list[str]) -> dict
 
 async def produce_day(publish_date: str, target_languages: list[str]) -> dict:
     """领取词包并交付全部语言版本，失败时归还未使用词包。"""
-    from tools.paths import PROJECT_ROOT
+    from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
     from workflows.language_learning.workflow import run
     from workflows.language_learning.steps.packs import language_learning_check_production_output
 

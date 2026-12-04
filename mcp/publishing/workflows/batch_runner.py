@@ -33,7 +33,7 @@ def run_batch(path: Path) -> None:
                              **publication}
                 try:
                     if publication.get('toutiao_content_types'):
-                        from tools.publish_media.toutiao_contents import publish_finance_toutiao_contents
+                        from media_factory_mcp.infrastructure.publish_media.toutiao_contents import publish_finance_toutiao_contents
                         result = publish_finance_toutiao_contents(publication['publish_date'], request['account_group'],
                             publication['production_id'], publication['toutiao_content_types'], progress,
                             publication.get('publish_mode', 'immediate'), publication.get('publish_at', 'now'))

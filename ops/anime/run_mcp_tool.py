@@ -27,7 +27,7 @@ async def main():
     parser.add_argument("--result-file", required=True, type=Path)
     args = parser.parse_args()
     parameters = json.loads(args.arguments_file.read_text(encoding="utf-8-sig"))
-    from tools.paths import PROJECT_ROOT
+    from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
     root = PROJECT_ROOT
     load_dotenv(root / ".env")
     environment = dict(os.environ)

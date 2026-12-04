@@ -4,14 +4,14 @@ from __future__ import annotations
 import hashlib, json, threading, time, shutil, subprocess, random
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from tools.generate_stock_video import (
+from media_factory_mcp.infrastructure.generate_stock_video import (
     download_stock_video,
     prepare_stock_clip,
     search_stock_videos,
     select_stock_candidates,
     StockVideoError,
 )
-from tools.generate_stock_video._constants import SELECTION_DURATION_MARGIN_SECONDS
+from media_factory_mcp.infrastructure.generate_stock_video._constants import SELECTION_DURATION_MARGIN_SECONDS
 from workflows.finance.parameters import (
     MATERIAL_STOCK_VIDEO,
     IMAGE_MOTION_EFFECTS,

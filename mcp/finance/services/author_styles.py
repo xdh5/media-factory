@@ -4,9 +4,9 @@ import hashlib
 import json
 import re
 
-from tools.database.client import _request
-from tools.paths import PROJECT_DATA_ROOT
-from tools.resources import package_resource_path
+from media_factory_mcp.infrastructure.database.client import _request
+from media_factory_mcp.infrastructure.paths import PROJECT_DATA_ROOT
+from media_factory_mcp.infrastructure.resources import package_resource_path
 
 
 DIMENSIONS = ("title_craft", "opening_craft", "rhythm", "language_style", "ending_craft")

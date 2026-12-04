@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from tools.paths import PROJECT_CACHE_ROOT
-from tools.resources import package_resource_path
-from tools.transcribe import transcribe
+from media_factory_mcp.infrastructure.paths import PROJECT_CACHE_ROOT
+from media_factory_mcp.infrastructure.resources import package_resource_path
+from media_factory_mcp.douyin_research.services.transcribe import transcribe
 from workflows.finance.errors.exceptions import WorkflowStepError
 
 

@@ -22,16 +22,16 @@ from media_factory_mcp.anime.services.media_artifacts import file_sha256, write_
 from media_factory_mcp.anime.services.segmentation import planned_part_count
 from media_factory_mcp.anime.services.youtube import publish_youtube
 from media_factory_mcp.anime.services.youtube_metadata import part_title, validate_copy
-from tools.r2_files import download_file, upload_file
-from tools.r2_files.storage import _client, _settings
-from tools.publish_media.accounts import resolve_account_group
-from tools.download_video import download
+from media_factory_mcp.infrastructure.r2_files import download_file, upload_file
+from media_factory_mcp.infrastructure.r2_files.storage import _client, _settings
+from media_factory_mcp.infrastructure.publish_media.accounts import resolve_account_group
+from media_factory_mcp.douyin_research.services.download_video import download
 from ops.anime.download_checkpoint import CheckpointUploader
 
 
 def verify_authorization() -> None:
     """只读核验 Action Secret 的 OAuth、频道身份和上传权限，不发布视频。"""
-    from tools.database.account_groups import list_publishing_account_groups
+    from media_factory_mcp.infrastructure.database.account_groups import list_publishing_account_groups
     from publishing.youtube import verify_youtube_account
 
     database = list_publishing_account_groups(business_line="anime")
@@ -98,7 +98,7 @@ def execute_package(execution_id: str) -> dict:
     last_progress_upload = 0.0
     def completed_upload_result(manifest, package):
         """全部上传回执已持久化即完成，不等待 YouTube 后台转码。"""
-        from tools.database.publication_records import commit_publication_records
+        from media_factory_mcp.infrastructure.database.publication_records import commit_publication_records
         parts = manifest.get("parts") or []
         if not parts or len(parts) != int(manifest.get("part_count") or parts[0].get("part_count") or len(parts)):
             return None

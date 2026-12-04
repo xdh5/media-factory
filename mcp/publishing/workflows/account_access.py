@@ -29,7 +29,7 @@ def publishing_list_account_groups(business_line: str | None = None, account_gro
 
 def publishing_start_account_check(business_line: str, account_group: str, platforms: list[str]) -> dict:
     """后台预检本次目标账号，立即返回 task_path。使用 publishing_poll_task 查看当前平台、阶段、耗时，完成后读取 all_accounts_ready 和 login_states；配置查询不代表登录通过。"""
-    from tools.publish_media.accounts import check_account_groups
+    from media_factory_mcp.infrastructure.publish_media.accounts import check_account_groups
     def work(progress=None):
         return account_groups_summary(check_account_groups(business_line, account_group, platforms, progress))
     started = runner_submit_task(cache_dir=CACHE_ROOT / "account-check" / business_line / account_group,
@@ -68,5 +68,5 @@ def publishing_login_status(login_id: str) -> dict:
 
 def publishing_review_session(account_ref: str, platform: str, screenshot_path: str, ready: bool, reason: str) -> dict:
     """仅在自动检测异常时，由宿主先查看 screenshot_path 的真实截图再提交。上传页正常且无登录、验证码、风控提示才可 ready=true；空白或无法确认则 ready=false 并告诉用户。不得仅凭 Cookie 或文字猜测。判断有效期五分钟，不能替代其他账号预检。"""
-    from tools.publish_media.browser_accounts import review_publish_session
+    from media_factory_mcp.infrastructure.publish_media.browser_accounts import review_publish_session
     return review_publish_session(account_ref, platform, screenshot_path, ready, reason)

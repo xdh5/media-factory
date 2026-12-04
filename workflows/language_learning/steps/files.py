@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from tools.paths import PROJECT_CACHE_ROOT, PROJECT_OUTPUT_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_CACHE_ROOT, PROJECT_OUTPUT_ROOT
 WORKFLOW_ID = "language_learning"
 
 

@@ -5,8 +5,8 @@ import os
 import requests
 from dotenv import load_dotenv
 
-from tools.paths import PROJECT_ROOT
-from tools.list_author_works._profile import get_profile
+from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
+from media_factory_mcp.douyin_research.services.list_author_works._profile import get_profile
 
 
 CREATOR_ORIGIN = "https://creator.douyin.com"

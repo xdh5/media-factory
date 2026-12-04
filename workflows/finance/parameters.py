@@ -1,7 +1,7 @@
 """财经生产参数、运行目录和资源位置。"""
 
-from tools.paths import PROJECT_STATIC_ROOT
-from tools.production_dates import (
+from media_factory_mcp.infrastructure.paths import PROJECT_STATIC_ROOT
+from media_factory_mcp.infrastructure.production_dates import (
     BEIJING_TIMEZONE as BEIJING_TIMEZONE,
     normalize_publish_date as normalize_publish_date,
     production_run_id as production_run_id,
@@ -10,7 +10,7 @@ from tools.production_dates import (
 
 from pathlib import Path
 
-from tools.paths import (
+from media_factory_mcp.infrastructure.paths import (
     PROJECT_DATA_ROOT as PROJECT_DATA_ROOT,
     PROJECT_CACHE_ROOT as PROJECT_CACHE_ROOT,
     PROJECT_OUTPUT_ROOT as PROJECT_OUTPUT_ROOT,
@@ -61,7 +61,7 @@ DEFAULT_PRODUCTION_CONFIG = {
         "soft_blur_sigma": 0.55,
     },
     "production_config": {
-        "bgm_path": "tools/static/bgm/easy-lemon-kevin-macleod.mp3",
+        "bgm_path": "mcp/infrastructure/static/bgm/easy-lemon-kevin-macleod.mp3",
         "bgm_gain": 0.168,
         "intro": "slide_in_shutter",
         "shot_stickers": ["rec"],

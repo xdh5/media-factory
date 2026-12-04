@@ -8,7 +8,7 @@ import sys
 from contextlib import suppress
 from datetime import datetime
 
-from tools.resources import package_resource_path
+from media_factory_mcp.infrastructure.resources import package_resource_path
 from .business import BUSINESSES
 from .settings import ROOT
 

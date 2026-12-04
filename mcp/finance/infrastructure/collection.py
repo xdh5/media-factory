@@ -1,7 +1,7 @@
 """财经作者管理、原稿采集、审核定稿与数据查询。"""
 
-from tools.database._errors import DatabaseRequestError
-from tools.database.client import _request
+from media_factory_mcp.infrastructure.database._errors import DatabaseRequestError
+from media_factory_mcp.infrastructure.database.client import _request
 
 
 def get_source_script_stats(

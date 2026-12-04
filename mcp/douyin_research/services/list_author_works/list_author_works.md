@@ -1,6 +1,6 @@
 # 获取作者作品列表
 
-实现在 `tools/list_author_works`。公开方法是 `list_author_works`、`resolve_author_profile` 和 `resolve_author_nickname`。
+实现在 `mcp/douyin_research/services/list_author_works`。公开方法是 `list_author_works`、`resolve_author_profile` 和 `resolve_author_nickname`。
 
 `list_author_works(profile_url, limit)` 读取作者主页作品分页，最多 `limit` 条。平台列表可能混有置顶作品，业务层按 `is_top` 筛选并按 `published_at` 排序。每条包含 `aweme_id`、`work_url`、`title`、`author_name`、`sec_user_id`、`published_at`、`cover_url`、`is_video`、`is_top`、`statistics`。`work_url` 是 `https://www.douyin.com/video/{aweme_id}`，可交给 `download_video.download`。
 

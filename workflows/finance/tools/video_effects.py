@@ -6,16 +6,16 @@ from PIL import ImageFont
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTFont
 from workflows.finance.tools.video_composer._size import parse_size
-from tools.generate_subtitles import generate_subtitles
-from tools.generate_subtitles._constants import SUBTITLE_FONT_DIRECTORY
+from media_factory_mcp.infrastructure.generate_subtitles import generate_subtitles
+from media_factory_mcp.infrastructure.generate_subtitles._constants import SUBTITLE_FONT_DIRECTORY
 from workflows.finance.parameters import VIDEO_SIZE, MCP_ID
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.tools.drafts import bare_text
 from workflows.finance.tools.storyboard import display_subtitle_text
 from workflows.finance.tools.subtitle_pages import paginate_subtitle
 import hashlib, json, random
-from tools.generate_shot._constants import SFX_ALERT_GAIN, SFX_SHUTTER_GAIN, SFX_SHUTTER_PATH
-from tools.generate_shot import (
+from media_factory_mcp.infrastructure.generate_shot._constants import SFX_ALERT_GAIN, SFX_SHUTTER_GAIN, SFX_SHUTTER_PATH
+from media_factory_mcp.infrastructure.generate_shot import (
     INTRO_RENDERER_VERSION,
     SFX_ALERT_PATH,
     ShotToolError,

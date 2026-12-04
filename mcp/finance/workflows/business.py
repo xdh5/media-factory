@@ -16,8 +16,8 @@ from workflows.finance.parameters import (
 from media_factory_mcp.finance.resources.reference_image import image_generation_reference
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from workflows.finance.tools.storyboard_images import save_storyboard_images, storyboard_hash
-from tools.resources import package_resource_path
-from tools.r2_files import upload_file
+from media_factory_mcp.infrastructure.resources import package_resource_path
+from media_factory_mcp.infrastructure.r2_files import upload_file
 from PIL import Image
 
 

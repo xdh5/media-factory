@@ -1,6 +1,6 @@
 """动漫拼接 MCP 常量。"""
 
-from tools.paths import PROJECT_OUTPUT_ROOT, PROJECT_ROOT as PROJECT_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_OUTPUT_ROOT, PROJECT_ROOT as PROJECT_ROOT
 
 OUTPUT_ROOT = PROJECT_OUTPUT_ROOT / "anime"
 

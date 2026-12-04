@@ -1,6 +1,6 @@
 """抖音作者、作品获取与任务查询入口。"""
 
-from tools.task_runner import poll_task
+from media_factory_mcp.infrastructure.task_runner import poll_task
 from workflows.finance.errors.exceptions import WorkflowStepError
 
 from ..workflows import source_authors as authors

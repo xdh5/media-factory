@@ -1,6 +1,6 @@
 """共享后台发布批次工具。"""
 
-from tools.publish_media.content import normalize_platforms, normalize_publish_date, resolve_publication_content_kind
+from media_factory_mcp.infrastructure.publish_media.content import normalize_platforms, normalize_publish_date, resolve_publication_content_kind
 from ..infrastructure.batch_jobs import launch_batch, read_batch, batch_summary
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from .toutiao_assets import prepare_toutiao_assets
 from .youtube_short import produce_youtube_short
 from pathlib import Path
-from tools.paths import PROJECT_ROOT, PROJECT_STATIC_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_ROOT, PROJECT_STATIC_ROOT
 from workflows.finance.tools.video_composer._defaults import (
     DEFAULT_HOOK_SUBTITLE_POSITION,
     DEFAULT_HOOK_TITLE_DARK_OUTLINE,
@@ -31,9 +31,9 @@ import mimetypes
 import shutil
 from datetime import datetime, timezone
 from workflows.finance.tools.cover import restore_cover_image
-from tools.database.production_records import commit_production_outputs
-from tools.r2_files import upload_file, upload_manifest
-from tools.database.topic_history import record_topic_usage as commit_topic
+from media_factory_mcp.infrastructure.database.production_records import commit_production_outputs
+from media_factory_mcp.infrastructure.r2_files import upload_file, upload_manifest
+from media_factory_mcp.infrastructure.database.topic_history import record_topic_usage as commit_topic
 from workflows.finance.tools.video_composer import compose_finance_video, safe_filename
 from workflows.finance.parameters import (
     CONTENT_KIND,
@@ -109,7 +109,7 @@ def _production_config(config: dict) -> dict:
         raise WorkflowStepError("production_config.bgm_gain 必须是数字") from exc
     bgm = Path(bgm_path)
     if not bgm.is_absolute():
-        resource_prefix = Path("tools/static")
+        resource_prefix = Path("mcp/infrastructure/static")
         bgm = (PROJECT_STATIC_ROOT / bgm.relative_to(resource_prefix)
                if bgm.is_relative_to(resource_prefix) else PROJECT_ROOT / bgm)
     return {

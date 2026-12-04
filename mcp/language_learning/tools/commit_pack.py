@@ -10,7 +10,7 @@ from media_factory_mcp.language_learning.services.validated_vocabulary import lo
 from media_factory_mcp.language_learning.tools.schemas import PackCommitResult, PackId, SubjectSheetPath, SubjectSheetReview
 from media_factory_mcp.language_learning.services.subject_cutouts import approved_subject_cutout_paths, review_subject_sheet
 from mcp.types import ToolAnnotations
-from tools.r2_files import upload_file
+from media_factory_mcp.infrastructure.r2_files import upload_file
 from workflows.language_learning.errors.exceptions import LanguageLearningError
 from workflows.language_learning.errors.mapping import _map_error
 from media_factory_mcp.language_learning.services.subject_cutouts import pack_cutout_cache_dir

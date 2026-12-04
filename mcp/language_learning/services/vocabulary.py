@@ -1,7 +1,7 @@
 """读取制作词包所需的历史词库。"""
 
-from tools.database._errors import DatabaseError
-from tools.database._constants import DEFAULT_WORD_HISTORY_DAYS
+from media_factory_mcp.infrastructure.database._errors import DatabaseError
+from media_factory_mcp.infrastructure.database._constants import DEFAULT_WORD_HISTORY_DAYS
 from workflows.language_learning.errors.exceptions import VocabularyHistoryError
 from media_factory_mcp.language_learning.services.packs import list_recent_words as records_list_recent_words
 

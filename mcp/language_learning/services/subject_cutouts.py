@@ -6,7 +6,7 @@ from collections import deque
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageOps
-from tools.paths import PROJECT_CACHE_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_CACHE_ROOT
 
 from workflows.language_learning.steps.files import WORKFLOW_ID
 from workflows.language_learning.errors.exceptions import CardCompositionError

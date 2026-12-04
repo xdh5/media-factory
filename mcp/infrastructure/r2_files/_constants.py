@@ -2,7 +2,7 @@
 
 from dotenv import load_dotenv
 
-from tools.paths import PROJECT_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
 
 R2_REGION = "auto"
 R2_UPLOAD_TIMEOUT_SECONDS = 120

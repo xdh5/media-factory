@@ -17,7 +17,7 @@ from .youtube_metadata import part_title
 
 def transcribe_intros(manifest_path: str, progress=None) -> dict:
     """只抽取第一段从零秒开始的前一分钟，缓存原始转写。"""
-    from tools.transcribe import transcribe
+    from media_factory_mcp.douyin_research.services.transcribe import transcribe
 
     directory, parts = load_manifest(manifest_path)
     results = []

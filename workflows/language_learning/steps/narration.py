@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from tools.generate_tts import generate_tts
-from tools.generate_tts._pipeline import run_ffmpeg
+from media_factory_mcp.infrastructure.generate_tts import generate_tts
+from media_factory_mcp.infrastructure.generate_tts._pipeline import run_ffmpeg
 from workflows.language_learning.steps.ffmpeg import _probe, _executable
 def _generate_timed_narration(script: list[dict], pauses: list[float], output: Path, *, trim_question_end: bool = False) -> dict:
     """逐句合成完整语音，并在句尾追加指定时长的静音。"""

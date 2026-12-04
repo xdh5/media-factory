@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tools.resources import package_resource_path
+from media_factory_mcp.infrastructure.resources import package_resource_path
 
 import re
 

@@ -1,12 +1,12 @@
 """生成 ASS 字幕常量。
 
 默认版式：左右各留 10%、底中、距底 10%；固定 100px 加粗白字黑边。
-默认字体：普推黑体（`tools/static/font/PUTUI-Regular.ttf`）。
+默认字体：普推黑体（`mcp/infrastructure/static/font/PUTUI-Regular.ttf`）。
 """
 
 from __future__ import annotations
 
-from tools.paths import PROJECT_STATIC_ROOT
+from media_factory_mcp.infrastructure.paths import PROJECT_STATIC_ROOT
 
 
 SUBTITLE_FONT_DIRECTORY = PROJECT_STATIC_ROOT / "font"

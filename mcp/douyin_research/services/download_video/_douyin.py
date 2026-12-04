@@ -79,7 +79,7 @@ def _expand_short_url(session: requests.Session, url: str) -> str:
 def _cookie_jar() -> dict[str, str]:
     """读取工厂采集配置。"""
     from dotenv import load_dotenv
-    from tools.paths import PROJECT_ROOT
+    from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
 
     load_dotenv(PROJECT_ROOT / ".env")
     raw = os.getenv("DY_COOKIES", "").strip()
@@ -130,9 +130,9 @@ def _aweme_from_feed(session: requests.Session, video_id: str) -> dict | None:
 
 def _detail_url(video_id: str, cookies: dict[str, str]) -> tuple[str, dict]:
     """按主站作品详情的签名规则生成可直接请求的 URL 和浏览器档案。"""
-    from tools.list_author_works._a_bogus import ABogusPureSigner
-    from tools.list_author_works._profile import get_profile
-    from tools.list_author_works._web_sign import sign_url
+    from media_factory_mcp.douyin_research.services.list_author_works._a_bogus import ABogusPureSigner
+    from media_factory_mcp.douyin_research.services.list_author_works._profile import get_profile
+    from media_factory_mcp.douyin_research.services.list_author_works._web_sign import sign_url
 
     profile = get_profile()
     params = [
@@ -259,7 +259,7 @@ def fetch_video(url: str) -> dict:
     headers = {"User-Agent": UA_MOBILE, "Referer": "https://www.douyin.com/"}
     if aweme is None:
         aweme = _aweme_from_detail(video_id)
-        from tools.list_author_works._profile import get_profile
+        from media_factory_mcp.douyin_research.services.list_author_works._profile import get_profile
 
         headers = {"User-Agent": get_profile()["ua"], "Referer": "https://www.douyin.com/"}
 

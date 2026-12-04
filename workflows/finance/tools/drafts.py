@@ -19,10 +19,10 @@ from workflows.finance.parameters import (
     TOPIC_DEDUPLICATION_DAYS,
 )
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
-from tools.database.production_records import list_production_outputs
+from media_factory_mcp.infrastructure.database.production_records import list_production_outputs
 from copy import deepcopy
 from workflows.finance.infrastructure.scripts import reserve_source_script
-from tools.database.topic_history import list_recent_topics as get_topic
+from media_factory_mcp.infrastructure.database.topic_history import list_recent_topics as get_topic
 from workflows.finance.errors.mapping import _map_error
 
 

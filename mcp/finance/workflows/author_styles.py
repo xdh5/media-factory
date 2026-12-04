@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from tools.database.client import _request
+from media_factory_mcp.infrastructure.database.client import _request
 from ..services.author_styles import prepare_style, save_style, get_style, writing_context, read_methodology, _resolve_saved_author
 
 

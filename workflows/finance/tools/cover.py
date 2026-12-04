@@ -1,6 +1,6 @@
 """从稿件登记的 R2 成图恢复财经封面，不重新生成或叠字。"""
 from pathlib import Path
-from tools.r2_files import download_file
+from media_factory_mcp.infrastructure.r2_files import download_file
 
 
 def restore_cover_image(asset: dict, output_path: str | Path) -> dict:

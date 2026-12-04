@@ -4,9 +4,9 @@ from media_factory_mcp.language_learning.services.packs import list_language_lea
 from media_factory_mcp.language_learning.tools.schemas import PackDeduplication, TargetLanguages
 from media_factory_mcp.language_learning.services.vocabulary import list_recent_words
 from mcp.types import ToolAnnotations
-from tools.database.topic_history import list_recent_topics
+from media_factory_mcp.infrastructure.database.topic_history import list_recent_topics
 from workflows.language_learning.infrastructure.languages import normalize_target_languages
-from tools.database._constants import DEFAULT_DEDUPLICATION_DAYS, DEFAULT_WORD_HISTORY_DAYS
+from media_factory_mcp.infrastructure.database._constants import DEFAULT_DEDUPLICATION_DAYS, DEFAULT_WORD_HISTORY_DAYS
 from workflows.language_learning.steps.files import WORKFLOW_ID
 from media_factory_mcp.language_learning.services.vocabulary import MINIMUM_NEW_PACK_WORDS
 

@@ -1,6 +1,6 @@
 """语言生产任务状态与成片交付结果。"""
 
-from tools.task_runner import TaskNotFoundError as RunnerTaskNotFoundError, poll_task
+from media_factory_mcp.infrastructure.task_runner import TaskNotFoundError as RunnerTaskNotFoundError, poll_task
 from workflows.language_learning.errors.exceptions import TaskNotFoundError
 from workflows.language_learning.errors.mapping import _map_error
 from media_factory_mcp.language_learning.tools.schemas import LanguageTaskResult, TaskPath, TaskStatusResult
