@@ -1,6 +1,6 @@
 # 视频下载
 
-实现在 `tools/download_video`。工作流与 Agent 调用公开方法 `download`。
+共享下载实现位于 `tools/download_video`。工作流复用公开方法 `download`；抖音研究 MCP 提供独立的多站点下载入口，只下载视频，不转写或入库。
 
 解析引擎移植自 [xingchen-video-download](https://github.com/xingchenyd/xingchen-video-download)，只保留其下载服务（yt-dlp 解析 + 访客 Cookie + 视频号元宝接口），未引入其 FastAPI 服务、前端页面与浏览器扫码登录。
 

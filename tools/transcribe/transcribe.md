@@ -1,6 +1,6 @@
 # 语音转文字
 
-实现在 `tools/transcribe`，**不是 MCP**。工作流与 Agent 只调用公开方法 `transcribe`。只调用 Groq Whisper 做语音识别，不调用文本大模型。文案校对、措辞修改和广告审核交给宿主 Agent。
+底层实现在 `tools/transcribe`，工作流复用公开方法 `transcribe`。只调用 Groq Whisper 做语音识别，不调用文本大模型。抖音研究 MCP 的独立转写工具提供后台转写、宿主错别字与标点校对、校对文字保存；共享识别服务本身只返回原文。
 
 ## 用法
 

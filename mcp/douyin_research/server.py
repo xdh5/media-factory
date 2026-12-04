@@ -6,9 +6,12 @@ from .tools import register_tools
 
 mcp = FastMCP(
     "media-factory-douyin-research",
-    instructions="管理抖音采集作者，按作品分享链接或指定作者及条数采集完整原文，并查询抖音、快手、B站、知乎热点。"
-    "采集使用 finance_start_collection，按返回标识用 douyin_research_get_task 查询；"
-    "下载和转写完成后直接保存研究原文，返回实际数量和失败明细，不要求定稿或审核提交。"
+    instructions="管理抖音研究作者，获取指定作者的作品，并查询抖音、快手、B站、知乎热点。"
+    "多站点下载使用 douyin_research_download_video，只下载并返回本地视频，不转写、不入库。"
+    "本地视频转写使用 douyin_research_transcribe_video，返回识别原文和校对要求；"
+    "宿主阅读全文修正错别字和标点，再用同一工具提交转写记录路径及完整校对文字保存，不重新识别。"
+    "按作者获取原文使用 finance_start_collection，保存研究素材并返回实际数量和失败明细。"
+    "后台任务按返回标识用 douyin_research_get_task 查询。"
     "研究仅提供素材和数据；正文、风格判断和热点筛选由宿主完成，不调用生成模型。"
     "四个平台热点工具分别返回真实榜单、来源和采集时间，平台缺失数据不能视为共同热点。",
 )
