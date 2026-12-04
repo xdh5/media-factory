@@ -30,9 +30,8 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace media-factory uv lock
 | 语言学习 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.language_learning` |
 | 动漫 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.anime` |
 | 统一发布 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.publishing` |
-| 热点 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.hotspots` |
+| 抖音研究 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.douyin_research` |
 
-优秀稿件全文存于Cloudflare D1。财经MCP通过 finance_list_writing_cases 返回标题目录，宿主选一篇后用 finance_get_writing_case 读取完整原文；目标50篇，采集和来源信息仅保存于数据库及本地忽略目录。
 
 工作区包含两个发行包：`media-factory` 提供业务工具、采集接口、Agent、MCP 和生产命令；`media-publisher-python` 提供发布适配。包内静态资源与可写工作目录分离。
 
@@ -66,7 +65,7 @@ docker run --rm -it --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:
 
 ## 延伸说明
 
-- [🔥 热点 MCP：抖音、快手、B站与知乎](mcp/hotspots/README.md)
+- [抖音研究 MCP：作者、采集与四平台热点](mcp/douyin_research/README.md)
 - [Agent 使用说明](agent/README.md)
 - [生产与部署运维](ops/README.md)
 - [Codex Cloud 开发环境](ops/codex_cloud/README.md)

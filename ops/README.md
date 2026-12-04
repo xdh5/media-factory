@@ -13,9 +13,9 @@
 
 ## 财经稿件定稿与生产
 
-采集审核由宿主 Agent 完成正文改写、品牌替换、连载指涉改写、字幕断行、黄金钩子、话题、长短标题、四个标签、封面断行和重点词，正常稿件提交 `finance_finalize_collection` 时附带 `editorial`。原始转写与校对原稿保留，定稿写入 `finance_editorial_drafts`。
+抖音研究 MCP 负责采集和审核提交，宿主校对原文并按蒸馏风格原创生成定稿；研究工具 `finance_finalize_collection` 校验后保存。原始转写与校对原稿保留，定稿写入 `finance_editorial_drafts`。
 
-未使用旧稿通过 `finance_manage_drafts(action="list")` 读取、`finance_manage_drafts(action="save")` 定稿；已使用记录不能修改。缺少有效定稿的文章计入待编辑，不进入生产队列。Action 只读取已定稿内容，调用 `finance_start_production` 固定到具体计划日期和分片并准备配音，宿主生成分镜后准备和提交素材，使用 `finance_start_render` 合成并交付 R2。
+未使用旧稿通过 `finance_manage_drafts(action="list")` 读取、`finance_manage_drafts(action="save")` 定稿；已使用记录不能修改。缺少有效定稿的文章计入待编辑，不进入生产队列。生产前由宿主完成并登记封面和分镜图片，Action 只读取已定稿内容，启动完整生产任务后自动配音、合成并交付 R2。
 
 ## 生产镜像与动漫发布恢复
 

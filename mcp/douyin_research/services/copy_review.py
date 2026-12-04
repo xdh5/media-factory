@@ -9,14 +9,14 @@ from pathlib import Path
 
 from workflows.finance.parameters import COLLECTION_CACHE_ROOT
 from workflows.finance.errors.exceptions import WorkflowStepError
-from media_factory_mcp.finance.infrastructure.collection import record_collection_review, save_transcribed_scripts
+from media_factory_mcp.douyin_research.infrastructure.collection import record_collection_review, save_transcribed_scripts
 from media_factory_mcp.finance.services.editorial import validate_editorial, save_editorial_drafts
 from workflows.finance.tools.drafts import bare_text
 
 _PROMPT_DIRECTORY = package_resource_path("media_factory_mcp", "finance", "prompts")
 _STAGE_PROMPTS = {
     "review": "topic-review.md",
-    "writing": "editorial-rewrite.md",
+    "writing": "editorial-write.md",
     "metadata": "editorial-metadata.md",
     "storyboard": "editorial-storyboard.md",
     "ssml": "editorial-ssml.md",

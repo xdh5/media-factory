@@ -87,6 +87,28 @@
         "MEDIA_FACTORY_WORKSPACE": "${workspaceFolder}",
         "PYTHONPYCACHEPREFIX": "${workspaceFolder}/cache/pycache"
       }
+    },
+    "media-factory-douyin-research": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}",
+        "--locked",
+        "--no-editable",
+        "--no-dev",
+        "--extra",
+        "mcp",
+        "python",
+        "-m",
+        "media_factory_mcp.douyin_research"
+      ],
+      "env": {
+        "PYTHONSAFEPATH": "1",
+        "PYTHONUTF8": "1",
+        "MEDIA_FACTORY_WORKSPACE": "${workspaceFolder}",
+        "PYTHONPYCACHEPREFIX": "${workspaceFolder}/cache/pycache"
+      }
     }
   }
 }

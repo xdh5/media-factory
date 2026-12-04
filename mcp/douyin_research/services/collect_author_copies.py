@@ -1,13 +1,14 @@
 """按作者配额准备原始转写，交由宿主 Agent 校对及广告审核。"""
 
 from pathlib import Path
+import sys
 
 from tools.transcribe import transcribe
 from tools.download_video import download
 from tools.list_author_works import list_author_works
 
 from workflows.finance.errors.exceptions import WorkflowStepError
-from media_factory_mcp.finance.infrastructure.collection import list_source_authors, list_saved_script_ids, list_rejected_video_ids
+from media_factory_mcp.douyin_research.infrastructure.collection import list_source_authors, list_saved_script_ids, list_rejected_video_ids
 from .copy_review import save_review_context, load_review_context, review_result
 
 
@@ -77,5 +78,5 @@ def continue_collect_author_copies(context_path: str) -> dict:
             pending_count += 1
             excluded.add(work["aweme_id"])
             save_review_context(path, context)
-            print(f"原始转写已准备：{author['display_name']}，{work['aweme_id']}", flush=True)
+            print(f"原始转写已准备：{author['display_name']}，{work['aweme_id']}", file=sys.stderr, flush=True)
     return review_result(path, context)

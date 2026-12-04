@@ -1,4 +1,4 @@
-"""热点 MCP 标准输入输出启动入口。"""
+"""抖音研究 MCP 标准输入输出启动入口。"""
 
 from .server import mcp
 

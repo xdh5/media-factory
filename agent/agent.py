@@ -91,7 +91,7 @@ class CodexAppServer:
         selected = [business] if business else list(BUSINESSES)
         servers = {server for name in selected for server in BUSINESSES[name][1]}
         skills = {skill for name in selected for skill in BUSINESSES[name][2]}
-        config = {"mcp_servers": {name: {"enabled": False} for name in ("finance", "language_learning", "anime", "publishing")}}
+        config = {"mcp_servers": {name: {"enabled": False} for name in ("finance", "douyin_research", "hotspots", "language_learning", "anime", "publishing")}}
         config["mcp_servers"].update({name: {
             "enabled": True,
             "command": sys.executable, "args": ["-m", f"media_factory_mcp.{name}"],

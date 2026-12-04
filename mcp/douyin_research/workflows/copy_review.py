@@ -3,9 +3,9 @@
 import time
 
 from tools.task_runner import submit_task as runner_submit_task
-from media_factory_mcp.finance.services.copy_review import submit_copy_reviews, load_review_context
-from media_factory_mcp.finance.services.collect_author_copies import continue_collect_author_copies
-from .common import _map_error
+from media_factory_mcp.douyin_research.services.copy_review import submit_copy_reviews, load_review_context
+from media_factory_mcp.douyin_research.services.collect_author_copies import continue_collect_author_copies
+from workflows.finance.errors.mapping import _map_error
 
 
 def finance_submit_copy_reviews(context_path: str, reviews: list[dict]) -> dict:

@@ -1,24 +1,19 @@
-"""财经采集定稿与视频生产的业务入口。"""
+"""财经定稿与视频生产的业务入口。"""
 from __future__ import annotations
 
 import workflows.finance.production as _production
 
 from pathlib import Path
 import hashlib
-from typing import Literal
-from typing_extensions import NotRequired, TypedDict
 
-from . import articles as a, editorial as e, source_authors as authors
-from .collect_copy import finance_start_collect_copy
-from .collect_author_copies import finance_start_collect_author_copies
-from .copy_review import finance_submit_copy_reviews, finance_start_continue_collect_author_copies
+from . import articles as a, editorial as e
 from .tasks import finance_poll_task
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.parameters import (
     normalize_publish_date,
     PROJECT_CACHE_ROOT,
 )
-from media_factory_mcp.finance.infrastructure.collection import get_collection_review_stats
+from media_factory_mcp.douyin_research.infrastructure.collection import get_collection_review_stats
 from media_factory_mcp.finance.resources.reference_image import image_generation_reference
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from workflows.finance.tools.storyboard_images import save_storyboard_images, storyboard_hash
@@ -27,56 +22,9 @@ from tools.r2_files import upload_file
 from PIL import Image
 
 
-class CopyReview(TypedDict):
-    """宿主一次提交的校对、广告审核与完整定稿。"""
-    aweme_id: str
-    kind: Literal["keep", "skip"]
-    text: str
-    reason: str
-    ad_segments: NotRequired[list[str]]
-    editorial: NotRequired[dict]
-
-
-def _task(result: dict) -> dict:
-    """统一后台任务的查询入口。"""
-    return {**result, "poll_tool": "finance_get_task"} if "task_path" in result else result
-
-
 def finance_get_config() -> dict:
     """读取配音、素材、片头、字幕与合成的唯一生产配置。"""
     return {**_production.finance_get_config(), "image_generation_reference": image_generation_reference()}
-
-
-def finance_manage_authors(action: str = "list", profile_url: str = "", display_name: str = "") -> dict:
-    """管理采集作者。action 为 list、add、remove；增删后返回最新名单。"""
-    if action == "list":
-        return authors.finance_list_source_authors()
-    if action == "add":
-        changed = authors.finance_add_source_author(profile_url, display_name)
-    elif action == "remove":
-        changed = authors.finance_remove_source_author(profile_url)
-    else:
-        raise WorkflowStepError("作者操作必须为 list、add 或 remove")
-    return {**changed, **authors.finance_list_source_authors()}
-
-
-def finance_start_collection(share_text: str = "", count: int = 0, context_path: str = "") -> dict:
-    """按单条链接、作者配额或已有上下文采集，三选一。完成后返回待审原文，由宿主去广告、改写和定稿，尚未入库。"""
-    if sum((bool(share_text), count > 0, bool(context_path))) != 1:
-        raise WorkflowStepError("必须且只能提供分享链接、正整数数量或续采上下文")
-    if context_path:
-        return _task(finance_start_continue_collect_author_copies(context_path))
-    if share_text:
-        return _task(finance_start_collect_copy(share_text, "财经"))
-    return _task(finance_start_collect_author_copies(count))
-
-
-def finance_finalize_collection(context_path: str, reviews: list[CopyReview]) -> dict:
-    """一次校验并保存宿主审核的原稿和完整 editorial。要稿入库，弃稿记录原因；配额不足自动启动续采，须继续审核至 completed=true。"""
-    result = finance_submit_copy_reviews(context_path, reviews)
-    if result.get("needs_more"):
-        result["continuation"] = _task(finance_start_continue_collect_author_copies(context_path))
-    return result
 
 
 def finance_manage_drafts(action: str = "list", missing_only: bool = True,
@@ -157,13 +105,11 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
 
 
 def finance_get_task(task_path: str = "", workflow_id: str = "") -> dict:
-    """查询采集任务或完整视频生产；视频以 stage=completed 确认交付，采集须另核对 completed。"""
+    """查询抖音复盘任务或完整视频生产；视频以 stage=completed 确认交付。"""
     if workflow_id:
         result = _production.get_production(workflow_id)
         return result
     result = finance_poll_task(task_path)
-    if isinstance(result.get("result"), dict):
-        result["result"] = _task(result["result"])
     return result
 
 
@@ -178,6 +124,6 @@ def finance_get_inventory(publish_date: str = "") -> dict:
 
 
 BUSINESS_TOOLS = (
-    finance_get_config, finance_manage_authors, finance_start_collection, finance_finalize_collection,
+    finance_get_config,
     finance_manage_drafts, finance_manage_cover, finance_manage_storyboard_images, finance_start_production, finance_get_task, finance_get_inventory,
 )

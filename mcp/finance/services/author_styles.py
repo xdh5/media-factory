@@ -1,4 +1,4 @@
-"""按完整案例校验并存取作者风格；内容分析和写作由宿主执行。"""
+"""按本次完整样本校验并存取作者风格；内容分析和写作由宿主执行。"""
 
 import hashlib
 import json
@@ -38,21 +38,15 @@ def read_methodology(name):
     return _prompt(f"style-alchemy/{name}.md")
 
 
-def load_samples(author, case_ids=None, limit=40):
+def load_samples(author, samples, limit=40):
+    """校验宿主本次提供的完整样本。"""
     if not author.strip() or not 5 <= limit <= 50:
         raise ValueError("须指定作者，样本上限为5到50篇")
-    rows, cursor = [], ""
-    while True:
-        page = _request("GET", "/v1/finance-writing-cases", query={"author": author.strip(), "limit": 50, "cursor": cursor, "full": "1"})
-        rows.extend(page["records"])
-        cursor = page["next_cursor"]
-        if not cursor:
-            break
-    if case_ids:
-        selected = set(case_ids)
-        rows = [row for row in rows if row["id"] in selected]
-        if {row["id"] for row in rows} != selected:
-            raise ValueError("所选案例不属于本次作者或不存在")
+    rows = samples
+    if not rows or len({row["id"] for row in rows}) != len(rows):
+        raise ValueError("须提供完整且标识不重复的样本")
+    if any(not row["content"].strip() for row in rows):
+        raise ValueError("样本正文不能为空")
     if len(rows) < 5:
         raise ValueError(f"该作者只有{len(rows)}篇案例，至少需要5篇完整样本")
     identities = set()
@@ -76,8 +70,8 @@ def load_samples(author, case_ids=None, limit=40):
             "profile_id": profile_id, "sample_count": len(records), "sample_manifest": manifest, "samples": records}
 
 
-def prepare_style(author, case_ids=None, limit=40):
-    result = load_samples(author, case_ids, limit)
+def prepare_style(author, samples, limit=40):
+    result = load_samples(author, samples, limit)
     return {**result, "tag_samples": [tag_sample(row) for row in result["samples"]],
             "instructions": _prompt("author-style-distillation.md"),
             "methodology": json.loads(_prompt("style-alchemy/source.json")),
@@ -85,10 +79,8 @@ def prepare_style(author, case_ids=None, limit=40):
             "sample_quality": "少于15篇时按现有样本标注局限；ASR状态保留，不声称逐条校听"}
 
 
-def save_style(author, case_ids, style_profile, analysis_report, writing_skill, make_default=False):
-    if not case_ids or len(case_ids) != len(set(case_ids)):
-        raise ValueError("须提交本次实际阅读且不重复的案例ID")
-    prepared = load_samples(author, case_ids, 50)
+def save_style(author, samples, style_profile, analysis_report, writing_skill, make_default=False):
+    prepared = load_samples(author, samples, 50)
     profile = dict(style_profile)
     if profile.get("profile_id") != prepared["profile_id"] or profile.get("sample_count") != prepared["sample_count"]:
         raise ValueError("风格标识和样本数须与准备结果一致")
@@ -161,4 +153,4 @@ def writing_context(author=""):
     record = get_style(author)
     return {**record, "instructions": _prompt("editorial-write.md"),
             "metadata_instructions": _prompt("editorial-metadata.md"),
-            "mode": "write", "message": "宿主读取写作Skill和风格档案后，结合本次主题与原稿独立写作；MCP不调用模型"}
+            "mode": "write", "message": "宿主读取写作Skill和风格档案后，结合本次主题与素材原创写作；MCP不调用模型"}

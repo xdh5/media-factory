@@ -4,8 +4,8 @@ from typing import Annotated
 
 from pydantic import Field
 
-from .infrastructure.sources import fetch_hotspots
-from .schemas import HotspotRankingResult
+from ..infrastructure.hotspot_sources import fetch_hotspots
+from ..schemas.hotspots import HotspotRankingResult
 
 Limit = Annotated[int, Field(ge=1, le=100, description="最多返回的热点条数，按平台原榜单顺序截取；不足时返回实际条数")]
 

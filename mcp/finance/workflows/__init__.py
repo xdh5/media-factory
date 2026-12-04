@@ -3,8 +3,7 @@
 from .business import BUSINESS_TOOLS
 from .douyin_analysis import finance_start_douyin_analysis
 
-from .writing_cases import finance_list_writing_cases, finance_get_writing_case, finance_save_writing_cases, finance_start_collect_writing_cases
-from .author_styles import finance_list_writing_case_authors, finance_prepare_author_style, finance_manage_author_styles, finance_get_style_alchemy_reference
+from .author_styles import finance_prepare_author_style, finance_manage_author_styles, finance_get_style_alchemy_reference
 
-ALL_TOOLS = (*BUSINESS_TOOLS, finance_start_douyin_analysis, finance_list_writing_cases, finance_get_writing_case, finance_save_writing_cases, finance_start_collect_writing_cases)
-ALL_TOOLS = (*ALL_TOOLS, finance_list_writing_case_authors, finance_prepare_author_style, finance_manage_author_styles, finance_get_style_alchemy_reference)
+ALL_TOOLS = (*BUSINESS_TOOLS, finance_start_douyin_analysis,
+             finance_prepare_author_style, finance_manage_author_styles, finance_get_style_alchemy_reference)

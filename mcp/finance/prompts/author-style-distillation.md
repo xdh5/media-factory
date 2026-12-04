@@ -16,6 +16,6 @@
 
 style_profile另含tag_craft：sample_count、tagged_sample_count、source_platform、观察到的数量和频次、组合与排序规则、迁移限制及evidence。每项evidence包含case_id、原始field和该样本完整有序tags；至少引用两篇有话题的案例，实际不足时如实保存。没有原始标签时记录不可分析，不生成作者标签习惯。写作Skill增加标签定稿规则，指导发布文案读取tag_craft；项目输出数量属于格式约束，不伪装成作者原始数量。
 
-用finance_manage_author_styles(action="save",author=作者标识,case_ids=实际阅读ID,style_profile=档案对象,analysis_report=报告,writing_skill=技能正文)提交。只有用户指定当前write默认风格时才设置make_default=true。保存后通过get和write回读，确认数据库记录与导出文件一致。
+保存时提交作者标识、本次实际阅读的完整样本、风格档案、报告和写作技能。只有用户指定当前write默认风格时才设为默认。保存后回读档案和写作上下文，确认数据库记录与导出文件一致。
 
 全部来源和作者身份只保存在数据层及本地导出，公开仓库只维护通用方法和上游许可。
