@@ -2,3 +2,7 @@
 	path = integrations/media-publisher
 	url = https://github.com/xdh5/media-publisher.git
 	branch = main
+[submodule "integrations/media-analysis"]
+	path = integrations/media-analysis
+	url = https://github.com/xdh5/media-analysis.git
+	branch = main

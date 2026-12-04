@@ -1,6 +1,6 @@
 # 财经 MCP
 
-提供原创定稿、作者风格和财经视频制作。作者管理、作品获取和热点查询使用[抖音研究 MCP](../douyin_research/README.md)。通过 `python -m media_factory_mcp.finance` 启动。
+提供原创定稿、作者风格和财经视频制作。作者管理、作品获取和热点查询使用[媒体分析 MCP](../../integrations/media-analysis/README.md)。通过 `python -m media_factory_mcp.finance` 启动。
 
 | 工具 | 职责 |
 | --- | --- |
@@ -21,6 +21,6 @@
 
 ## 作者风格
 
-作者蒸馏、保存和默认选择由抖音研究 MCP 负责，结果存于本地 `data/douyin_research/author-styles/`。财经读取本地指定或默认作者的完整风格档案、分析报告和写作技能，再提供正文与标签要求。
+作者蒸馏、保存和默认选择由抖音研究 MCP 负责，结果存于本地 `data/media-analysis/data/author-styles/`。财经读取本地指定或默认作者的完整风格档案、分析报告和写作技能，再提供正文与标签要求。
 
 标签沿用同一作者的原始依据，缺少标签样本或跨平台迁移时如实说明证据范围。

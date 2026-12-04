@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from media_factory_mcp.douyin_research.infrastructure.author_styles import get_style, list_styles
+from media_analysis.infrastructure.author_styles import get_style, list_styles
 from ..services.author_styles import writing_context
 
 

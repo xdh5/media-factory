@@ -6,7 +6,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from media_factory_mcp.douyin_research.services.download_video._extractor import parse_share_text
+from media_analysis.services.download_video._extractor import parse_share_text
 
 from .._errors import AnimeError
 from .ffmpeg import media_executable, probe_video, subprocess_options

@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 
 import requests
-from media_factory_mcp.douyin_research.services.download_video import download
-from media_factory_mcp.douyin_research.services.list_author_works import list_author_works
+from media_analysis.services.download_video import download
+from media_analysis.services.list_author_works import list_author_works
 
 from .._constants import OUTPUT_ROOT
 from .._errors import AnimeError
@@ -96,7 +96,7 @@ def inspect_works(discovery_path: str, work_ids: list[str], windows: list[float]
             clip = directory / "sources" / f"{work_id}-speech-{start:g}.mp3"
             transcript = clip.with_suffix(".json")
             if not transcript.is_file():
-                from media_factory_mcp.douyin_research.services.transcribe import transcribe
+                from media_analysis.services.transcribe import transcribe
 
                 preview = clip.with_suffix(".mp4")
                 extract_remote_preview(work, preview, start, 45)

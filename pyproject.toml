@@ -36,11 +36,12 @@ only-include = ["workflows", "mcp", "tools", "agent", "ops/anime", ".github/scri
 ".agents/skills" = "agent/skills"
 
 [tool.hatch.build.targets.sdist]
-only-include = ["workflows", "mcp", "tools", "agent", "ops", ".github/scripts", ".agents/skills", "integrations/media-publisher/src/publishing_backend", "pyproject.toml", "uv.lock", "LICENSE"]
+only-include = ["workflows", "mcp", "tools", "agent", "ops", ".github/scripts", ".agents/skills", "integrations/media-publisher/src/publishing_backend", "integrations/media-analysis", "pyproject.toml", "uv.lock", "LICENSE"]
 
 [project.optional-dependencies]
 publishing = ["media-publisher-python==0.1.0"]
 mcp = [
+    "media-analysis==0.1.0",
     "mcp>=1.26,<2",
     "PySocks>=1.7.1",
     "yt-dlp>=2024.0.0",
@@ -49,7 +50,7 @@ mcp = [
     "py-mini-racer>=0.6.0",
     "typing-extensions>=4.12",
 ]
-anime = ["yt-dlp>=2024.0.0"]
+anime = ["media-analysis==0.1.0"]
 agent = [
     "media-factory[mcp,publishing]",
     "httpx>=0.28,<1",
@@ -64,7 +65,9 @@ cache-dir = "cache/ruff"
 required-version = "==0.13.9"
 
 [tool.uv.workspace]
-members = ["integrations/media-publisher/src/publishing_backend"]
+members = ["integrations/media-publisher/src/publishing_backend", "integrations/media-analysis"]
 
 [tool.uv.sources]
 media-publisher-python = { workspace = true }
+
+media-analysis = { workspace = true }

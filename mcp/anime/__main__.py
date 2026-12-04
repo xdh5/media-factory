@@ -16,7 +16,7 @@ from tools.task_runner import TaskNotFoundError as RunnerTaskNotFoundError
 from tools.task_runner import poll_task as runner_poll_task
 from tools.task_runner import submit_task as runner_submit_task
 from ._constants import OUTPUT_ROOT, SERVER_INSTRUCTIONS
-from media_factory_mcp.douyin_research.services.download_video import DownloadError
+from media_analysis.services.download_video import DownloadError
 from ._errors import AnimeError, TaskNotFoundError, WorkflowStepError
 from .services.compile import compile_videos, normalize_share_texts
 from .services.discover import discover_series, inspect_works, compile_selection, load_discovery

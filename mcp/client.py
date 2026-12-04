@@ -21,7 +21,7 @@ class MCPCallError(RuntimeError):
 class ProjectMCP:
     def __init__(self, module: str, project_root: Path, *, session_timeout_seconds: float | None = None,
                  environment_overrides: dict[str, str] | None = None):
-        self.module = module
+        self.module = "media_analysis" if module == "media_factory_mcp.analysis" else module
         self.project_root = project_root
         self._stack = AsyncExitStack()
         self._session: ClientSession | None = None
@@ -36,6 +36,7 @@ class ProjectMCP:
         environment["PYTHONSAFEPATH"] = "1"
         environment["PYTHONPYCACHEPREFIX"] = str(self.project_root / "cache/pycache")
         environment["MEDIA_FACTORY_WORKSPACE"] = str(self.project_root)
+        environment.setdefault("MEDIA_ANALYSIS_WORKSPACE", str(self.project_root / "data/media-analysis"))
         environment.setdefault("MEDIA_PUBLISHER_DIR", str(self.project_root / "integrations/media-publisher"))
         environment.update(self._environment_overrides)
         parameters = StdioServerParameters(

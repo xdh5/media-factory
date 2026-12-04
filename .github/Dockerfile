@@ -15,6 +15,8 @@ WORKDIR /workspace
 COPY pyproject.toml uv.lock LICENSE ./
 # uv 读取发布包元数据。
 COPY integrations/media-publisher/src/publishing_backend/ integrations/media-publisher/src/publishing_backend/
+COPY integrations/media-analysis/pyproject.toml integrations/media-analysis/uv.lock integrations/media-analysis/README.md integrations/media-analysis/LICENSE integrations/media-analysis/
+COPY integrations/media-analysis/src/ integrations/media-analysis/src/
 COPY tools/database/ tools/database/
 COPY tools/r2_files/ tools/r2_files/
 COPY tools/generate_shot/ tools/generate_shot/
@@ -34,10 +36,7 @@ CMD ["python"]
 # 动漫执行单独包含下载和既有动漫业务代码，不进入周生产镜像。
 FROM runtime AS anime
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-COPY mcp/douyin_research/services/download_video/ mcp/douyin_research/services/download_video/
-COPY mcp/douyin_research/services/list_author_works/ mcp/douyin_research/services/list_author_works/
 COPY mcp/anime/ mcp/anime/
-COPY mcp/douyin_research/services/transcribe/ mcp/douyin_research/services/transcribe/
 COPY ops/anime/ ops/anime/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable --no-dev --reinstall-package media-factory --extra anime --extra publishing

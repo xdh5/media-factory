@@ -21,6 +21,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock LICENSE ./
 COPY integrations/media-publisher/src/publishing_backend/pyproject.toml integrations/media-publisher/src/publishing_backend/pyproject.toml
 COPY integrations/media-publisher/src/publishing_backend/ integrations/media-publisher/src/publishing_backend/
+COPY integrations/media-analysis/pyproject.toml integrations/media-analysis/uv.lock integrations/media-analysis/README.md integrations/media-analysis/LICENSE integrations/media-analysis/
+COPY integrations/media-analysis/src/ integrations/media-analysis/src/
 COPY tools/ tools/
 COPY agent/ agent/
 COPY mcp/ mcp/
@@ -38,7 +40,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     else \
         uv sync --locked --no-editable --no-dev --reinstall-package media-factory --extra mcp --extra publishing; \
     fi
-ENV MEDIA_FACTORY_WORKSPACE=/app \
+ENV MEDIA_ANALYSIS_WORKSPACE=/app/data/media-analysis \
+    MEDIA_FACTORY_WORKSPACE=/app \
     MEDIA_PUBLISHER_DIR=/app/integrations/media-publisher \
     PYTHONSAFEPATH=1
 WORKDIR /app

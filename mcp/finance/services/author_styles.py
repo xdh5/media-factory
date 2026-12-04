@@ -1,7 +1,7 @@
 """读取本地作者风格，为财经原创写作提供上下文。"""
 
 from tools.resources import package_resource_path
-from media_factory_mcp.douyin_research.infrastructure.author_styles import get_style
+from media_analysis.infrastructure.author_styles import get_style
 
 
 def writing_context(author=""):

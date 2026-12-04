@@ -91,12 +91,12 @@ class CodexAppServer:
         selected = [business] if business else list(BUSINESSES)
         servers = {server for name in selected for server in BUSINESSES[name][1]}
         skills = {skill for name in selected for skill in BUSINESSES[name][2]}
-        config = {"mcp_servers": {name: {"enabled": False} for name in ("finance", "douyin_research", "hotspots", "language_learning", "anime", "publishing")}}
+        config = {"mcp_servers": {name: {"enabled": False} for name in ("finance", "analysis", "hotspots", "language_learning", "anime", "publishing")}}
         config["mcp_servers"].update({name: {
             "enabled": True,
-            "command": sys.executable, "args": ["-m", f"media_factory_mcp.{name}"],
+            "command": sys.executable, "args": ["-m", ("media_analysis" if name == "analysis" else f"media_factory_mcp.{name}")],
             "cwd": str(ROOT), "tool_timeout_sec": self.settings.run_timeout,
-            "env": {"MEDIA_FACTORY_WORKSPACE": str(ROOT), "PYTHONSAFEPATH": "1"},
+            "env": {"MEDIA_FACTORY_WORKSPACE": str(ROOT), "MEDIA_ANALYSIS_WORKSPACE": str(ROOT / "data/media-analysis"), "PYTHONSAFEPATH": "1"},
         } for name in servers})
         instructions = SYSTEM_PROMPT + "\n业务技能路径：\n" + "\n".join(
             str(package_resource_path("agent", "skills", skill, "SKILL.md")) for skill in sorted(skills))

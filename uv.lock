@@ -4,6 +4,7 @@ requires-python = "==3.12.*"
 
 [manifest]
 members = [
+    "media-analysis",
     "media-factory",
     "media-publisher-python",
 ]
@@ -596,6 +597,39 @@ wheels = [
 ]
 
 [[package]]
+name = "media-analysis"
+version = "0.1.0"
+source = { editable = "integrations/media-analysis" }
+dependencies = [
+    { name = "beautifulsoup4" },
+    { name = "filelock" },
+    { name = "lxml" },
+    { name = "mcp" },
+    { name = "py-mini-racer" },
+    { name = "pydantic" },
+    { name = "pysocks" },
+    { name = "python-dotenv" },
+    { name = "requests" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
+    { name = "yt-dlp" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "beautifulsoup4", specifier = ">=4.12" },
+    { name = "filelock", specifier = ">=3.16" },
+    { name = "lxml", specifier = ">=5.3" },
+    { name = "mcp", specifier = ">=1.26,<2" },
+    { name = "py-mini-racer", specifier = ">=0.6.0" },
+    { name = "pydantic", specifier = ">=2.0" },
+    { name = "pysocks", specifier = ">=1.7.1" },
+    { name = "python-dotenv", specifier = ">=1.0" },
+    { name = "requests", specifier = ">=2.31" },
+    { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2025.2" },
+    { name = "yt-dlp", specifier = ">=2024.0.0" },
+]
+
+[[package]]
 name = "media-factory"
 version = "0.1.0"
 source = { editable = "." }
@@ -625,6 +659,7 @@ agent = [
     { name = "jsonschema" },
     { name = "lxml" },
     { name = "mcp" },
+    { name = "media-analysis" },
     { name = "media-publisher-python" },
     { name = "py-mini-racer" },
     { name = "pysocks" },
@@ -633,12 +668,13 @@ agent = [
     { name = "yt-dlp" },
 ]
 anime = [
-    { name = "yt-dlp" },
+    { name = "media-analysis" },
 ]
 mcp = [
     { name = "beautifulsoup4" },
     { name = "lxml" },
     { name = "mcp" },
+    { name = "media-analysis" },
     { name = "py-mini-racer" },
     { name = "pysocks" },
     { name = "typing-extensions" },
@@ -666,6 +702,8 @@ requires-dist = [
     { name = "jsonschema", marker = "extra == 'agent'", specifier = ">=4.23,<5" },
     { name = "lxml", marker = "extra == 'mcp'", specifier = ">=5.3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.26,<2" },
+    { name = "media-analysis", marker = "extra == 'anime'", editable = "integrations/media-analysis" },
+    { name = "media-analysis", marker = "extra == 'mcp'", editable = "integrations/media-analysis" },
     { name = "media-factory", extras = ["mcp", "publishing"], marker = "extra == 'agent'" },
     { name = "media-publisher-python", marker = "extra == 'publishing'", editable = "integrations/media-publisher/src/publishing_backend" },
     { name = "msgpack", specifier = ">=1.0" },
@@ -677,7 +715,6 @@ requires-dist = [
     { name = "typing-extensions", marker = "extra == 'mcp'", specifier = ">=4.12" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2025.2" },
     { name = "uvicorn", marker = "extra == 'agent'", specifier = ">=0.30" },
-    { name = "yt-dlp", marker = "extra == 'anime'", specifier = ">=2024.0.0" },
     { name = "yt-dlp", marker = "extra == 'mcp'", specifier = ">=2024.0.0" },
 ]
 provides-extras = ["publishing", "mcp", "anime", "agent"]
