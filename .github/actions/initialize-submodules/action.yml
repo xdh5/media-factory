@@ -1,0 +1,25 @@
+name: 初始化业务子模块
+description: 使用只读密钥获取私有媒体分析源码
+inputs:
+  analysis-deploy-key:
+    description: 媒体分析仓库的只读部署密钥
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: 初始化发布和分析子模块
+      shell: bash
+      env:
+        ANALYSIS_DEPLOY_KEY: ${{ inputs.analysis-deploy-key }}
+      run: |
+        set -euo pipefail
+        key_file="$RUNNER_TEMP/media-analysis-key"
+        trap 'rm -f "$key_file"' EXIT
+        install -d -m 700 "$HOME/.ssh"
+        printf '%s\n' "$ANALYSIS_DEPLOY_KEY" > "$key_file"
+        chmod 600 "$key_file"
+        curl -fsSL https://api.github.com/meta | python3 -c 'import json,sys; print("\n".join("github.com " + key for key in json.load(sys.stdin)["ssh_keys"]))' >> "$HOME/.ssh/known_hosts"
+        git submodule sync --recursive
+        git -c 'url.git@github.com:xdh5/media-analysis.git.insteadOf=https://github.com/xdh5/media-analysis.git' \
+          -c core.sshCommand="ssh -i $key_file -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+          submodule update --init --recursive

@@ -44,6 +44,7 @@ jobs:
   runner-image:
     if: github.event_name == 'workflow_dispatch' && inputs.runner_image == ''
     uses: ./.github/workflows/build-video-runner.yml
+    secrets: inherit
 
   preflight:
     needs: runner-image

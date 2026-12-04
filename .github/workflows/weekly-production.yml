@@ -35,6 +35,7 @@ env:
 jobs:
   runner-image:
     uses: ./.github/workflows/build-video-runner.yml
+    secrets: inherit
 
   plan:
     name: 计算下周计划发布日期

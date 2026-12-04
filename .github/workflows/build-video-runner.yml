@@ -2,6 +2,9 @@ name: 构建视频生产环境
 
 on:
   workflow_call:
+    secrets:
+      MEDIA_ANALYSIS_DEPLOY_KEY:
+        required: true
     inputs:
       runtime:
         description: 生产发布或动漫下载发布环境
@@ -17,11 +20,13 @@ on:
       - main
     paths:
       - .github/Dockerfile
+      - .github/actions/initialize-submodules/**
       - pyproject.toml
       - uv.lock
       - workflows/**
       - tools/**
-      - mcp/douyin_research/services/**
+      - integrations/media-analysis
+      - integrations/media-analysis/**
       - ops/anime/**
       - .github/scripts/**
       - integrations/media-publisher/**
@@ -49,8 +54,11 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v5
+
+      - name: 初始化业务子模块
+        uses: ./.github/actions/initialize-submodules
         with:
-          submodules: recursive
+          analysis-deploy-key: ${{ secrets.MEDIA_ANALYSIS_DEPLOY_KEY }}
 
       - name: 配置 Docker 构建器
         uses: docker/setup-buildx-action@v3
