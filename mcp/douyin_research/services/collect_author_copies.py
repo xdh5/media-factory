@@ -1,40 +1,31 @@
-"""按作者配额准备原始转写，交由宿主 Agent 校对及广告审核。"""
+"""准备指定作者的原始转写，交由宿主 Agent 校对及广告审核。"""
 
 from pathlib import Path
 import sys
 
 from tools.transcribe import transcribe
 from tools.download_video import download
-from tools.list_author_works import list_author_works
+from tools.list_author_works import list_author_works, resolve_author_profile
 
 from workflows.finance.errors.exceptions import WorkflowStepError
-from media_factory_mcp.douyin_research.infrastructure.collection import list_source_authors, list_saved_script_ids, list_rejected_video_ids
+from media_factory_mcp.douyin_research.infrastructure.collection import list_saved_script_ids, list_rejected_video_ids
 from .copy_review import save_review_context, load_review_context, review_result
 
 
-def collect_author_copies(count: int, cache_dir: str | Path) -> dict:
-    """按作者平分待审数量，未审核前不入库。"""
+def collect_author_copies(profile_url: str, count: int, cache_dir: str | Path) -> dict:
+    """按指定作者和数量准备待审原文，未审核前不入库。"""
     if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 300:
         raise WorkflowStepError("抓取数量必须是 1 到 300 的整数")
-    authors = list_source_authors()
-    if not authors:
-        raise WorkflowStepError("财经作者名单为空")
+    author = resolve_author_profile(profile_url)
+    works = list_author_works(author["profile_url"], min(1000, count * 20))
+    works.sort(key=lambda work: work["published_at"], reverse=True)
+    author["display_name"] = works[0]["author_name"] if works else author["sec_user_id"]
     root = Path(cache_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
     context = {"requested_count": count, "saved_count": 0,
-               "authors": [], "pending": [], "failures": []}
-    base, extra = divmod(count, len(authors))
-    for index, author in enumerate(authors):
-        quota = base + (1 if index < extra else 0)
-        works = []
-        if quota:
-            try:
-                works = list_author_works(author["profile_url"], min(1000, quota * 20))
-                works.sort(key=lambda w: w["published_at"], reverse=True)
-            except Exception as error:
-                context["failures"].append({"author": author["display_name"], "message": str(error)})
-        context["authors"].append({**author, "requested_count": quota, "saved_count": 0,
-                                   "next_index": 0, "works": works})
+               "authors": [{**author, "requested_count": count, "saved_count": 0,
+                            "next_index": 0, "works": works}],
+               "pending": [], "failures": []}
     path = root / "copy-review.json"
     save_review_context(path, context)
     return continue_collect_author_copies(str(path))

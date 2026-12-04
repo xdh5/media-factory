@@ -1,4 +1,4 @@
-"""按作者名单抓取财经稿件。"""
+"""采集指定作者的作品。"""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from media_factory_mcp.douyin_research.services.collect_author_copies import col
 from workflows.finance.errors.mapping import _map_error
 
 
-def finance_start_collect_author_copies(count: int) -> dict:
-    """按当前作者人数平分抓取财经稿件。
+def finance_start_collect_author_copies(profile_url: str, count: int) -> dict:
+    """采集指定作者最新且未入库的作品。
 
-    count 是要入库的总篇数。10 位作者、count 为 100 时，每人取 10 条最新且未入库的正常口播。
+    profile_url为作者主页或账号标识，count是本次要入库的篇数。
     返回待审原文，由宿主 Agent 校对和广告审核，再调用 finance_finalize_collection 入库。
     立即返回 task_path，用 douyin_research_get_task 轮询至 done=true。
     """
@@ -22,7 +22,7 @@ def finance_start_collect_author_copies(count: int) -> dict:
         cache_dir = COLLECTION_CACHE_ROOT / run_id
 
         def _work() -> dict:
-            return collect_author_copies(count, cache_dir)
+            return collect_author_copies(profile_url, count, cache_dir)
 
         started = runner_submit_task(
             cache_dir=cache_dir,

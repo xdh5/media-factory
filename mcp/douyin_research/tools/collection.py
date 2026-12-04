@@ -28,15 +28,25 @@ def finance_manage_authors(action: str = "list", profile_url: str = "", display_
     return {**changed, **authors.finance_list_source_authors()}
 
 
-def finance_start_collection(share_text: str = "", count: int = 0, context_path: str = "") -> dict:
-    """按分享链接、作者配额或续采上下文采集，三选一。返回任务标识，用douyin_research_get_task读取完整原文和审核要求，尚未入库。"""
-    if sum((bool(share_text), count > 0, bool(context_path))) != 1:
-        raise WorkflowStepError("必须且只能提供分享链接、正整数数量或续采上下文")
+def finance_start_collection(share_text: str = "", profile_url: str = "", count: int = 0, context_path: str = "") -> dict:
+    """采集单条分享链接，或指定作者的作品，或继续原任务，三选一。
+
+    按作者采集时同时提供profile_url（作者主页、分享口令或账号ID）和count（1到300条），
+    按最新作品优先去重采集，不要求作者已加入名单；其他模式不传count。
+    返回任务标识，用douyin_research_get_task读取原文和审核要求，尚未入库。
+    """
+    if sum((bool(share_text), bool(profile_url), bool(context_path))) != 1:
+        raise WorkflowStepError("必须且只能提供作品分享链接、作者主页或续采上下文")
+    if profile_url:
+        if not 1 <= count <= 300:
+            raise WorkflowStepError("指定作者时须提供 1 到 300 的采集条数")
+        return _task(finance_start_collect_author_copies(profile_url, count))
+    if count != 0:
+        raise WorkflowStepError("采集条数只能与指定作者一起提供")
     if context_path:
         return _task(finance_start_continue_collect_author_copies(context_path))
     if share_text:
         return _task(finance_start_collect_copy(share_text, "财经"))
-    return _task(finance_start_collect_author_copies(count))
 
 
 def finance_finalize_collection(context_path: str, reviews: list[CopyReview]) -> dict:
