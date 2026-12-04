@@ -14,8 +14,12 @@ function renderEmpty(message) {
   results.replaceChildren(element("div", "empty", message));
 }
 
-function wordAt(words, mode, index) {
-  const rows = Array.isArray(words?.[mode]) ? words[mode] : [];
+function wordAt(words, language, mode, index) {
+  const rows = Array.isArray(words?.languages?.[language])
+    ? words.languages[language]
+    : Array.isArray(words?.[mode])
+      ? words[mode]
+      : [];
   return rows[index] || {};
 }
 
@@ -26,8 +30,8 @@ function renderLanguagePack(pack) {
   const grid = element("div", "word-grid");
   const imageUrls = Array.isArray(pack.image_urls) ? pack.image_urls : [];
   for (let index = 0; index < 10; index += 1) {
-    const zh = wordAt(pack.words, "en-zh", index);
-    const ko = wordAt(pack.words, "en-ko", index);
+    const zh = wordAt(pack.words, "zh", "en-zh", index);
+    const ko = wordAt(pack.words, "ko", "en-ko", index);
     const wordCard = element("article", "word-card");
     const imageFrame = element("div", "word-thumbnail");
     if (imageUrls[index]) {
@@ -49,7 +53,7 @@ function renderLanguagePack(pack) {
     }
     wordCard.append(imageFrame);
     wordCard.append(element("strong", "word-english", zh.english || ko.english || "—"));
-    wordCard.append(element("span", "word-translation", [zh.chinese, ko.korean].filter(Boolean).join(" · ")));
+    wordCard.append(element("span", "word-translation", [zh.target || zh.chinese, ko.target || ko.korean].filter(Boolean).join(" · ")));
     grid.append(wordCard);
   }
   card.append(grid);
