@@ -4,7 +4,7 @@ import os
 
 from dotenv import dotenv_values
 
-from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
+from tools.paths import PROJECT_ROOT
 
 
 def publishing_enabled() -> bool:

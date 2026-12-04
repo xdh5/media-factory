@@ -1,6 +1,6 @@
 # 正版视频素材工具
 
-公开入口：`media_factory_mcp.infrastructure.generate_stock_video`。
+公开入口：`tools.generate_stock_video`。
 
 ## 能力
 

@@ -1,7 +1,7 @@
 """语言生产领取与归还词包的数据接口。"""
 
-from media_factory_mcp.infrastructure.database._errors import DatabaseRequestError
-from media_factory_mcp.infrastructure.database.client import _request
+from tools.database._errors import DatabaseRequestError
+from tools.database.client import _request
 from workflows.language_learning.infrastructure.languages import normalize_pack_words
 
 

@@ -63,8 +63,8 @@ def _github_request(method: str, endpoint: str, payload: dict | None = None) -> 
 def dispatch_execution(manifest_path: str, titles: list[str], descriptions: list[str], tags: list[str],
                        account_group: str = "") -> dict:
     """上传不可变执行包并启动 Action；只在用户授权发布后调用。"""
-    from media_factory_mcp.infrastructure.r2_files import upload_file
-    from media_factory_mcp.infrastructure.publish_media.accounts import resolve_account_group
+    from tools.r2_files import upload_file
+    from tools.publish_media.accounts import resolve_account_group
 
     validate_copy(titles, descriptions, tags)
     directory, parts = load_manifest(manifest_path)
@@ -117,7 +117,7 @@ def dispatch_execution(manifest_path: str, titles: list[str], descriptions: list
 
 def read_execution_result(execution_id: str) -> dict:
     """读取 Action 保存的进度或最终结果，不在宿主等待耗时任务。"""
-    from media_factory_mcp.infrastructure.r2_files.storage import _client, _settings
+    from tools.r2_files.storage import _client, _settings
 
     if not re.fullmatch(r"[a-f0-9]{32}", execution_id):
         raise AnimeError("执行 ID 格式无效")

@@ -20,7 +20,8 @@ on:
       - pyproject.toml
       - uv.lock
       - workflows/**
-      - mcp/**
+      - tools/**
+      - mcp/douyin_research/services/**
       - ops/anime/**
       - .github/scripts/**
       - integrations/media-publisher/**

@@ -6,7 +6,7 @@ import time
 
 from filelock import FileLock, Timeout
 
-from media_factory_mcp.infrastructure.paths import PROJECT_CACHE_ROOT
+from tools.paths import PROJECT_CACHE_ROOT
 
 MAX_CONCURRENT_PUBLICATIONS = 4
 LOCK_ROOT = PROJECT_CACHE_ROOT / "publishing" / "target-locks"

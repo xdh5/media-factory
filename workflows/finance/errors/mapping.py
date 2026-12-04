@@ -1,8 +1,8 @@
 """财经工作流错误转换。"""
 from __future__ import annotations
-from media_factory_mcp.infrastructure.database._errors import DatabaseError
-from media_factory_mcp.infrastructure.r2_files import R2FilesError
-from media_factory_mcp.infrastructure.database._errors import TopicHistoryError
+from tools.database._errors import DatabaseError
+from tools.r2_files import R2FilesError
+from tools.database._errors import TopicHistoryError
 from workflows.finance.errors.exceptions import FinanceError, WorkflowStepError
 
 def _map_error(exc: Exception) -> FinanceError:

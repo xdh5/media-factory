@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from media_factory_mcp.infrastructure.resources import package_resource_path
-from media_factory_mcp.infrastructure.production_dates import publish_date_from_run_id
+from tools.resources import package_resource_path
+from tools.production_dates import publish_date_from_run_id
 from workflows.language_learning.steps.files import production_dirs
 from workflows.language_learning.errors.exceptions import VocabularyVideoError
 from workflows.language_learning.steps.compose import _one_mode, _one_quiz_mode

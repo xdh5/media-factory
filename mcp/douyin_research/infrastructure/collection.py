@@ -1,7 +1,7 @@
 """抖音研究作者和原文的数据接口。"""
 
-from media_factory_mcp.infrastructure.database._errors import DatabaseRequestError
-from media_factory_mcp.infrastructure.database.client import _request
+from tools.database._errors import DatabaseRequestError
+from tools.database.client import _request
 
 
 def list_source_authors() -> list[dict]:

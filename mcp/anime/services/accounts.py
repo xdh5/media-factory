@@ -2,7 +2,7 @@
 
 import os
 
-from media_factory_mcp.infrastructure.database.account_groups import list_publishing_account_groups
+from tools.database.account_groups import list_publishing_account_groups
 
 from .._errors import AnimeError
 

@@ -12,7 +12,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from media_factory_mcp.infrastructure.generate_shot import SHOT_RENDERER_VERSION, generate_shot_from_image
+from tools.generate_shot import SHOT_RENDERER_VERSION, generate_shot_from_image
 
 from ._constants import VIDEO_FFMPEG_TIMEOUT_SECONDS, VIDEO_FPS, VIDEO_SHOT_RENDER_WORKERS
 from ._errors import (

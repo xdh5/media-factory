@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 from dotenv import load_dotenv
 
-from media_factory_mcp.infrastructure.paths import PROJECT_CACHE_ROOT
+from tools.paths import PROJECT_CACHE_ROOT
 
 from ._constants import (
     ALLOWED_DOWNLOAD_HOST_SUFFIXES,

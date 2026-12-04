@@ -10,5 +10,5 @@ PROJECT_DATA_ROOT = PROJECT_ROOT / "data"
 PROJECT_CACHE_ROOT = PROJECT_ROOT / "cache"
 PROJECT_OUTPUT_ROOT = PROJECT_CACHE_ROOT / "output"
 PROJECT_TMP_ROOT = PROJECT_CACHE_ROOT / "tmp"
-PROJECT_STATIC_ROOT = package_resource_path("media_factory_mcp", "infrastructure", "static")
+PROJECT_STATIC_ROOT = package_resource_path("tools", "static")
 PROJECT_INTEGRATIONS_ROOT = PROJECT_ROOT / "integrations"

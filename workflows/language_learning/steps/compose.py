@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 from PIL import Image, ImageDraw
 
-from media_factory_mcp.infrastructure.generate_shot import SHOT_RENDERER_VERSION, generate_shot_from_image
+from tools.generate_shot import SHOT_RENDERER_VERSION, generate_shot_from_image
 from workflows.language_learning.steps.cards import CARD_CANVAS_SIZE
 from workflows.language_learning.errors.exceptions import VocabularyVideoError
 from workflows.language_learning.infrastructure.languages import target_language_from_mode, teaching_language

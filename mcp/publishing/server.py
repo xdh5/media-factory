@@ -13,7 +13,7 @@ warnings.filterwarnings("ignore", message=r"Field 'lifespan' has an incomplete d
 def create_server() -> FastMCP:
     """创建并注册统一发布 MCP。"""
     server = FastMCP(SERVER_NAME, instructions=SERVER_INSTRUCTIONS)
-    from media_factory_mcp.infrastructure.runtime_profile import publishing_enabled
+    from tools.runtime_profile import publishing_enabled
 
     if publishing_enabled():
         register_tools(server)

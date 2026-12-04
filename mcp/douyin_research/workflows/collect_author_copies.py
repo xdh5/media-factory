@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import time
 
-from media_factory_mcp.infrastructure.task_runner import submit_task as runner_submit_task
-from media_factory_mcp.infrastructure.paths import PROJECT_CACHE_ROOT
+from tools.task_runner import submit_task as runner_submit_task
+from tools.paths import PROJECT_CACHE_ROOT
 from media_factory_mcp.douyin_research.services.collect_author_copies import collect_author_copies
 from workflows.finance.errors.mapping import _map_error
 

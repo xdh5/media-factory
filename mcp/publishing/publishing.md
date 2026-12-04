@@ -53,16 +53,16 @@ python -m media_factory_mcp.publishing
 | --- | --- |
 | `__main__.py` | stdio 启动入口，不承载业务逻辑 |
 | `server.py` | 创建 FastMCP 并注册工具 |
-| `mcp/publishing/tools/` | MCP Tool 注册层 |
+| `tools/` | MCP Tool 注册层 |
 | `workflows/` | 账号预检、扫码登录、发布和后台任务编排 |
 | `errors/` | MCP 领域错误与错误映射 |
 | `config/` | 服务说明、缓存路径和 MCP 标识 |
 | `infrastructure/` | 后台任务、D1 与通用发布服务适配入口 |
-| `mcp/infrastructure/publish_media/` | 发布业务服务：选片、去重、素材选择、平台文案、封面规格、章节、原创和 AI 声明策略、R2 公网地址和发布记录 |
+| `tools/publish_media/` | 发布业务服务：选片、去重、素材选择、平台文案、封面规格、章节、原创和 AI 声明策略、R2 公网地址和发布记录 |
 | `integrations/media-publisher/src/publishing_backend/publishing/` | 执行适配：解析账号路由、校验平台能力、转换明确的发布参数并调用 CLI 或官方接口 |
 | `integrations/media-publisher/src/publishing_backend/platform_api/` | YouTube、TikTok、Instagram、Facebook 的官方接口 |
 
-当前没有独立只读 Resource 和可复用 Prompt，因此不创建空的 `resources/`、`prompts/` 目录。共享发布业务服务位于 `mcp/infrastructure/publish_media/`。
+当前没有独立只读 Resource 和可复用 Prompt，因此不创建空的 `resources/`、`prompts/` 目录。业务服务已经由 `tools/publish_media/` 提供，不在 MCP 内复制一套 `services/`。
 
 业务 MCP 必须给出平台执行参数。publisher 不根据账号组决定封面、章节或声明，不补写文案、不截断标题或话题，也不读取账号默认设置改变本次草稿选项。平台控件操作、话题输入格式、上传协议、接口回执和失败阶段属于执行职责。
 

@@ -5,7 +5,7 @@ import os
 import requests
 from dotenv import load_dotenv
 
-from media_factory_mcp.infrastructure.paths import PROJECT_ROOT
+from tools.paths import PROJECT_ROOT
 from media_factory_mcp.douyin_research.services.list_author_works._profile import get_profile
 
 
@@ -20,7 +20,7 @@ def _read(session: requests.Session, path: str, params: dict, headers=None) -> d
     try:
         result = response.json()
     except requests.exceptions.JSONDecodeError as exc:
-        raise RuntimeError("抖音创作者接口未返回 JSON，请检查 DY_COOKIES 登录状态或平台验证要求") from exc
+        raise RuntimeError("抖音创作者接口未返回 JSON，请检查 DY_CREATOR_COOKIES 登录状态或平台验证要求") from exc
     if result.get("status_code") != 0:
         raise RuntimeError(
             f"抖音创作者接口业务状态码 {result.get('status_code')}；"

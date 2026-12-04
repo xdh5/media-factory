@@ -3,8 +3,8 @@
 from uuid import uuid4
 
 from media_factory_mcp.douyin_research.services.download_video import download
-from media_factory_mcp.infrastructure.paths import PROJECT_CACHE_ROOT
-from media_factory_mcp.infrastructure.task_runner import submit_task
+from tools.paths import PROJECT_CACHE_ROOT
+from tools.task_runner import submit_task
 from workflows.finance.errors.exceptions import WorkflowStepError
 
 from ..services.transcription import transcribe_media, save_corrected_transcription

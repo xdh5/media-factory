@@ -7,7 +7,6 @@ from pathlib import Path
 import hashlib
 
 from . import articles as a, editorial as e
-from .tasks import finance_poll_task
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.parameters import (
     normalize_publish_date,
@@ -16,8 +15,8 @@ from workflows.finance.parameters import (
 from media_factory_mcp.finance.resources.reference_image import image_generation_reference
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from workflows.finance.tools.storyboard_images import save_storyboard_images, storyboard_hash
-from media_factory_mcp.infrastructure.resources import package_resource_path
-from media_factory_mcp.infrastructure.r2_files import upload_file
+from tools.resources import package_resource_path
+from tools.r2_files import upload_file
 from PIL import Image
 
 
@@ -103,13 +102,9 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
 
 
 
-def finance_get_task(task_path: str = "", workflow_id: str = "") -> dict:
-    """查询抖音复盘任务或完整视频生产；视频以 stage=completed 确认交付。"""
-    if workflow_id:
-        result = _production.get_production(workflow_id)
-        return result
-    result = finance_poll_task(task_path)
-    return result
+def finance_get_task(workflow_id: str) -> dict:
+    """查询完整视频生产流程，stage=completed代表成片已交付。"""
+    return _production.get_production(workflow_id)
 
 
 def finance_get_inventory(publish_date: str = "") -> dict:

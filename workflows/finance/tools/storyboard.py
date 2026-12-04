@@ -3,8 +3,8 @@
 from __future__ import annotations
 import re, json
 from pathlib import Path
-from media_factory_mcp.infrastructure.generate_tts import generate_tts, generate_tts_fish
-from media_factory_mcp.infrastructure.generate_tts.generate_tts_azure import generate_tts_azure
+from tools.generate_tts import generate_tts, generate_tts_fish
+from tools.generate_tts.generate_tts_azure import generate_tts_azure
 from workflows.finance.parameters import (
     MATERIAL_STRATEGIES,
     MCP_ID,

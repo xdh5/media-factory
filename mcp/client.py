@@ -65,7 +65,7 @@ class ProjectMCP:
         cursor = None
         while True:
             page = await self._session.list_tools(cursor=cursor)
-            media_factory_mcp.infrastructure.extend(page.tools)
+            tools.extend(page.tools)
             cursor = page.nextCursor
             if not cursor:
                 return tools

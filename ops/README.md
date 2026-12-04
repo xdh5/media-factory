@@ -9,7 +9,7 @@
 
 
 
-本目录只放授权、部署和 Runner 运维入口；业务代码放在 `mcp/infrastructure/` 和 `mcp/`，第三方发布项目继续放在 `integrations/`。
+本目录只放授权、部署和 Runner 运维入口；业务代码放在 `tools/` 和 `mcp/`，第三方发布项目继续放在 `integrations/`。
 
 ## 财经稿件定稿与生产
 

@@ -9,10 +9,10 @@ from copy import deepcopy
 from pathlib import Path
 import re
 
-from media_factory_mcp.infrastructure.database.production_records import commit_production_outputs
-from media_factory_mcp.infrastructure.database.publication_records import commit_publication_records, list_publication_records
-from media_factory_mcp.infrastructure.database.publication_targets import commit_publication_targets
-from media_factory_mcp.infrastructure.r2_files import upload_file
+from tools.database.production_records import commit_production_outputs
+from tools.database.publication_records import commit_publication_records, list_publication_records
+from tools.database.publication_targets import commit_publication_targets
+from tools.r2_files import upload_file
 
 from ._constants import PUBLIC_URL_PLATFORMS, media_publisher_root
 from ._errors import DuplicatePublicationError, InvalidPublishRequestError, MediaPublisherCommandError
@@ -212,7 +212,7 @@ def _target(item: dict, route: dict) -> dict:
     if platform in {'youtube', 'bilibili'} and item.get('business_line') == 'finance':
         if platform == 'youtube':
             target['title'] = youtube_publish_title(item['title'], item['hashtags'])
-        from media_factory_mcp.infrastructure.r2_files import download_file
+        from tools.r2_files import download_file
         description_path = Path(item['local_path']).parent / 'youtube-description.txt'
         if not description_path.is_file():
             part = int(item['content_part'])

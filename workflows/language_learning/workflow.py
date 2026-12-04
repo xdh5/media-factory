@@ -12,8 +12,8 @@ from .steps.videos import create_vocabulary_videos
 from .steps.delivery import attach_publish_manifest, upload_publish_assets_to_r2
 from .infrastructure.packs import release_language_learning_pack
 from workflows.language_learning.steps.files import production_dirs
-from media_factory_mcp.infrastructure.production_dates import production_run_id, normalize_publish_date
-from media_factory_mcp.infrastructure.r2_files import download_file
+from tools.production_dates import production_run_id, normalize_publish_date
+from tools.r2_files import download_file
 from workflows.language_learning.infrastructure.languages import learning_mode
 from .schemas import ProductionResult
 from .parameters import DEFAULT_TARGET_LANGUAGES
@@ -95,7 +95,7 @@ def start_production(publish_date: str, target_languages: list[str] | None = Non
     Returns:
         后台任务路径；如果所选语言已经完成，则返回跳过原因。
     """
-    from media_factory_mcp.infrastructure.task_runner import submit_task as runner_submit_task
+    from tools.task_runner import submit_task as runner_submit_task
     target_languages = target_languages or list(DEFAULT_TARGET_LANGUAGES)
     plan = language_learning_check_production_output(publish_date, target_languages=target_languages)
     if plan["has_output"]:
