@@ -45,5 +45,12 @@ def finance_start_collection(share_text: str = "", profile_url: str = "", count:
 
 
 def douyin_research_get_task(task_path: str) -> dict:
-    """查询原任务；done=true时检查status，成功读取result中的原文、实际保存数量和失败明细。"""
+    """查看作品下载、转写和入库的执行进度，完成后读取研究原文与保存结果。
+
+    获取作品是后台任务。先调用finance_start_collection，再将返回的task_path传给本工具反复查询，
+    不要重复启动获取任务。运行中查看progress；done=true表示任务已结束，须继续检查status。
+    status=succeeded时，从result读取作品原文、实际获取和入库数量、重复数量及逐条失败原因；
+    result.completed表示是否达到指定条数，后台任务结束不代表每条作品都已成功。
+    status=failed时读取error中的失败原因。
+    """
     return poll_task(task_path=task_path)

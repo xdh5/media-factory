@@ -6,7 +6,7 @@
 | --- | --- |
 | `finance_manage_authors` | 查看、添加和删除采集作者 |
 | `finance_start_collection` | 获取单条链接或指定作者的指定条数并直接保存原文 |
-| `douyin_research_get_task` | 查询任务、原文和实际保存结果 |
+| `douyin_research_get_task` | 查看作品下载、转写和入库进度；完成后读取原文、实际入库数量和失败原因 |
 | `hotspots_get_douyin` | 抖音热搜榜 |
 | `hotspots_get_kuaishou` | 快手首页热榜 |
 | `hotspots_get_bilibili` | B站热搜词榜 |
