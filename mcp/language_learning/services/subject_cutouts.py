@@ -5,12 +5,11 @@ import json
 from collections import deque
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageOps
-from tools.paths import PROJECT_CACHE_ROOT
-
-from workflows.language_learning.steps.files import WORKFLOW_ID
-from workflows.language_learning.errors.exceptions import CardCompositionError
 from media_factory_mcp.language_learning.services.vocabulary import PACK_WORD_COUNT
+from PIL import Image, ImageChops, ImageOps
+
+from workflows.language_learning.errors.exceptions import CardCompositionError
+from workflows.language_learning.steps.files import WORKFLOW_ID
 
 # 主体定位图裁切使用的固定尺寸、网格与图像验收规则。
 SUBJECT_SHEET_SIZE = (1920, 1080)
@@ -25,7 +24,7 @@ SUBJECT_CUTOUT_CACHE_DIR_NAME = "subject-cutouts"
 def pack_cutout_cache_dir(pack_id: str) -> Path:
     """返回词包主体切图的验收缓存目录。"""
     value = str(pack_id or "").strip()
-    return PROJECT_CACHE_ROOT / WORKFLOW_ID / "packs" / value / SUBJECT_CUTOUT_CACHE_DIR_NAME
+    return Path("cache") / WORKFLOW_ID / "packs" / value / SUBJECT_CUTOUT_CACHE_DIR_NAME
 
 def _fit_sheet(image: Image.Image) -> Image.Image:
     """缩放到主体图尺寸。比例一致时只缩放，不一致时居中裁切，不报尺寸错误。"""

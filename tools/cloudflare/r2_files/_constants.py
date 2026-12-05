@@ -1,8 +1,8 @@
 """成片和图片文件存储常量。"""
 
-from dotenv import load_dotenv
+from pathlib import Path
 
-from tools.paths import PROJECT_ROOT
+from dotenv import load_dotenv
 
 R2_REGION = "auto"
 R2_UPLOAD_TIMEOUT_SECONDS = 120
@@ -17,4 +17,4 @@ R2_REQUIRED_ENV = (
 
 
 def load_project_env() -> None:
-    load_dotenv(PROJECT_ROOT / ".env", override=True)
+    load_dotenv(Path.cwd() / ".env", override=True)

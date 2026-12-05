@@ -4,13 +4,19 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from tools.cloudflare.database.production_records import list_production_outputs
-from tools.paths import PROJECT_CACHE_ROOT
-from tools.publishing.account_routes import configured_account_routes, resolve_account_group
-from tools.publishing.outputs import select_outputs, output_asset
-from tools.publishing.publications import prepare_publications, execute_prepared_publications
+from tools.publishing.account_routes import (
+    configured_account_routes,
+    resolve_account_group,
+)
+from tools.publishing.outputs import output_asset, select_outputs
+from tools.publishing.publications import (
+    execute_prepared_publications,
+    prepare_publications,
+)
 
 
 def check_youtube_account() -> list[dict]:
@@ -36,7 +42,7 @@ def _publish_day(publish_date: str, variant: str) -> dict:
     future = datetime.fromisoformat(scheduled_at) > datetime.now(ZoneInfo("Asia/Shanghai"))
     entries, manifests = [], {}
     for item in items:
-        directory = PROJECT_CACHE_ROOT / "publishing" / item["run_id"] / item["content_kind"] / str(item["content_part"])
+        directory = Path("cache") / "publishing" / item["run_id"] / item["content_kind"] / str(item["content_part"])
         part = int(item.get("content_part") or 1)
         remote_directory = item["run_id"] + (f"-part{part}" if part > 1 else "")
         prefix = f"runs/finance/{remote_directory}"

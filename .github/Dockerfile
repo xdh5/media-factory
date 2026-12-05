@@ -20,11 +20,10 @@ COPY integrations/media-analysis/src/ integrations/media-analysis/src/
 COPY tools/cloudflare/ tools/cloudflare/
 COPY tools/video/ tools/video/
 COPY tools/publishing/ tools/publishing/
-COPY tools/paths.py tools/task_runner.py tools/
+COPY tools/task_runner.py tools/
 COPY workflows/ workflows/
 COPY .github/scripts/ .github/scripts/
-ENV MEDIA_FACTORY_WORKSPACE=/workspace \
-    MEDIA_PUBLISHER_DIR=/workspace/integrations/media-publisher \
+ENV MEDIA_PUBLISHER_DIR=/workspace/integrations/media-publisher \
     PYTHONSAFEPATH=1
 CMD ["python"]
 

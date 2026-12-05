@@ -1,16 +1,29 @@
 """语言学习自动任务：选择本业务的成片和时间，调用共用发布服务。"""
+
 import asyncio
+from pathlib import Path
 
 from tools.cloudflare.database.production_records import list_production_outputs
-from tools.paths import PROJECT_CACHE_ROOT
-from tools.publishing.production_dates import publish_date_from_run_id, normalize_publish_date
-from workflows.language_learning.steps.files import current_language_outputs, WORKFLOW_ID, video_content_kind
-from workflows.language_learning.infrastructure.languages import learning_mode, normalize_target_languages
-from workflows.language_learning.parameters import VIDEO_FORMATS
 from tools.publishing.account_routes import configured_account_routes
-from tools.publishing.outputs import select_outputs, output_asset
+from tools.publishing.outputs import output_asset, select_outputs
+from tools.publishing.production_dates import (
+    normalize_publish_date,
+    publish_date_from_run_id,
+)
 from tools.publishing.publications import (
-    check_publications, prepare_publications, execute_prepared_publications,
+    check_publications,
+    execute_prepared_publications,
+    prepare_publications,
+)
+from workflows.language_learning.infrastructure.languages import (
+    learning_mode,
+    normalize_target_languages,
+)
+from workflows.language_learning.parameters import VIDEO_FORMATS
+from workflows.language_learning.steps.files import (
+    WORKFLOW_ID,
+    current_language_outputs,
+    video_content_kind,
 )
 
 
@@ -58,7 +71,7 @@ def _schedule_publication(run_id: str, targets: list[str] | None) -> dict:
     routes = configured_account_routes("chinese", WORKFLOW_ID, selected)
     entries = []
     for item in items:
-        directory = PROJECT_CACHE_ROOT / "publishing" / run_id / item["content_kind"] / str(item["content_part"])
+        directory = Path("cache") / "publishing" / run_id / item["content_kind"] / str(item["content_part"])
         video, assets = output_asset(item, directory)
         for route in routes:
             parameters = {"title": item["title"], "description": item.get("hashtags") or "",
@@ -99,14 +112,16 @@ async def check_accounts(publish_date: str, target_languages: list[str]) -> dict
 
 async def produce_day(publish_date: str, target_languages: list[str]) -> dict:
     """领取词包并交付全部语言版本，失败时归还未使用词包。"""
-    from tools.paths import PROJECT_ROOT
+
+    from workflows.language_learning.steps.packs import (
+        language_learning_check_production_output,
+    )
     from workflows.language_learning.workflow import run
-    from workflows.language_learning.steps.packs import language_learning_check_production_output
 
     check = await asyncio.to_thread(language_learning_check_production_output, publish_date, target_languages=target_languages)
     if check["has_output"]:
         return {"status": "skipped", "reason": "所选语言已有成片"}
-    work_dir = PROJECT_ROOT / "cache/github_actions/daily" / publish_date
+    work_dir = Path.cwd() / "cache/github_actions/daily" / publish_date
     work_dir.mkdir(parents=True, exist_ok=True)
     return await run(publish_date, work_dir, target_languages, production_source="github_workflow")
 

@@ -18,7 +18,6 @@
       "env": {
         "PYTHONSAFEPATH": "1",
         "PYTHONUTF8": "1",
-        "MEDIA_FACTORY_WORKSPACE": "${workspaceFolder}",
         "PYTHONPYCACHEPREFIX": "${workspaceFolder}/cache/pycache"
       }
     },
@@ -40,7 +39,6 @@
       "env": {
         "PYTHONSAFEPATH": "1",
         "PYTHONUTF8": "1",
-        "MEDIA_FACTORY_WORKSPACE": "${workspaceFolder}",
         "PYTHONPYCACHEPREFIX": "${workspaceFolder}/cache/pycache"
       }
     },
@@ -62,7 +60,6 @@
       "env": {
         "PYTHONSAFEPATH": "1",
         "PYTHONUTF8": "1",
-        "MEDIA_FACTORY_WORKSPACE": "${workspaceFolder}",
         "PYTHONPYCACHEPREFIX": "${workspaceFolder}/cache/pycache"
       }
     },
@@ -84,7 +81,6 @@
       "env": {
         "PYTHONSAFEPATH": "1",
         "PYTHONUTF8": "1",
-        "MEDIA_FACTORY_WORKSPACE": "${workspaceFolder}",
         "PYTHONPYCACHEPREFIX": "${workspaceFolder}/cache/pycache"
       }
     },
@@ -106,7 +102,6 @@
       "env": {
         "PYTHONSAFEPATH": "1",
         "PYTHONUTF8": "1",
-        "MEDIA_FACTORY_WORKSPACE": "${workspaceFolder}",
         "PYTHONPYCACHEPREFIX": "${workspaceFolder}/cache/pycache"
       }
     }

@@ -1,15 +1,14 @@
 """限制同一工作区的发布并发，并隔离账号与浏览器会话。"""
 
+import time
 from contextlib import ExitStack, contextmanager
 from hashlib import sha256
-import time
+from pathlib import Path
 
 from filelock import FileLock, Timeout
 
-from tools.paths import PROJECT_CACHE_ROOT
-
 MAX_CONCURRENT_PUBLICATIONS = 4
-LOCK_ROOT = PROJECT_CACHE_ROOT / "publishing" / "target-locks"
+LOCK_ROOT = Path("cache") / "publishing" / "target-locks"
 BROWSER_PUBLISH_LOCK = "browser:publisher"
 
 

@@ -1,17 +1,15 @@
 """独立发布批次：进程和完整记录留在本地，不依赖模型轮询。"""
 
-from contextlib import contextmanager, ExitStack
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import uuid
+from contextlib import ExitStack, contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
 
-from tools.paths import PROJECT_CACHE_ROOT, PROJECT_ROOT
-
-BATCH_ROOT = PROJECT_CACHE_ROOT / "publishing" / "batches"
+BATCH_ROOT = Path("cache") / "publishing" / "batches"
 ACTIVE_STATUSES = {"queued", "running"}
 
 
@@ -41,7 +39,7 @@ def process_is_running(pid: int) -> bool:
 
 
 def write_batch(path: Path, data: dict) -> None:
-    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    data["updated_at"] = datetime.now(UTC).isoformat()
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     temporary.replace(path)
@@ -81,7 +79,7 @@ def read_batch(job_path: str) -> dict:
         if not process_is_running(int(pid_path.read_text())):
             data.update(status="interrupted", error={"message": "后台进程已退出，请核对已入库回执后恢复批次"})
             write_batch(path, data)
-    elif data["status"] == "queued" and (datetime.now(timezone.utc) - datetime.fromisoformat(data["updated_at"])).total_seconds() > 30:
+    elif data["status"] == "queued" and (datetime.now(UTC) - datetime.fromisoformat(data["updated_at"])).total_seconds() > 30:
         data.update(status="interrupted", error={"message": "启动器未创建工作进程，尚未执行发布"})
         write_batch(path, data)
     return data
@@ -114,7 +112,7 @@ def start_worker(path: Path, env: dict) -> int:
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
             env={**env, "MEDIA_FACTORY_BATCH_COMMAND": subprocess.list2cmdline(command),
-                 "MEDIA_FACTORY_BATCH_DIRECTORY": str(PROJECT_ROOT),
+                 "MEDIA_FACTORY_BATCH_DIRECTORY": str(Path.cwd()),
                  "MEDIA_FACTORY_BATCH_ENVIRONMENT": json.dumps([f"{key}={value}" for key, value in env.items()])},
             capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW, timeout=30,
         )
@@ -125,7 +123,7 @@ def start_worker(path: Path, env: dict) -> int:
             raise OSError(f"本机进程服务启动批次失败：{created['ReturnValue']}")
         return int(created["ProcessId"])
     with path.with_suffix(".log").open("ab") as output:
-        return subprocess.Popen(command, cwd=PROJECT_ROOT, env=env, stdin=subprocess.DEVNULL,
+        return subprocess.Popen(command, cwd=Path.cwd(), env=env, stdin=subprocess.DEVNULL,
                                 stdout=output, stderr=output, start_new_session=True).pid
 
 

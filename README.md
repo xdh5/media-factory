@@ -31,16 +31,12 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace media-factory uv lock
 | 动漫 | `docker run --rm -i --env-file .env -v "${PWD}/integrations/media-analysis:/app/integrations/media-analysis" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.anime` |
 | [统一发布](mcp/publishing/README.md) | `docker run --rm -i --env-file .env -v "${PWD}/integrations/media-analysis:/app/integrations/media-analysis" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.publishing` |
 | 媒体分析 | `docker run --rm -i --env-file .env -v "${PWD}/integrations/media-analysis:/app/integrations/media-analysis" -v "${PWD}/cache:/app/cache" media-factory python -m media_analysis.mcp.server` |
-| 抖音研究作者 | `docker run --rm -i --env-file .env -v "${PWD}/integrations/media-analysis:/app/integrations/media-analysis" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.douyin_research.server` |
+| 抖音研究作者 | `docker run --rm -i --env-file .env -v "${PWD}/integrations/media-analysis:/app/integrations/media-analysis" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.douyin_research` |
 
 
-工作区包含两个发行包：`media-factory` 提供业务工具、采集接口、Agent、MCP 和生产命令；`media-publisher-python` 提供发布适配。包内静态资源与可写工作目录分离。
+工作区包含两个发行包：`media-factory` 提供业务工具、采集接口、Agent、MCP 和生产命令；`media-publisher-python` 提供发布适配。
 
-运行工作目录通过启动进程的 `MEDIA_FACTORY_WORKSPACE` 指定，默认使用当前目录；相对路径按启动目录解析。生产缓存、成片和临时文件写入该目录的 `cache/`。字体、音乐、模板、提示词和技能通过已安装发行包定位，不从工作目录读取。
-
-```powershell
-$env:MEDIA_FACTORY_WORKSPACE = "D:\MediaFactory"
-```
+从仓库根目录启动。缓存固定保存在 `cache/`，成片在 `cache/output/`，临时文件在 `cache/tmp/`。字体、音乐和音效使用 `tools/video/static/`，提示词与技能直接读取仓库内对应文件。
 
 本地 Docker 镜像包含 Python、FFmpeg、已安装的业务包和包内媒体资源。需要 Agent CLI 时加 `--build-arg INSTALL_AGENT=true`。浏览器发布使用 Publisher 的 Electron 运行环境。
 
@@ -59,7 +55,6 @@ docker run --rm -it --env-file .env -v "${PWD}/integrations/media-analysis:/app/
 | `tools/video/` | 素材下载、字幕、语音合成、图片转视频和静态资源 |
 | `tools/cloudflare/` | 数据库读写和 R2 文件存储 |
 | `tools/publishing/` | MCP 和 GitHub Actions 共用的查重、账号预检、素材准备、发布与回执保存 |
-| `tools/paths.py` | 工作区、数据、缓存和媒体资源路径 |
 | `agent/`、`.agents/skills/` | Agent 运行时与业务技能 |
 | `integrations/` | 随主仓库维护的发布器源码 |
 | `tools/video/static/` | 字体、音乐和音效 |
@@ -83,4 +78,4 @@ Python 字节码缓存统一保存在工作目录的 `cache/pycache/`。Docker�
 
 周生产镜像只安装基础生产与官方发布依赖，不包含 MCP 服务、采集、Agent、桌面或技能。自动任务调用与 MCP 相同的发布服务。MCP 使用 `--extra mcp`，动漫执行镜像使用独立 `anime` 目标。每个日期的语言成片交付 R2 后立即预约发布，已有成片仅补发缺少的平台。
 
-媒体分析由独立子模块 [media-analysis](https://github.com/xdh5/media-analysis) 提供，源码和使用说明位于 `integrations/media-analysis/`。独立使用时在该仓库复制 `.env.example` 为 `.env`；Factory 使用时将同样配置填写到 `integrations/media-analysis/.env`。作者、采集原文与风格档案保存在各自工作目录，不依赖 Factory 数据库。
+媒体分析由独立子模块 [media-analysis](https://github.com/xdh5/media-analysis) 提供，源码和使用说明位于 `integrations/media-analysis/`。独立使用时在该仓库复制 `.env.example` 为 `.env`；Factory 使用时将同样配置填写到 `integrations/media-analysis/.env`。采集原文与蒸馏过程文件保存在媒体分析工作目录；作者名单和最终风格档案保存在 Factory 的 Cloudflare 数据库。

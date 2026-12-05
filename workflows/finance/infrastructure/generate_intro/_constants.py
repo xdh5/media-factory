@@ -1,6 +1,7 @@
 """片头动画、画布和音效参数。"""
 
-from tools.paths import PROJECT_STATIC_ROOT
+from pathlib import Path
+
 from tools.video.image_to_video._constants import SHOT_FPS
 
 # 片头画布固定为 1920x1080。
@@ -31,7 +32,7 @@ CARD_SHADOW_OPACITY = 0.52
 CARD_SHADOW_BLUR = 40
 
 # 音效统一放在tools/video/static/sfx/（提示音效库）
-_STATIC_DIR = PROJECT_STATIC_ROOT / "sfx"
+_STATIC_DIR = Path("tools/video/static") / "sfx"
 SFX_ALERT_PATH = _STATIC_DIR / "shuidi.wav"
 SFX_SHUTTER_PATH = _STATIC_DIR / "shutter.wav"
 SFX_ALERT_SECONDS = SLIDE_IN_SECONDS

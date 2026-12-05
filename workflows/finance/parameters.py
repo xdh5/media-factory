@@ -1,18 +1,18 @@
 """财经生产参数、运行目录和资源位置。"""
 
-from tools.publishing.production_dates import (
-    BEIJING_TIMEZONE as BEIJING_TIMEZONE,
-    normalize_publish_date as normalize_publish_date,
-    production_run_id as production_run_id,
-    publish_date_from_run_id as publish_date_from_run_id,
-)
-
 from pathlib import Path
 
-from tools.paths import (
-    PROJECT_CACHE_ROOT as PROJECT_CACHE_ROOT,
-    PROJECT_OUTPUT_ROOT as PROJECT_OUTPUT_ROOT,
-    PROJECT_TMP_ROOT as PROJECT_TMP_ROOT,
+from tools.publishing.production_dates import (
+    BEIJING_TIMEZONE as BEIJING_TIMEZONE,
+)
+from tools.publishing.production_dates import (
+    normalize_publish_date as normalize_publish_date,
+)
+from tools.publishing.production_dates import (
+    production_run_id as production_run_id,
+)
+from tools.publishing.production_dates import (
+    publish_date_from_run_id as publish_date_from_run_id,
 )
 
 MCP_ID = "finance"
@@ -69,6 +69,6 @@ def production_dirs(run_id: str, content_part: int = 1) -> tuple[Path, Path]:
     part = int(content_part or 1)
     suffix = "" if part <= 1 else f"-part{part}"
     return (
-        PROJECT_CACHE_ROOT / MCP_ID / f"{rid}{suffix}",
-        PROJECT_OUTPUT_ROOT / MCP_ID / f"{rid}{suffix}",
+        Path("cache") / MCP_ID / f"{rid}{suffix}",
+        Path("cache/output") / MCP_ID / f"{rid}{suffix}",
     )

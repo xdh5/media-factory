@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-from tools.paths import PROJECT_CACHE_ROOT, PROJECT_OUTPUT_ROOT
 WORKFLOW_ID = "language_learning"
 
 
@@ -19,7 +18,7 @@ def safe_filename(value: str) -> str:
 def production_dirs(run_id: str) -> tuple[Path, Path]:
     """返回本次生产的缓存目录和输出目录。"""
     rid = str(run_id).strip()
-    return PROJECT_CACHE_ROOT / WORKFLOW_ID / rid, PROJECT_OUTPUT_ROOT / WORKFLOW_ID / rid
+    return Path("cache") / WORKFLOW_ID / rid, Path("cache/output") / WORKFLOW_ID / rid
 
 
 def video_content_kind(learning_mode: str, video_format: str = "standard") -> str:

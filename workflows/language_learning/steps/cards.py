@@ -1,14 +1,20 @@
 """按既定模板制作语言学习卡片。"""
 
-import re, unicodedata
+import re
+import unicodedata
 from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageOps
-from tools.paths import package_resource_path
-from workflows.language_learning.steps.files import safe_filename
+
 from workflows.language_learning.errors.exceptions import CardCompositionError
-from workflows.language_learning.infrastructure.languages import target_language_from_mode, language_name, teaching_language
 from workflows.language_learning.infrastructure.fonts import noto_font
+from workflows.language_learning.infrastructure.languages import (
+    language_name,
+    target_language_from_mode,
+    teaching_language,
+)
 from workflows.language_learning.parameters import CARD_VISUALS
+from workflows.language_learning.steps.files import safe_filename
 
 CARD_CANVAS_SIZE = (1080, 1920)
 SUBJECT_FRAME_ORIGIN = (335, 716)
@@ -17,7 +23,7 @@ CARD_TEXT_LAYOUT = {'topic': (540, 581, 54), 'teaching': (540, 1046, 43), 'targe
 
 _CARD_DECORATION_LAYOUT = {'zh': {'icon_box': (347, 212, 92, 92), 'nickname_position': (465, 258), 'nickname_font_size': 40, 'flag_box': (428, 386, 224, 137)}, 'ko': {'icon_box': (408, 181, 108, 94), 'nickname_position': (513, 230), 'nickname_font_size': 40, 'flag_box': (434, 377, 211, 136)}}
 
-_TEMPLATE_ROOT = package_resource_path("workflows", "language_learning", "infrastructure", "static")
+_TEMPLATE_ROOT = (Path('workflows/language_learning/infrastructure/static'))
 
 
 _SUBJECT_FRAME_BOX = (

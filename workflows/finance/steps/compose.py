@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
-from .toutiao_assets import prepare_toutiao_assets
-from .youtube_short import produce_youtube_short
+import json
+from datetime import UTC, datetime
 from pathlib import Path
-from tools.paths import PROJECT_ROOT, PROJECT_STATIC_ROOT
+
+from tools.cloudflare.database.production_records import commit_production_outputs
+from tools.cloudflare.database.topic_history import record_topic_usage as commit_topic
+from workflows.finance.errors.exceptions import WorkflowStepError
+from workflows.finance.infrastructure.scripts import mark_source_script_used
+from workflows.finance.infrastructure.video_composer import (
+    compose_finance_video,
+    safe_filename,
+)
 from workflows.finance.infrastructure.video_composer._defaults import (
     DEFAULT_HOOK_SUBTITLE_POSITION,
     DEFAULT_HOOK_TITLE_DARK_OUTLINE,
@@ -19,31 +27,26 @@ from workflows.finance.infrastructure.video_composer._defaults import (
     DEFAULT_SUBTITLE_POSITION,
     DEFAULT_SUBTITLE_STYLE,
 )
-from workflows.finance.errors.exceptions import WorkflowStepError
-from workflows.finance.steps.video_effects import (
-    _hook_title_lines_override,
-    _with_display_text,
-    _hook_layer,
-    _render_first_shot_cached,
-)
-import json
-import shutil
-from datetime import datetime, timezone
-from workflows.finance.steps.cover import restore_cover_image
-from tools.cloudflare.database.production_records import commit_production_outputs
-from tools.cloudflare.database.topic_history import record_topic_usage as commit_topic
-from workflows.finance.infrastructure.video_composer import compose_finance_video, safe_filename
 from workflows.finance.parameters import (
     CONTENT_KIND,
     MCP_ID,
     TOPIC_DEDUPLICATION_DAYS,
-    publish_date_from_run_id,
     VIDEO_SIZE,
+    publish_date_from_run_id,
 )
+from workflows.finance.steps.cover import restore_cover_image
 from workflows.finance.steps.drafts import load_draft, save_source_usage
+from workflows.finance.steps.materials import _apply_material, _load_saved_storyboard
 from workflows.finance.steps.storyboard import load_prepared_tts, parse_storyboard
-from workflows.finance.steps.materials import _load_saved_storyboard, _apply_material
-from workflows.finance.infrastructure.scripts import mark_source_script_used
+from workflows.finance.steps.video_effects import (
+    _hook_layer,
+    _hook_title_lines_override,
+    _render_first_shot_cached,
+    _with_display_text,
+)
+
+from .toutiao_assets import prepare_toutiao_assets
+from .youtube_short import produce_youtube_short
 
 
 def _positive_int(value, field: str) -> int:
@@ -108,8 +111,8 @@ def _production_config(config: dict) -> dict:
     bgm = Path(bgm_path)
     if not bgm.is_absolute():
         resource_prefix = Path("tools/video/static")
-        bgm = (PROJECT_STATIC_ROOT / bgm.relative_to(resource_prefix)
-               if bgm.is_relative_to(resource_prefix) else PROJECT_ROOT / bgm)
+        bgm = (Path("tools/video/static") / bgm.relative_to(resource_prefix)
+               if bgm.is_relative_to(resource_prefix) else Path.cwd() / bgm)
     return {
         "bgm_path": bgm,
         "bgm_gain": bgm_gain,
@@ -275,7 +278,7 @@ def finish_finance_video(
     publish_copy_path.write_text(publish_copy + "\n", encoding="utf-8")
     source_hook_path.write_text(str(draft.get("source_hook") or "").strip() + "\n", encoding="utf-8")
 
-    created_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    created_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
     manifest = {
         "status": "produced",
         "line": MCP_ID,

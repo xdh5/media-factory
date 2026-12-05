@@ -40,7 +40,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
         uv sync --locked --no-editable --no-dev --reinstall-package media-factory --extra mcp --extra publishing; \
     fi
 ENV MEDIA_ANALYSIS_WORKSPACE=/app/integrations/media-analysis \
-    MEDIA_FACTORY_WORKSPACE=/app \
     MEDIA_PUBLISHER_DIR=/app/integrations/media-publisher \
     PYTHONSAFEPATH=1
 WORKDIR /app

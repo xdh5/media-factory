@@ -2,7 +2,6 @@
 
 import os
 from pathlib import Path
-from tools.paths import PROJECT_INTEGRATIONS_ROOT
 
 MEDIA_PUBLISHER_EXECUTABLE_ENV = "MEDIA_PUBLISHER_EXECUTABLE"
 MEDIA_PUBLISHER_DIR_ENV = "MEDIA_PUBLISHER_DIR"
@@ -16,7 +15,7 @@ MEDIA_PUBLISHER_CODE_PLATFORMS = {
 
 def media_publisher_root() -> Path:
     """读取 Publisher 的安装目录。"""
-    return Path(os.getenv(MEDIA_PUBLISHER_DIR_ENV) or PROJECT_INTEGRATIONS_ROOT / "media-publisher").resolve()
+    return Path(os.getenv(MEDIA_PUBLISHER_DIR_ENV) or Path("integrations") / "media-publisher").resolve()
 
 
 def media_publisher_executable() -> str:

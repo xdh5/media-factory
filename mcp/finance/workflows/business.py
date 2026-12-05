@@ -1,23 +1,28 @@
 """财经定稿与视频生产的业务入口。"""
 from __future__ import annotations
 
-import workflows.finance.workflow as _production
-
-from pathlib import Path
 import hashlib
+from pathlib import Path
 
-from . import articles as a, editorial as e
+from media_factory_mcp.finance.resources.reference_image import (
+    image_generation_reference,
+)
+from PIL import Image
+
+import workflows.finance.workflow as _production
+from tools.cloudflare.r2_files import upload_file
 from workflows.finance.errors.exceptions import WorkflowStepError
+from workflows.finance.infrastructure.scripts import list_editorial_drafts
+from workflows.finance.infrastructure.storyboard_images import (
+    save_storyboard_images,
+    storyboard_hash,
+)
 from workflows.finance.parameters import (
     normalize_publish_date,
-    PROJECT_CACHE_ROOT,
 )
-from media_factory_mcp.finance.resources.reference_image import image_generation_reference
-from workflows.finance.infrastructure.scripts import list_editorial_drafts
-from workflows.finance.infrastructure.storyboard_images import save_storyboard_images, storyboard_hash
-from tools.paths import package_resource_path
-from tools.cloudflare.r2_files import upload_file
-from PIL import Image
+
+from . import articles as a
+from . import editorial as e
 
 
 def finance_get_config() -> dict:
@@ -49,11 +54,11 @@ def finance_manage_cover(aweme_id: str, image_paths: dict[str, str] | None = Non
         return {"aweme_id": aweme_id, "topic": editorial["topic"], "article": editorial["article"],
                 "title": editorial["title"], "short_title": editorial["short_title"],
                 "highlighted_words": editorial["cover_highlights"],
-                "reference_image_paths": [str(package_resource_path("media_factory_mcp", "finance", "resources", name))
+                "reference_image_paths": [str(Path('mcp/finance/resources') / name)
                                           for name in ("cover-style-reference.png", "storyboard-style-reference.png")],
-                "instructions": package_resource_path("media_factory_mcp", "finance", "prompts", "cover-image.md").read_text(encoding="utf-8"),
+                "instructions": (Path('mcp/finance/prompts/cover-image.md')).read_text(encoding="utf-8"),
                 "image_requests": [{"id": orientation, "aspect_ratio": f"{width}:{height}",
-                                    "output_path": str(PROJECT_CACHE_ROOT / "finance" / "covers" / aweme_id / f"cover-{orientation}.png")}
+                                    "output_path": str(Path("cache") / "finance" / "covers" / aweme_id / f"cover-{orientation}.png")}
                                    for orientation, (width, height) in ratios.items()]}
     if set(image_paths) != set(ratios):
         raise WorkflowStepError("请同时提交landscape（4:3）、portrait（3:4）、widescreen（16:9）三张封面")
@@ -84,7 +89,7 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
             raise WorkflowStepError(f"本稿需要 {len(rows)} 张分镜图片")
         return save_storyboard_images(aweme_id, editorial["storyboard"],
                                       {f"shot-{i:03d}": path for i, path in enumerate(image_paths, 1)})
-    image_root = PROJECT_CACHE_ROOT / "finance" / "storyboard-images" / aweme_id / storyboard_hash(editorial["storyboard"])
+    image_root = Path("cache") / "finance" / "storyboard-images" / aweme_id / storyboard_hash(editorial["storyboard"])
     image_root.mkdir(parents=True, exist_ok=True)
     narration = [row for row in editorial["article"].splitlines() if row.strip()]
     return {"aweme_id": aweme_id, "image_generation_reference": image_generation_reference(),

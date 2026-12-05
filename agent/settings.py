@@ -3,8 +3,10 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
+
 from dotenv import load_dotenv
-from tools.paths import PROJECT_ROOT as ROOT
+
+ROOT = Path.cwd()
 
 load_dotenv(ROOT / ".env")
 

@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
-from tools.paths import package_resource_path
-
-import re
-
-from workflows.language_learning.infrastructure.languages import normalize_target_languages
-from media_factory_mcp.language_learning.tools.schemas import MultilingualVocabulary
 import json
-from workflows.language_learning.errors.exceptions import InvalidVocabularyError
-from media_factory_mcp.language_learning.services.vocabulary import PACK_WORD_COUNT
+import re
+from pathlib import Path
 
-_PROMPTS_DIR = package_resource_path("media_factory_mcp", "language_learning", "prompts")
+from media_factory_mcp.language_learning.services.vocabulary import PACK_WORD_COUNT
+from media_factory_mcp.language_learning.tools.schemas import MultilingualVocabulary
+
+from workflows.language_learning.errors.exceptions import InvalidVocabularyError
+from workflows.language_learning.infrastructure.languages import (
+    normalize_target_languages,
+)
+
+_PROMPTS_DIR = (Path('mcp/language_learning/prompts'))
 
 
 def _read_prompt(name: str) -> str:

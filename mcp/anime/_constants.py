@@ -1,8 +1,8 @@
 """动漫拼接 MCP 常量。"""
 
-from tools.paths import PROJECT_OUTPUT_ROOT, PROJECT_ROOT as PROJECT_ROOT
+from pathlib import Path
 
-OUTPUT_ROOT = PROJECT_OUTPUT_ROOT / "anime"
+OUTPUT_ROOT = Path("cache/output") / "anime"
 
 # 按三小时估算段数，只在完整剧集边界均衡分段，保全剧集优先。
 MAX_PART_SECONDS = 3 * 60 * 60

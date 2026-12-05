@@ -7,9 +7,10 @@ import os
 import sys
 from pathlib import Path
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
 from dotenv import load_dotenv
+from mcp.client.stdio import stdio_client
+
+from mcp import ClientSession, StdioServerParameters
 
 
 def payload(result):
@@ -27,8 +28,8 @@ async def main():
     parser.add_argument("--result-file", required=True, type=Path)
     args = parser.parse_args()
     parameters = json.loads(args.arguments_file.read_text(encoding="utf-8-sig"))
-    from tools.paths import PROJECT_ROOT
-    root = PROJECT_ROOT
+
+    root = Path.cwd()
     load_dotenv(root / ".env")
     environment = dict(os.environ)
     # 宿主机绝对路径不能直接在容器内读取；优先使用同一工作区挂载的凭据文件。

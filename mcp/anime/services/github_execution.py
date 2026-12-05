@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
 import configparser
+import hashlib
 import json
 import os
 import re
@@ -13,10 +13,9 @@ from pathlib import Path
 
 import requests
 
-
-from .._constants import PROJECT_ROOT, SEGMENTATION_DURATION, SEGMENTATION_EPISODES
+from .._constants import SEGMENTATION_DURATION, SEGMENTATION_EPISODES
 from .._errors import AnimeError
-from .media_artifacts import file_sha256, write_json, load_manifest
+from .media_artifacts import file_sha256, load_manifest, write_json
 from .segmentation import planned_part_count
 from .youtube_assets import require_host_thumbnail
 from .youtube_metadata import part_title, validate_copy
@@ -26,11 +25,11 @@ WORKFLOW = "publish-anime-youtube.yml"
 
 def _repository() -> str:
     if shutil.which("git"):
-        remote = subprocess.run(["git", "remote", "get-url", "origin"], cwd=PROJECT_ROOT,
+        remote = subprocess.run(["git", "remote", "get-url", "origin"], cwd=Path.cwd(),
                                 check=True, capture_output=True, text=True).stdout.strip()
     else:
         configuration = configparser.ConfigParser(interpolation=None)
-        configuration.read(PROJECT_ROOT / ".git" / "config", encoding="utf-8")
+        configuration.read(Path.cwd() / ".git" / "config", encoding="utf-8")
         remote = configuration.get('remote "origin"', "url", fallback="")
     match = re.fullmatch(r"(?:git@github\.com:|https://github\.com/)([^/]+/[^/]+?)(?:\.git)?", remote)
     if not match:
