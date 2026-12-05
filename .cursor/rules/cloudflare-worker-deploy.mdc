@@ -1,14 +1,14 @@
 ---
 description: 修改 Cloudflare Worker 后必须在同一轮重新部署
-globs: ops/cloudflare/d1-data-api/**
+globs: tools/cloudflare/d1-data-api/**
 alwaysApply: false
 ---
 
 # Worker 改动必须同时部署
 
-修改 `ops/cloudflare/d1-data-api` 的源码、迁移或 `wrangler.jsonc` 后，同一轮必须部署，不能只提交代码。
+修改 `tools/cloudflare/d1-data-api` 的源码、迁移或 `wrangler.jsonc` 后，同一轮必须部署，不能只提交代码。
 
-在 `ops/cloudflare/d1-data-api` 执行：
+在 `tools/cloudflare/d1-data-api` 执行：
 
 ```powershell
 npx wrangler deploy

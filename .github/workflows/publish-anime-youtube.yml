@@ -79,9 +79,9 @@ jobs:
         shell: bash
         run: |
           if [ "$VERIFY_AUTH_ONLY" = "true" ]; then
-            python -m ops.anime.execute_github_package --verify-auth-only
+            python -m media_factory_mcp.anime.runner.execute_github_package --verify-auth-only
           else
-            python -m ops.anime.execute_github_package --execution-id "$EXECUTION_ID"
+            python -m media_factory_mcp.anime.runner.execute_github_package --execution-id "$EXECUTION_ID"
           fi
 
       - name: 保留执行诊断和平台回执

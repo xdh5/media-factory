@@ -9,7 +9,7 @@
 **/*.egg-info
 **/.ruff_cache
 **/.pytest_cache
-**/.wrangler
+**/.wrangler*
 /.workbuddy
 
 # 本地数据、依赖和构建产物

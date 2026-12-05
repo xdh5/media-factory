@@ -32,7 +32,6 @@ CMD ["python"]
 FROM runtime AS anime
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 COPY mcp/anime/ mcp/anime/
-COPY ops/anime/ ops/anime/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable --no-dev --reinstall-package media-factory --extra anime --extra publishing
 

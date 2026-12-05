@@ -15,3 +15,10 @@ YouTube 上传、账号授权、上传标记和结果查找统一使用 Publishe
 11. Action 返回 dispatched 仅代表已触发，按需用 `anime_get_task(execution_id=...)` 查询；不用持续在线轮询。全部分段取得视频 ID 且回执持久化即成功，不等待 YouTube 转码。重跑同一执行只恢复未完成工作，不能重复上传成功项。
 
 任务结果保留原始阶段、异常、产物路径和最终链接。下载、拼接和发布必须复用 MCP，不自行执行替代脚本。不要求动漫计划发布日期，不触发其他平台发布。
+
+
+## GitHub 执行与恢复
+
+动漫下载、拼接和发布的执行脚本位于 `runner/`。GitHub Actions 通过 `python -m media_factory_mcp.anime.runner.execute_github_package` 执行已准备好的任务。
+
+执行目录里的 `youtube-upload-attempt-*.json` 记录已开始的上传，`youtube-receipt-*.json` 保存平台返回的视频编号。中断后用同一个执行编号重跑，复用已下载文件和已确认的发布结果。上传结果不明确时，先到 YouTube Studio 核对对应频道和视频，再处理上传标记。

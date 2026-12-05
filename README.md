@@ -62,7 +62,6 @@ docker run --rm -it --env-file .env -v "${PWD}/integrations/media-analysis:/app/
 | `tools/paths.py` | 工作区、数据、缓存和媒体资源路径 |
 | `agent/`、`.agents/skills/` | Agent 运行时与业务技能 |
 | `integrations/` | 随主仓库维护的发布器源码 |
-| `ops/` | GitHub Runner、Cloudflare Worker 及运维入口 |
 | `tools/video/static/` | 字体、音乐和音效 |
 
 Agent 执行记录放在 `agent/data/`，媒体分析资料放在 `integrations/media-analysis/data/`。生产中间文件在 `cache/`，成片在 `cache/output/`，临时文件在 `cache/tmp/`。运行数据不提交到 Git。
@@ -72,7 +71,7 @@ Agent 执行记录放在 `agent/data/`，媒体分析资料放在 `integrations/
 - [财经视频制作](workflows/finance/README.md)
 - [媒体分析 MCP：作者、采集与四平台热点](integrations/media-analysis/README.md)
 - [Agent 使用说明](agent/README.md)
-- [生产与部署运维](ops/README.md)
+- [Cloudflare 数据接口与部署](tools/cloudflare/d1-data-api/README.md)
 
 ## 许可证
 

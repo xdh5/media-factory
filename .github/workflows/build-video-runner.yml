@@ -27,7 +27,7 @@ on:
       - tools/**
       - integrations/media-analysis
       - integrations/media-analysis/**
-      - ops/anime/**
+      - mcp/anime/**
       - .github/scripts/**
       - integrations/media-publisher/**
       - integrations/media-publisher

@@ -27,7 +27,6 @@ COPY tools/ tools/
 COPY agent/ agent/
 COPY mcp/ mcp/
 COPY workflows/ workflows/
-COPY ops/anime/ ops/anime/
 COPY .github/scripts/ .github/scripts/
 COPY .agents/skills/ .agents/skills/
 ARG INSTALL_AGENT=false

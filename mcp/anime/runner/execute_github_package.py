@@ -26,7 +26,7 @@ from tools.cloudflare.r2_files import download_file, upload_file
 from tools.cloudflare.r2_files.storage import _client, _settings
 from tools.publishing.account_routes import resolve_account_group
 from media_analysis.services.download_video import download
-from ops.anime.download_checkpoint import CheckpointUploader
+from media_factory_mcp.anime.runner.download_checkpoint import CheckpointUploader
 
 
 def verify_authorization() -> None:

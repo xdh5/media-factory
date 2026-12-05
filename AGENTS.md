@@ -6,7 +6,7 @@
 2. 目录、文件、函数等命名必须语义完整，需要参考其他文件命名。
 
 ## Cloudflare Worker
-1. 修改 `ops/cloudflare/d1-data-api` 的源码、迁移或 `wrangler.jsonc` 后，必须在同一轮重新部署，不能只提交代码。
+1. 修改 `tools/cloudflare/d1-data-api` 的源码、迁移或 `wrangler.jsonc` 后，必须在同一轮重新部署，不能只提交代码。
 2. 在该目录执行 `npx wrangler deploy`。新增迁移时，先执行 `npx wrangler d1 migrations apply media-factory --remote`，再部署。
 3. 部署成功并确认版本号后，本次修改才算完成。
 
