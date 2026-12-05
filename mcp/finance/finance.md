@@ -10,7 +10,6 @@
 | finance_manage_storyboard_images | 分镜生图任务和登记 |
 | finance_start_production | 配音、合成与交付 |
 | finance_get_task / finance_get_inventory | 任务进度与库存 |
-| finance_match_douyin_drafts | 将抖音研究的作品数据关联财经发布记录与定稿 |
 | finance_manage_author_styles | 读取本地作者风格及财经写作上下文 |
 
 工具在workflows按业务组合services及既有工作流；实际工具以注册清单为准。内部提示和校验函数保留为业务实现，不单独暴露。公共规则放在 config/server.py，具体交互见项目 collect-finance-copy 和 produce-finance-video 技能。

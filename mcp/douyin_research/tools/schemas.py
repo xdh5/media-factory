@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, JsonValue, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
 AuthorAction = Literal["list", "add", "remove"]
 ProfileUrl = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
@@ -44,3 +44,45 @@ class AuthorStyleSaveResult(BaseModel):
     profile_url: str = Field(description="作者库中的主页")
     sample_count: int = Field(description="本次蒸馏使用的作品数量")
     is_default: bool = Field(description="是否设为默认作者")
+
+
+class DouyinWorkInput(BaseModel):
+    """抖音研究 MCP 返回的作品及平台指标。"""
+
+    model_config = ConfigDict(extra="allow")
+
+    work_id: str = Field(description="抖音作品 ID")
+    title: str = Field(description="作品标题")
+    published_at: str = Field(description="作品发布时间，需包含时区")
+
+
+class PublicationRecord(BaseModel):
+    """与抖音作品匹配的平台发布记录。"""
+
+    publication_id: str = Field(description="发布记录 ID")
+    business_line: str = Field(description="发布记录所属业务线")
+    run_id: str = Field(description="生产批次")
+    content_part: int = Field(description="内容分段序号")
+    account_id: str = Field(description="平台账号 ID")
+    title: str = Field(description="发布标题")
+    publish_at: str = Field(description="计划或实际发布时间")
+    status: str = Field(description="发布状态")
+    external_id: str | None = Field(description="平台作品 ID")
+    external_url: str | None = Field(description="平台作品链接")
+
+
+class DouyinWorkPublicationMatch(BaseModel):
+    """单条抖音作品的发布记录匹配结果。"""
+
+    work: DouyinWorkInput = Field(description="原始作品数据，保留平台指标")
+    match_status: Literal["matched", "publication_missing", "publication_ambiguous"] = Field(description="匹配、没有发布记录或存在多条候选记录")
+    matched_by: Literal["work_id", "title_and_beijing_date"] | None = Field(description="按作品 ID 或标题与北京时间日期匹配")
+    publication: PublicationRecord | None = Field(description="匹配到的发布记录")
+
+
+class DouyinPublicationMatchResult(BaseModel):
+    """抖音作品与发布记录的匹配结果。"""
+
+    work_count: int = Field(description="提交的作品数量")
+    matched_count: int = Field(description="成功匹配的作品数量")
+    works: list[DouyinWorkPublicationMatch] = Field(description="逐条作品匹配结果")
