@@ -17,15 +17,10 @@ COPY pyproject.toml uv.lock LICENSE ./
 COPY integrations/media-publisher/src/publishing_backend/ integrations/media-publisher/src/publishing_backend/
 COPY integrations/media-analysis/pyproject.toml integrations/media-analysis/uv.lock integrations/media-analysis/README.md integrations/media-analysis/LICENSE integrations/media-analysis/
 COPY integrations/media-analysis/src/ integrations/media-analysis/src/
-COPY tools/database/ tools/database/
-COPY tools/r2_files/ tools/r2_files/
-COPY tools/generate_shot/ tools/generate_shot/
-COPY tools/generate_stock_video/ tools/generate_stock_video/
-COPY tools/generate_subtitles/ tools/generate_subtitles/
-COPY tools/generate_tts/ tools/generate_tts/
-COPY mcp/publishing/services/ mcp/publishing/services/
-COPY tools/static/ tools/static/
-COPY tools/paths.py tools/resources.py tools/production_dates.py tools/task_runner.py tools/
+COPY tools/cloudflare/ tools/cloudflare/
+COPY tools/video/ tools/video/
+COPY tools/publishing/ tools/publishing/
+COPY tools/paths.py tools/task_runner.py tools/
 COPY workflows/ workflows/
 COPY .github/scripts/ .github/scripts/
 ENV MEDIA_FACTORY_WORKSPACE=/workspace \

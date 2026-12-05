@@ -5,8 +5,6 @@ from importlib import import_module
 
 from mcp.server.fastmcp import FastMCP
 
-from tools.runtime_profile import publishing_enabled
-
 warnings.filterwarnings("ignore", message=r"Field 'lifespan' has an incomplete definition.*")
 
 
@@ -19,8 +17,7 @@ _TOOL_MODULES = (
     "batch_status",
 )
 
-if publishing_enabled():
-    for module in _TOOL_MODULES:
-        import_module(f"{__package__}.tools.{module}")
-    for module in ("records", "preparation"):
-        import_module(f"{__package__}.tools.{module}").register_tools(mcp)
+for module in _TOOL_MODULES:
+    import_module(f"{__package__}.tools.{module}")
+for module in ("records", "preparation"):
+    import_module(f"{__package__}.tools.{module}").register_tools(mcp)

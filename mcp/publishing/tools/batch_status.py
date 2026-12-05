@@ -1,7 +1,7 @@
 """查看发布任务进度。"""
 
 from ..server import mcp
-from ..services.batches import batch_status
+from tools.publishing.batches import batch_status
 
 
 @mcp.tool()

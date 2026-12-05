@@ -1,15 +1,15 @@
 """语言学习自动任务：选择本业务的成片和时间，调用共用发布服务。"""
 import asyncio
 
-from tools.database.production_records import list_production_outputs
+from tools.cloudflare.database.production_records import list_production_outputs
 from tools.paths import PROJECT_CACHE_ROOT
-from tools.production_dates import publish_date_from_run_id, normalize_publish_date
+from tools.publishing.production_dates import publish_date_from_run_id, normalize_publish_date
 from workflows.language_learning.steps.files import current_language_outputs, WORKFLOW_ID, video_content_kind
 from workflows.language_learning.infrastructure.languages import learning_mode, normalize_target_languages
 from workflows.language_learning.parameters import VIDEO_FORMATS
-from media_factory_mcp.publishing.services.account_routes import configured_account_routes
-from media_factory_mcp.publishing.services.outputs import select_outputs, output_asset
-from media_factory_mcp.publishing.services.publications import (
+from tools.publishing.account_routes import configured_account_routes
+from tools.publishing.outputs import select_outputs, output_asset
+from tools.publishing.publications import (
     check_publications, prepare_publications, execute_prepared_publications,
 )
 
@@ -86,7 +86,7 @@ async def schedule_publication(run_id: str, *, targets: list[str] | None = None)
 
 async def check_accounts(publish_date: str, target_languages: list[str]) -> dict:
     """仅核验本次待发布平台对应的官方账号。"""
-    from media_factory_mcp.publishing.services.account_routes import resolve_account_group
+    from tools.publishing.account_routes import resolve_account_group
 
     plan = await asyncio.to_thread(get_publish_plan, publish_date, target_languages)
     targets = plan["publish_targets"] if plan["should_generate"] else plan["pending_targets"]

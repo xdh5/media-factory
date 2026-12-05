@@ -1,6 +1,6 @@
 """通用发布查重和参数准备工具。"""
 
-from ..services.publications import prepare_publications
+from tools.publishing.publications import prepare_publications
 
 
 def register_tools(mcp) -> None:
@@ -27,7 +27,7 @@ def register_tools(mcp) -> None:
             将整份结果作为 publishing_start_batch 的 prepared 参数提交。全部账号通过才传输素材，失败返回 blocked、
             问题账号和检测错误。所有项均已发布时返回空清单，不检查账号或下载。
         """
-        from media_factory_mcp.publishing.services._errors import PublishAccountGroupError
+        from tools.publishing._errors import PublishAccountGroupError
         try:
             return prepare_publications(entries)
         except PublishAccountGroupError as error:

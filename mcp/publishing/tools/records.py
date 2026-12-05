@@ -1,7 +1,7 @@
 """查询成片和已发布记录。"""
 
-from tools.database.production_records import list_production_outputs
-from tools.database.publication_records import list_publication_records
+from tools.cloudflare.database.production_records import list_production_outputs
+from tools.cloudflare.database.publication_records import list_publication_records
 
 
 def register_tools(mcp) -> None:

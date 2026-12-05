@@ -1,7 +1,7 @@
 """提交通用发布清单。"""
 
 from ..server import mcp
-from ..services.batches import start_batch
+from tools.publishing.batches import start_batch
 
 
 @mcp.tool()

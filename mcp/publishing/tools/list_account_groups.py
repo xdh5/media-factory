@@ -1,7 +1,7 @@
 """查看 Publisher 中配置的发布账号。"""
 
 from ..server import mcp
-from ..services.accounts import list_account_groups
+from tools.publishing.accounts import list_account_groups
 
 
 @mcp.tool()

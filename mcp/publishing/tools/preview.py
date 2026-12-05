@@ -1,7 +1,7 @@
 """预览明确的发布清单。"""
 
 from ..server import mcp
-from ..services.publications import preview_publications
+from tools.publishing.publications import preview_publications
 
 
 @mcp.tool()

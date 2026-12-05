@@ -37,17 +37,6 @@ class TaskNotFoundError(Exception):
         self.task_ref = task_ref
 
 
-class TaskAlreadyRunningError(Exception):
-    """同一步骤已有进行中的任务。"""
-
-    def __init__(self, task_id: str, step: str):
-        super().__init__(
-            f"步骤 {step} 已有进行中的任务：{task_id}；请用 poll_task 轮询，勿重复 start"
-        )
-        self.task_id = task_id
-        self.step = step
-
-
 def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
