@@ -1,6 +1,6 @@
 """财经分镜生图的宿主参考资源。"""
 
-from tools.resources import package_resource_path
+from tools.paths import package_resource_path
 
 
 def storyboard_reference_path():

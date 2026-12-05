@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from tools.resources import package_resource_path
-from tools.production_dates import publish_date_from_run_id
+from tools.paths import package_resource_path
+from tools.publishing.production_dates import publish_date_from_run_id
 from workflows.language_learning.steps.files import production_dirs
 from workflows.language_learning.errors.exceptions import VocabularyVideoError
 from workflows.language_learning.steps.compose import _one_mode, _one_quiz_mode

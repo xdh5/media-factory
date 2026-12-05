@@ -43,14 +43,14 @@ def main() -> None:
     if arguments.workflow == "finance_render":
         if not arguments.aweme_id.strip() or not arguments.publish_date:
             parser.error("finance_render 必须指定 aweme-id 和 publish-date")
-        from workflows.finance.production import run
+        from workflows.finance.workflow import run
         result = asyncio.run(run(arguments.publish_date, aweme_id=arguments.aweme_id,
                                  production_source="github_workflow"))
         payload = {"status": "succeeded", "run_id": result["manifest"]["run_id"], "r2": result["r2"]}
     elif arguments.workflow in {"finance_preflight", "language_learning_preflight"}:
         business_line = "finance" if arguments.workflow == "finance_preflight" else "language_learning"
         from ._dates import resolve_publish_date
-        from workflows.finance.tools.drafts import finance_get_automation_plan
+        from workflows.finance.steps.drafts import finance_get_automation_plan
 
         publish_date = resolve_publish_date(arguments.publish_date, arguments.default_days_ahead)
         if business_line == "finance":

@@ -5,21 +5,21 @@ from pathlib import Path
 from PIL import ImageFont
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTFont
-from workflows.finance.tools.video_composer._size import parse_size
-from tools.generate_subtitles import generate_subtitles
-from tools.generate_subtitles._constants import SUBTITLE_FONT_DIRECTORY
+from workflows.finance.infrastructure.video_composer._size import parse_size
+from tools.video.subtitle import generate_subtitles
+from tools.video.subtitle._constants import SUBTITLE_FONT_DIRECTORY
 from workflows.finance.parameters import VIDEO_SIZE, MCP_ID
 from workflows.finance.errors.exceptions import WorkflowStepError
-from workflows.finance.tools.drafts import bare_text
-from workflows.finance.tools.storyboard import display_subtitle_text
-from workflows.finance.tools.subtitle_pages import paginate_subtitle
+from workflows.finance.steps.drafts import bare_text
+from workflows.finance.steps.storyboard import display_subtitle_text
+from workflows.finance.steps.subtitle_pages import paginate_subtitle
 import hashlib, json, random
-from tools.generate_shot._constants import SFX_ALERT_GAIN, SFX_SHUTTER_GAIN, SFX_SHUTTER_PATH
-from tools.generate_shot import (
+from workflows.finance.infrastructure.generate_intro._constants import SFX_ALERT_GAIN, SFX_SHUTTER_GAIN, SFX_SHUTTER_PATH
+from tools.video.image_to_video import ShotToolError
+from workflows.finance.infrastructure.generate_intro import (
     INTRO_RENDERER_VERSION,
     SFX_ALERT_PATH,
-    ShotToolError,
-    generate_shot_from_intro,
+    generate_intro,
 )
 
 
@@ -350,13 +350,11 @@ def _render_first_shot_cached(
         seed = "|".join([MCP_ID, shot["id"]] + [_hash_file(path) for path in pool])
         page_images = _pick_page_flip_images(pool, shot["image_path"], seed)
     metadata_path = segment_path.with_suffix(".json")
-    follow_video = str(shot.get("intro_video_path") or "").strip()
     payload = {
         "version": 5,
         "intro": intro,
         "intro_renderer_version": INTRO_RENDERER_VERSION,
         "image_sha256": _hash_file(shot["image_path"]),
-        "follow_video_sha256": _hash_file(follow_video) if follow_video else "",
         "page_image_sha256": [_hash_file(path) for path in page_images],
         "sfx_sha256": _hash_file(sfx_path) if intro == "page_flip" and sfx_path and sfx_path.is_file() else None,
         "alert_sha256": _hash_file(SFX_ALERT_PATH) if intro == "slide_in_shutter" and SFX_ALERT_PATH.is_file() else None,
@@ -378,7 +376,7 @@ def _render_first_shot_cached(
     try:
         if intro == "page_flip" and (sfx_path is None or not Path(sfx_path).is_file()):
             raise WorkflowStepError("片头音效不存在，请在 production_config.intro_sfx_path 指向实际文件")
-        rendered = generate_shot_from_intro(
+        rendered = generate_intro(
             intro,
             segment_path,
             duration=shot["duration"],
@@ -386,7 +384,6 @@ def _render_first_shot_cached(
             image_paths=page_images or None,
             sfx_path=sfx_path,
             motion=shot.get("motion"),
-            video_path=follow_video or None,
         )
     except ShotToolError as extra:
         raise WorkflowStepError(extra.message, extra.details) from extra

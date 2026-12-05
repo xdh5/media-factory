@@ -3,8 +3,8 @@
 import hashlib
 from pathlib import Path
 
-from tools.database.client import _request
-from tools.r2_files import download_file, upload_file
+from tools.cloudflare.database.client import _request
+from tools.cloudflare.r2_files import download_file, upload_file
 
 
 def storyboard_hash(storyboard: str) -> str:

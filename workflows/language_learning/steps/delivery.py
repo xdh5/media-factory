@@ -3,12 +3,13 @@
 from __future__ import annotations
 import json
 from pathlib import Path
-from tools.r2_files import upload_file, upload_manifest
-from tools.database.production_records import commit_production_outputs
-from tools.database.topic_history import record_topic_usage as commit_topic
+from tools.cloudflare.r2_files import upload_file, upload_manifest
+from tools.cloudflare.database.production_records import commit_production_outputs
+from workflows.language_learning.infrastructure.vocabulary import record_vocabulary_usage
 from workflows.language_learning.steps.files import WORKFLOW_ID
 from workflows.language_learning.steps.files import video_content_kind, video_production_id
-from tools.database._constants import DEFAULT_DEDUPLICATION_DAYS, DEFAULT_WORD_HISTORY_DAYS
+from tools.cloudflare.database._constants import DEFAULT_DEDUPLICATION_DAYS
+from workflows.language_learning.infrastructure.vocabulary import DEFAULT_WORD_HISTORY_DAYS
 from workflows.language_learning.errors.exceptions import PublishError
 from workflows.language_learning.infrastructure.languages import target_language_from_mode, language_name
 from workflows.language_learning.steps.packs import build_database_word_entries
@@ -247,8 +248,7 @@ def _commit_manifest_database(manifest: dict) -> dict:
     payload = manifest.get("database_commit")
     if not isinstance(payload, dict):
         raise PublishError("发布清单缺少 database_commit，无法写入正式内容历史")
-    return commit_topic(
-        str(payload.get("workflow") or ""),
+    return record_vocabulary_usage(
         str(payload.get("topic") or ""),
         str(payload.get("publication_id") or ""),
         days=int(payload.get("days") or DEFAULT_DEDUPLICATION_DAYS),

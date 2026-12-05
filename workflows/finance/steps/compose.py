@@ -1,4 +1,4 @@
-"""财经视频合成、稿件使用登记与 R2 交付。"""
+"""财经视频合成与稿件使用登记。"""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from .toutiao_assets import prepare_toutiao_assets
 from .youtube_short import produce_youtube_short
 from pathlib import Path
 from tools.paths import PROJECT_ROOT, PROJECT_STATIC_ROOT
-from workflows.finance.tools.video_composer._defaults import (
+from workflows.finance.infrastructure.video_composer._defaults import (
     DEFAULT_HOOK_SUBTITLE_POSITION,
     DEFAULT_HOOK_TITLE_DARK_OUTLINE,
     DEFAULT_HOOK_TITLE_FIRST_LINE_COLOR,
@@ -20,21 +20,19 @@ from workflows.finance.tools.video_composer._defaults import (
     DEFAULT_SUBTITLE_STYLE,
 )
 from workflows.finance.errors.exceptions import WorkflowStepError
-from workflows.finance.tools.video_effects import (
+from workflows.finance.steps.video_effects import (
     _hook_title_lines_override,
     _with_display_text,
     _hook_layer,
     _render_first_shot_cached,
 )
 import json
-import mimetypes
 import shutil
 from datetime import datetime, timezone
-from workflows.finance.tools.cover import restore_cover_image
-from tools.database.production_records import commit_production_outputs
-from tools.r2_files import upload_file, upload_manifest
-from tools.database.topic_history import record_topic_usage as commit_topic
-from workflows.finance.tools.video_composer import compose_finance_video, safe_filename
+from workflows.finance.steps.cover import restore_cover_image
+from tools.cloudflare.database.production_records import commit_production_outputs
+from tools.cloudflare.database.topic_history import record_topic_usage as commit_topic
+from workflows.finance.infrastructure.video_composer import compose_finance_video, safe_filename
 from workflows.finance.parameters import (
     CONTENT_KIND,
     MCP_ID,
@@ -42,9 +40,9 @@ from workflows.finance.parameters import (
     publish_date_from_run_id,
     VIDEO_SIZE,
 )
-from workflows.finance.tools.drafts import load_draft, save_source_usage
-from workflows.finance.tools.storyboard import load_prepared_tts, parse_storyboard
-from workflows.finance.tools.materials import _load_saved_storyboard, _apply_material, _write_attributions
+from workflows.finance.steps.drafts import load_draft, save_source_usage
+from workflows.finance.steps.storyboard import load_prepared_tts, parse_storyboard
+from workflows.finance.steps.materials import _load_saved_storyboard, _apply_material
 from workflows.finance.infrastructure.scripts import mark_source_script_used
 
 
@@ -109,13 +107,12 @@ def _production_config(config: dict) -> dict:
         raise WorkflowStepError("production_config.bgm_gain 必须是数字") from exc
     bgm = Path(bgm_path)
     if not bgm.is_absolute():
-        resource_prefix = Path("tools/static")
+        resource_prefix = Path("tools/video/static")
         bgm = (PROJECT_STATIC_ROOT / bgm.relative_to(resource_prefix)
                if bgm.is_relative_to(resource_prefix) else PROJECT_ROOT / bgm)
     return {
         "bgm_path": bgm,
         "bgm_gain": bgm_gain,
-        "bgm_credit": str(config.get("bgm_credit") or "").strip() or None,
         "intro": intro,
         "intro_sfx_path": Path(str(config["intro_sfx_path"])) if config.get("intro_sfx_path") else None,
         "shot_stickers": tuple(str(item) for item in stickers),
@@ -182,14 +179,11 @@ def finish_finance_video(
     material_metadata = material_manifest["metadata"]
     storyboard_output = _load_saved_storyboard(material_metadata)
     shots = parse_storyboard(storyboard_output, tts["timeline"])
-    stock_video, _ = _apply_material(
+    _apply_material(
         material_manifest,
         shots,
         resolved_draft=resolved_draft,
-        cache_root=cache_root,
-        progress=progress,
     )
-    material_strategy = str(material_metadata.get("material_strategy") or "")
     cover = restore_cover_image(draft["cover_images"]["landscape"], output_root / "cover.png")
     portrait_cover = restore_cover_image(draft["cover_images"]["portrait"], output_root / "cover-portrait.png")
     widescreen_cover = restore_cover_image(draft["cover_images"]["widescreen"], output_root / "cover-widescreen.png")
@@ -241,9 +235,7 @@ def finish_finance_video(
             opening_sfx=opening_sfx,
             subtitle_position=settings["subtitle_position"],
             subtitle_style=settings["subtitle_style"],
-            secondary_subtitles={"enabled": False},
             extra_ass_paths=extra_ass_paths,
-            normalize_composed=stock_video and not material_manifest.get("normalized_cfr"),
             progress=progress,
         )
     except Exception as extra:
@@ -282,14 +274,12 @@ def finish_finance_video(
     short_title_path.write_text(metadata["short_title"] + "\n", encoding="utf-8")
     publish_copy_path.write_text(publish_copy + "\n", encoding="utf-8")
     source_hook_path.write_text(str(draft.get("source_hook") or "").strip() + "\n", encoding="utf-8")
-    attribution_comment_path = _write_attributions(material_manifest, settings, output_root)
 
     created_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     manifest = {
         "status": "produced",
         "line": MCP_ID,
         "content_kind": content_kind,
-        "material_strategy": material_strategy,
         "intro_image_path": str(first_shot["image_path"]),
         "topic": record["topic"],
         "run_id": run_id,
@@ -308,8 +298,6 @@ def finish_finance_video(
         "publish_copy_path": str(publish_copy_path),
         "source_hook": str(draft.get("source_hook") or "").strip(),
         "source_hook_path": str(source_hook_path),
-        "attribution_comment_path": attribution_comment_path,
-        "stock_video_attributions": list(material_manifest.get("attributions") or []),
         "performance": {"materials_seconds": material_manifest.get("elapsed_seconds"),
                         "material_shots": material_manifest.get("timings"),
                         "final_cache_hit": final_result.get("cache_hit"),
@@ -348,99 +336,3 @@ def _finish_video_and_commit_source_usage(
         save_source_usage(draft_path, usage)
         result["source_usage"] = usage
     return result
-
-
-def upload_finance_assets_to_r2(manifest_path: str | Path) -> dict:
-    """上传财经发布资产，并把公网地址写回本地和远端清单。"""
-    path = Path(manifest_path).resolve()
-    if not path.is_file():
-        raise WorkflowStepError(f"财经生产清单不存在：{path}")
-    try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise WorkflowStepError(f"读取财经生产清单失败：{path}。{exc}") from exc
-    run_id = str(manifest.get("run_id") or "").strip()
-    if not run_id:
-        raise WorkflowStepError("财经生产清单缺少 run_id")
-    content_part = int(manifest.get("content_part") or 1)
-    # part 1 沿用历史 R2 路径；part 2 起加 -partN 后缀，避免同日多条互相覆盖。
-    r2_dir = run_id if content_part <= 1 else f"{run_id}-part{content_part}"
-    video_path = Path(str(manifest.get("video_path") or "")).resolve()
-    cover_path = Path(str(manifest.get("cover_path") or "")).resolve()
-    asset_fields = (
-        "video_path",
-        "cover_path",
-        "portrait_cover_path",
-        "widescreen_cover_path",
-        "youtube_short_path",
-        "youtube_description_path",
-        "toutiao_article_path",
-        "article_path",
-        "micro_summary_path",
-        "article_image_1_path",
-        "article_image_2_path",
-        "article_image_3_path",
-        "title_path",
-        "short_title_path",
-        "publish_copy_path",
-        "source_hook_path",
-        "attribution_comment_path",
-    )
-    uploaded_assets: dict[str, dict] = {}
-    for field in asset_fields:
-        value = str(manifest.get(field) or "").strip()
-        if not value:
-            continue
-        asset_path = Path(value).resolve()
-        if not asset_path.is_file():
-            raise WorkflowStepError(f"财经生产清单中的资产不存在：{field}={asset_path}")
-        content_type = mimetypes.guess_type(asset_path.name)[0] or "application/octet-stream"
-        uploaded_assets[field] = upload_file(
-            asset_path,
-            f"runs/{MCP_ID}/{r2_dir}/{asset_path.name}",
-            content_type=content_type,
-        )
-    video = uploaded_assets["video_path"]
-    cover = uploaded_assets["cover_path"]
-    manifest["video_url"] = video["url"]
-    manifest["video_r2_key"] = video["key"]
-    manifest["cover_url"] = cover["url"]
-    manifest["cover_r2_key"] = cover["key"]
-    portrait_cover = uploaded_assets["portrait_cover_path"]
-    manifest["portrait_cover_url"] = portrait_cover["url"]
-    manifest["portrait_cover_r2_key"] = portrait_cover["key"]
-    widescreen_cover = uploaded_assets["widescreen_cover_path"]
-    manifest["widescreen_cover_url"] = widescreen_cover["url"]
-    manifest["widescreen_cover_r2_key"] = widescreen_cover["key"]
-    manifest["r2_uploaded"] = True
-    # 成片记录固定写在 local_mcp 这一条上。GitHub 运行器销毁后本地路径会失效，发布端靠 r2_url 拉回。
-    production_outputs = commit_production_outputs([{
-        "production_id": f"local_mcp:{MCP_ID}:{run_id}:finance:{content_part}",
-        "run_id": run_id,
-        "publish_date": str(manifest.get("publish_date") or "").strip(),
-        "business_line": MCP_ID,
-        "content_kind": "finance",
-        "content_part": content_part,
-        "title": str(manifest.get("title") or "").strip(),
-        "hashtags": " ".join(
-            f"#{str(tag).strip().lstrip('#')}"
-            for tag in manifest.get("hashtags") or []
-            if str(tag).strip().lstrip("#")
-        ),
-        "source": "local_mcp",
-        "local_path": str(video_path),
-        "r2_url": video["url"],
-        "r2_expires_at": None,
-    }])
-    manifest["production_outputs"] = production_outputs
-    remote = upload_manifest(path, manifest, f"runs/{MCP_ID}/{r2_dir}/manifest.json")
-    return {
-        "manifest_path": str(path),
-        "manifest_url": remote["url"],
-        "video_url": video["url"],
-        "cover_url": cover["url"],
-        "portrait_cover_url": portrait_cover["url"],
-        "widescreen_cover_url": widescreen_cover["url"],
-        "uploaded": [*uploaded_assets.values(), remote],
-        "production_outputs": production_outputs,
-    }

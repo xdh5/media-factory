@@ -1,7 +1,6 @@
 """财经生产参数、运行目录和资源位置。"""
 
-from tools.paths import PROJECT_STATIC_ROOT
-from tools.production_dates import (
+from tools.publishing.production_dates import (
     BEIJING_TIMEZONE as BEIJING_TIMEZONE,
     normalize_publish_date as normalize_publish_date,
     production_run_id as production_run_id,
@@ -11,7 +10,6 @@ from tools.production_dates import (
 from pathlib import Path
 
 from tools.paths import (
-    PROJECT_DATA_ROOT as PROJECT_DATA_ROOT,
     PROJECT_CACHE_ROOT as PROJECT_CACHE_ROOT,
     PROJECT_OUTPUT_ROOT as PROJECT_OUTPUT_ROOT,
     PROJECT_TMP_ROOT as PROJECT_TMP_ROOT,
@@ -43,25 +41,14 @@ AUTOMATION_DAILY_OUTPUT_COUNT = 1
 # 正文每行对应一个分镜，字幕显示层按词边界换行。
 ARTICLE_MAX_LINE_LENGTH = 60
 
-# 财经生产使用已入库的分镜图片，实拍策略供独立素材工具使用。
-MATERIAL_STOCK_VIDEO = "stock_video"
-MATERIAL_GENERATED_IMAGES = "generated_images"
-MATERIAL_STRATEGIES = (MATERIAL_GENERATED_IMAGES, MATERIAL_STOCK_VIDEO)
-
 # 财经生产参数由 workflow 统一维护。
 DEFAULT_PRODUCTION_CONFIG = {
-    "material_strategy": MATERIAL_GENERATED_IMAGES,
     "tts_config": {
         "voice": "azure:zh-CN-YunyiMultilingualNeural",
         "rate": "+15%",
     },
-    "video_config": {
-        "orientation": "landscape",
-        "per_provider": 8,
-        "soft_blur_sigma": 0.55,
-    },
     "production_config": {
-        "bgm_path": "tools/static/bgm/easy-lemon-kevin-macleod.mp3",
+        "bgm_path": "tools/video/static/bgm/easy-lemon-kevin-macleod.mp3",
         "bgm_gain": 0.168,
         "intro": "slide_in_shutter",
         "shot_stickers": ["rec"],
@@ -85,25 +72,3 @@ def production_dirs(run_id: str, content_part: int = 1) -> tuple[Path, Path]:
         PROJECT_CACHE_ROOT / MCP_ID / f"{rid}{suffix}",
         PROJECT_OUTPUT_ROOT / MCP_ID / f"{rid}{suffix}",
     )
-
-# 财经封面排版参数。
-DEFAULT_COVER_FONT_PATH = PROJECT_STATIC_ROOT / "font" / "MechSong-DemiBold-2.ttf"
-DEFAULT_COVER_SIZE = "1920x1080"
-# 抖音资料页会从横屏正中裁出 3:4 小图，标题必须落在该裁切区内。
-DOUYIN_THUMB_ASPECT = 3 / 4
-TITLE_INSET_X = 0.06
-# 标题块放在画面下方 50%（top = 0.5 * 高度），底部仍留 0.22 安全边。
-TITLE_INSET_TOP = 0.5
-TITLE_INSET_BOTTOM = 0.22
-TITLE_VERTICAL_BIAS = -0.12
-MIN_FONT_SIZE = 42
-MAX_FONT_SIZE = 150
-LINE_SPACING = 0.18
-# 参考财经账号封面使用较粗黑边，1080p 下取 6px。
-STROKE_WIDTH = 6
-TITLE_FILL_COLOR = (255, 255, 255)  # #FFFFFF
-TITLE_HIGHLIGHT_COLOR = (242, 166, 35)  # #F2A623
-TITLE_STROKE_COLOR = (0, 0, 0)
-TITLE_SHADOW_COLOR = (0, 0, 0, 128)
-TITLE_SHADOW_OFFSET_X = 4
-TITLE_SHADOW_OFFSET_Y = 4

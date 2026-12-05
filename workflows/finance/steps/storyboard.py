@@ -3,15 +3,12 @@
 from __future__ import annotations
 import re, json
 from pathlib import Path
-from tools.generate_tts import generate_tts, generate_tts_fish
-from tools.generate_tts.generate_tts_azure import generate_tts_azure
 from workflows.finance.parameters import (
-    MATERIAL_STRATEGIES,
     MCP_ID,
     STORYBOARD_CONTEXT_FILE_NAME,
 )
 from workflows.finance.errors.exceptions import AgentOutputFormatError, WorkflowStepError
-from workflows.finance.tools.drafts import bare_text, load_draft
+from workflows.finance.steps.drafts import bare_text, load_draft
 
 
 # 兼容旧分镜里的【】重点标记：去掉标记后与 karaoke 逐词动画一致，不再单独上色。
@@ -115,11 +112,16 @@ def compose_tts(article: str, cache_root: Path, tts_config: dict, ssml: list[str
         for line, markup in zip(script, ssml, strict=True):
             line['ssml'] = markup
     if voice.startswith('azure:'):
+        from tools.video.tts.azure import generate_tts_azure
+
         return generate_tts_azure(script, cache_root / 'narration.wav', rate=rate)
-    engine = generate_tts_fish if voice.lower().startswith("fish:") else generate_tts
+    if voice.lower().startswith("fish:"):
+        from tools.video.tts.fish import generate_tts_fish as engine
+    else:
+        from tools.video.tts.edge import generate_tts_edge as engine
     return engine(
         script,
-        cache_root / "narration.wav",
+        cache_root / "narration.mp3",
         rate=rate,
     )
 
@@ -147,30 +149,14 @@ def parse_storyboard(value: str, timeline: list[dict]) -> list[dict]:
     return shots
 
 
-def resolve_material_strategy(value: str) -> str:
-    """校验素材策略取值。"""
-    strategy = str(value or "").strip()
-    if strategy not in MATERIAL_STRATEGIES:
-        raise WorkflowStepError(
-            f"material_strategy 必须是 {'、'.join(MATERIAL_STRATEGIES)} 之一",
-            {"material_strategy": strategy},
-        )
-    return strategy
-
-
-def prepare_storyboard(draft_path: str | Path, *, tts_config: dict, material_strategy: str) -> dict:
-    strategy = resolve_material_strategy(material_strategy)
+def prepare_storyboard(draft_path: str | Path, *, tts_config: dict) -> dict:
     resolved_draft, draft = load_draft(draft_path, "财经稿件")
-    for key in ("article", "cache_dir", "topic_record_id"):
-        if not draft.get(key):
-            raise WorkflowStepError(f"财经稿件缺少字段：{key}")
     cache_root = Path(draft["cache_dir"]).resolve()
     tts_result = compose_tts(str(draft["article"]), cache_root, tts_config, draft.get('ssml'))
     context_path = cache_root / STORYBOARD_CONTEXT_FILE_NAME
     context = {
         "status": "prepared",
         "line": MCP_ID,
-        "material_strategy": strategy,
         "draft_path": str(resolved_draft),
         "storyboard_text": draft["storyboard"],
         "timeline": tts_result["timeline"],

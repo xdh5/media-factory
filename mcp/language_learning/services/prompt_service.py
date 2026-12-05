@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tools.resources import package_resource_path
+from tools.paths import package_resource_path
 
 import re
 

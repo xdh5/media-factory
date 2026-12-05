@@ -7,16 +7,14 @@ import json
 import time
 from pathlib import Path
 from typing import Callable
-from uuid import uuid4
 
 from .stickers import generate_rec_sticker
-from tools.generate_subtitles import generate_subtitles
-from tools.generate_subtitles._constants import SUBTITLE_DEFAULT_FONT_SIZE
+from tools.video.subtitle import generate_subtitles
 
 from ._compose_shots import compose_shots, _hash_file
 from ._mix_body import mix_body
 from ._errors import InvalidParameterError, MediaProbeError
-from ._ffmpeg import _encode_video_args, _executable, _probe, _run
+from ._ffmpeg import _probe
 from ._size import parse_size
 
 __all__ = ["compose_finance_video"]
@@ -30,47 +28,6 @@ def _file_sha256(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def _normalize_composed_video(source_path: str | Path, output_path: Path) -> tuple[str, bool]:
-    """把拼接片规范为恒定 30 帧，并按源内容指纹复用中间片。"""
-    source = Path(source_path).resolve()
-    fingerprint = _file_sha256(source)
-    metadata_path = output_path.with_suffix(".json")
-    if output_path.is_file() and metadata_path.is_file():
-        try:
-            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-            if metadata.get("source_sha256") == fingerprint and _probe(output_path)["duration"] > 0:
-                return str(output_path), True
-        except (OSError, ValueError, json.JSONDecodeError):
-            pass
-    probe = _probe(source)
-    temporary = output_path.with_name(f".{output_path.stem}-{uuid4().hex}.tmp.mp4")
-    command = [
-        _executable("ffmpeg"), "-y", "-i", str(source),
-        "-an", "-fps_mode", "cfr", "-r", "30",
-        *_encode_video_args(still_image=False),
-        "-movflags", "+faststart", str(temporary),
-    ]
-    try:
-        _run(command, "规范化镜头时间戳", timeout_seconds=max(600, probe["duration"] * 15))
-        _probe(temporary)
-        for attempt in range(6):
-            try:
-                temporary.replace(output_path)
-                break
-            except OSError:
-                if attempt == 5:
-                    raise
-                time.sleep(1.0)
-                output_path.unlink(missing_ok=True)
-        metadata_path.write_text(
-            json.dumps({"source_sha256": fingerprint}, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-    finally:
-        temporary.unlink(missing_ok=True)
-    return str(output_path), False
 
 
 def _compose_item(shot: dict) -> dict:
@@ -143,118 +100,6 @@ def subtitle_plain_text(text) -> str:
     return str(text).strip()
 
 
-def _secondary_subtitle_ass(
-    cues: list[dict],
-    settings: dict,
-    subtitle_style: dict | None,
-    cache_root: Path,
-    width: int,
-    height: int,
-    progress: ProgressCallback | None,
-) -> str | None:
-    """使用宿主提供的译文生成中文 karaoke 下方的英文字幕层。"""
-    enabled = bool(settings.get("enabled", True))
-    if not enabled or not cues:
-        return None
-    translatable = [
-        cue for cue in cues
-        if str(cue.get("language") or "zh") == "zh" and "position" not in cue
-    ]
-    if not translatable:
-        return None
-    texts: list[str] = []
-    for cue in translatable:
-        text = cue["text"]
-        texts.append(subtitle_plain_text(text))
-    supplied = settings.get("translations")
-    if not isinstance(supplied, dict) or any(not supplied.get(text) for text in texts):
-        raise ValueError("secondary_subtitles.translations 必须由宿主提供全部中文原文到英文译文的映射")
-    translations = [supplied[text] for text in texts]
-    en_pairs = [
-        (cue, translation)
-        for cue, translation in zip(translatable, translations)
-        if translation
-    ]
-    if not en_pairs:
-        if progress:
-            progress("没有需要显示的英文字幕")
-        return None
-    ratio = float(settings.get("font_size_ratio") or 0.4)
-    chinese_font_size = int((subtitle_style or {}).get("font_size") or SUBTITLE_DEFAULT_FONT_SIZE)
-    style = {
-        "font_size": max(12, round(chinese_font_size * ratio)),
-        **(settings.get("style") or {}),
-    }
-    position = settings.get("position") or None
-    follow_chinese = None
-    if isinstance(position, dict) and position.get("follow_chinese"):
-        # 英文跟在中文块正下方：按每条中文的换行行数算 y（\pos 绝对定位，an5 居中锚点）。
-        follow_chinese = dict(position)
-        position = None
-        follow_chinese.setdefault("gap", 25)
-    if progress:
-        progress("正在生成英文字幕图层")
-    en_cues: list[dict] = []
-    if follow_chinese is not None:
-        gap = float(follow_chinese["gap"])
-        # 与 generate_subtitles 同口径推算中文换行行数：
-        # 逻辑宽 = 可用宽×2/字号（CJK 每字 2 个逻辑单位），逐字贪心断行，块内最多 2 行。
-        from tools.generate_subtitles._text import _line_width
-
-        available_width = width * 0.8
-        max_width = max(1, round(available_width * 2 / max(1, chinese_font_size)))
-        zh_bottom_offset = 0.32 * chinese_font_size  # 中文块下缘相对锚点(540)的距离（实测校准）
-
-        def _zh_line_count(text: str) -> int:
-            used = 0
-            lines = 1
-            for ch in text:
-                unit_width = _line_width(ch)
-                if used and used + unit_width > max_width:
-                    lines += 1
-                    used = unit_width
-                else:
-                    used += unit_width
-            return min(2, lines)
-
-        for cue, translation in en_pairs:
-            zh_text = cue["text"]
-            if isinstance(zh_text, list):
-                zh_text = "".join(
-                    str(span.get("text") if isinstance(span, dict) else span)
-                    for span in zh_text
-                )
-            line_count = _zh_line_count(str(zh_text).strip())
-            # 英文块 an5 锚点 y = 中文块下缘 + gap（PUTUI 墨迹偏移经验证约相互抵消）。
-            y = round(
-                height / 2
-                + (line_count - 1) * chinese_font_size / 2
-                + zh_bottom_offset
-                + gap
-            )
-            en_cues.append({
-                "start": cue["start"],
-                "end": cue["end"],
-                "text": translation,
-                "language": "en",
-                "position": {"alignment": 5, "x": width // 2, "y": y},
-            })
-    else:
-        en_cues = [
-            {"start": cue["start"], "end": cue["end"], "text": translation, "language": "en"}
-            for cue, translation in en_pairs
-        ]
-    secondary = generate_subtitles(
-        en_cues,
-        cache_root / "timeline-secondary.ass",
-        width,
-        height,
-        style=style,
-        position=position,
-    )
-    return secondary["output_path"]
-
-
 def _sticker_overlays(names: list[str] | tuple[str, ...] | None, cache_root: Path, height: int) -> list[dict]:
     overlays: list[dict] = []
     for index, name in enumerate(names or ()):
@@ -284,9 +129,7 @@ def compose_finance_video(
     bgm_gain: float | None = None,
     subtitle_style: dict | None = None,
     subtitle_position: dict | None = None,
-    secondary_subtitles: dict | None = None,
     extra_ass_paths: list[str | Path] | None = None,
-    normalize_composed: bool = False,
     progress: ProgressCallback | None = None,
 ) -> dict:
     """拼接财经镜头并合成配音、BGM、字幕、贴纸和封面。"""
@@ -310,18 +153,7 @@ def compose_finance_video(
     )
     body_video_path = composed["output_path"]
     compose_seconds = time.monotonic() - started
-    if normalize_composed:
-        body_video_path, normalize_cache_hit = _normalize_composed_video(
-            composed["output_path"], cache_root / "composed-normalized.mp4"
-        )
-        if progress:
-            progress(
-                "已复用规范化镜头缓存"
-                if normalize_cache_hit
-                else "已完成镜头时间戳规范化"
-            )
     width, height = parse_size(size)
-    normalize_seconds = time.monotonic() - started - compose_seconds
     cues = _subtitle_cues(shots, composed["shots"])
     overlays = _sticker_overlays(stickers, cache_root, height)
     ass_path = None
@@ -341,11 +173,6 @@ def compose_finance_video(
         progress("正在合成配音与字幕")
     extra_ass = list(extra_ass_paths or [])
     opening_sfx_items = list(opening_sfx or [])
-    secondary_path = _secondary_subtitle_ass(
-        cues, secondary_subtitles or {}, subtitle_style, cache_root, width, height, progress
-    )
-    if secondary_path:
-        extra_ass.append(secondary_path)
     mix_settings = dict(
         tts_path=tts_path,
         bgm_path=None if bgm_path is None else (str(bgm_path).strip() or None),
@@ -400,7 +227,6 @@ def compose_finance_video(
         "shot_count": composed["shot_count"],
         "cache_hit": cache_hit,
         "timings": {"compose_seconds": round(compose_seconds, 3),
-                    "normalize_seconds": round(normalize_seconds, 3),
                     "mix_seconds": round(time.monotonic() - mix_started, 3),
                     "total_seconds": round(time.monotonic() - started, 3)},
     }

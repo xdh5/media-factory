@@ -1,9 +1,9 @@
 """读取制作词包所需的历史词库。"""
 
-from tools.database._errors import DatabaseError
-from tools.database._constants import DEFAULT_WORD_HISTORY_DAYS
+from tools.cloudflare.database._errors import DatabaseError
+from workflows.language_learning.infrastructure.vocabulary import DEFAULT_WORD_HISTORY_DAYS
 from workflows.language_learning.errors.exceptions import VocabularyHistoryError
-from media_factory_mcp.language_learning.services.packs import list_recent_words as records_list_recent_words
+from workflows.language_learning.infrastructure.vocabulary import list_recent_words as records_list_recent_words
 
 # 词包素材流程使用的固定词数和去重门槛。
 PACK_WORD_COUNT = 10

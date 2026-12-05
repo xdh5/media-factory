@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 import json, re, unicodedata
-from tools.database.production_records import list_production_outputs
+from tools.cloudflare.database.production_records import list_production_outputs
 from workflows.language_learning.infrastructure.packs import claim_language_learning_pack
 from workflows.language_learning.steps.files import video_content_kind, production_dirs
 from workflows.language_learning.steps.files import WORKFLOW_ID
-from tools.production_dates import normalize_publish_date, production_run_id
+from tools.publishing.production_dates import normalize_publish_date, production_run_id
 from workflows.language_learning.infrastructure.voices import get_edge_tts_voices
 from workflows.language_learning.infrastructure.languages import normalize_target_languages, learning_mode, teaching_language, language_name, language_voice
 from workflows.language_learning.errors.exceptions import VocabularyHistoryError
@@ -61,15 +61,11 @@ def language_learning_get_production_config(topic: str, target_languages: list[s
     for language in selected:
         teaching = teaching_language(language)
         male_voices = [voice for voice in available_voices if voice["language"] == teaching and voice["gender"] == "male"]
-        if not male_voices:
-            raise ValueError(f"教学语言 {teaching} 尚无配置的男声音色")
         teaching_voice = next((voice for voice in male_voices if voice["voice_id"] == preferred_teaching_voices.get(teaching)), None)
         if teaching_voice is None:
             preferred_locale = {"en": "en-US", "zh": "zh-CN"}.get(teaching)
             teaching_voice = next((voice for voice in male_voices if voice["locale"] == preferred_locale), male_voices[0])
         target_voice = language_voice(language)
-        if not any(voice["voice_id"] == target_voice and voice["gender"] == "female" for voice in available_voices):
-            raise ValueError(f"目标语言 {language} 配置的女声音色 {target_voice} 不在 Edge TTS 当前语音表中")
         config["voices"][language] = {
             "teaching": teaching_voice["voice_id"],
             "target": target_voice,

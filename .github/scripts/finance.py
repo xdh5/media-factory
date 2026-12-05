@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 async def run(publish_date: str = "", content_part: int = 1) -> dict:
-    from workflows.finance.production import run as produce
+    from workflows.finance.workflow import run as produce
     return await produce(publish_date, content_part, production_source="github_workflow")
 
 
 async def produce_day(publish_date: str) -> dict:
     """补齐指定日期的财经分片，缺片或失败时令当前步骤失败。"""
     import asyncio
-    from workflows.finance.tools.drafts import finance_get_automation_plan
+    from workflows.finance.steps.drafts import finance_get_automation_plan
 
     plan = await asyncio.to_thread(finance_get_automation_plan, publish_date)
     produced, failed = [], []

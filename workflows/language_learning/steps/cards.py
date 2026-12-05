@@ -3,7 +3,7 @@
 import re, unicodedata
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageOps
-from tools.resources import package_resource_path
+from tools.paths import package_resource_path
 from workflows.language_learning.steps.files import safe_filename
 from workflows.language_learning.errors.exceptions import CardCompositionError
 from workflows.language_learning.infrastructure.languages import target_language_from_mode, language_name, teaching_language

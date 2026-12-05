@@ -1,14 +1,7 @@
 """语言预制词包入库与词汇历史接口。"""
 
-from tools.database._errors import DatabaseRequestError
-from tools.database.client import _request
-
-
-def list_recent_words(days: int) -> list[str]:
-    payload = _request("GET", "/v1/words/recent", query={"days": days})
-    if not isinstance(payload, dict) or not isinstance(payload.get("words"), list):
-        raise DatabaseRequestError("单词历史接口缺少 words 数组")
-    return [str(item) for item in payload["words"]]
+from tools.cloudflare.database._errors import DatabaseRequestError
+from tools.cloudflare.database.client import _request
 
 
 def list_language_learning_pack_topics(target_languages: list[str]) -> list[str]:

@@ -1,7 +1,7 @@
 """财经定稿与视频生产的业务入口。"""
 from __future__ import annotations
 
-import workflows.finance.production as _production
+import workflows.finance.workflow as _production
 
 from pathlib import Path
 import hashlib
@@ -14,9 +14,9 @@ from workflows.finance.parameters import (
 )
 from media_factory_mcp.finance.resources.reference_image import image_generation_reference
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
-from workflows.finance.tools.storyboard_images import save_storyboard_images, storyboard_hash
-from tools.resources import package_resource_path
-from tools.r2_files import upload_file
+from workflows.finance.infrastructure.storyboard_images import save_storyboard_images, storyboard_hash
+from tools.paths import package_resource_path
+from tools.cloudflare.r2_files import upload_file
 from PIL import Image
 
 

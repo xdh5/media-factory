@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from tools.generate_tts import generate_tts
-from tools.generate_tts._pipeline import run_ffmpeg
+from tools.video.tts.edge import generate_tts_edge
+from tools.video.tts.common import run_ffmpeg
 from workflows.language_learning.steps.ffmpeg import _probe, _executable
 def _generate_timed_narration(script: list[dict], pauses: list[float], output: Path, *, trim_question_end: bool = False) -> dict:
     """逐句合成完整语音，并在句尾追加指定时长的静音。"""
@@ -11,7 +11,7 @@ def _generate_timed_narration(script: list[dict], pauses: list[float], output: P
     timeline = []
     cursor = 0.0
     for index, (line, pause) in enumerate(zip(script, pauses), 1):
-        result = generate_tts([line], output.parent / f"line-{index:02d}" / "speech.wav")
+        result = generate_tts_edge([line], output.parent / f"line-{index:02d}" / "speech.mp3")
         speech_path = Path(result['output_path'])
         if trim_question_end and index == 1:
             # 提问结束后直接进入倒计时，去掉语音服务附带的尾部静音。

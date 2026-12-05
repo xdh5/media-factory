@@ -12,8 +12,8 @@ from .steps.videos import create_vocabulary_videos
 from .steps.delivery import attach_publish_manifest, upload_publish_assets_to_r2
 from .infrastructure.packs import release_language_learning_pack
 from workflows.language_learning.steps.files import production_dirs
-from tools.production_dates import production_run_id, normalize_publish_date
-from tools.r2_files import download_file
+from tools.publishing.production_dates import production_run_id, normalize_publish_date
+from tools.cloudflare.r2_files import download_file
 from workflows.language_learning.infrastructure.languages import learning_mode
 from .schemas import ProductionResult
 from .parameters import DEFAULT_TARGET_LANGUAGES
@@ -50,9 +50,6 @@ async def run(publish_date: str, work_dir: Path, target_languages: list[str], *,
         words = {learning_mode(language): rows for language, rows in pack["words"]["languages"].items()}
         modes = list(dict.fromkeys(learning_mode(language) for language in target_languages))
         config = await _run_blocking_step(language_learning_get_production_config, topic, target_languages)
-        word_count = len(words[modes[0]])
-        if len(pack["image_urls"]) != word_count:
-            raise ValueError(f"词包包含 {word_count} 个单词，但提供了 {len(pack['image_urls'])} 张主体图")
         subject_paths = []
         for index, url in enumerate(pack["image_urls"], 1):
             path = work_dir / "pack-subjects" / run_id / f"{index:02d}.png"

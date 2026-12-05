@@ -29,5 +29,5 @@
 先按[项目首页](../../README.md#快速开始)准备 Docker 和配置，再在 MCP 客户端添加以下启动命令：
 
 ```powershell
-docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.language_learning
+docker run --rm -i --env-file .env -v "${PWD}/integrations/media-analysis:/app/integrations/media-analysis" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.language_learning
 ```

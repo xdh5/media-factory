@@ -77,9 +77,10 @@ async function commitPublication(request, env) {
   const topic = requiredText(body.topic, "topic", 500);
   const fingerprint = requiredText(body.fingerprint, "fingerprint", 64);
   const days = positiveInteger(body.days, "days");
-  const historyDays = positiveInteger(body.history_days, "history_days");
   const rawEntries = Array.isArray(body.entries) ? body.entries : [];
-  const minimumNewWords = positiveInteger(body.minimum_new_words, "minimum_new_words", rawEntries.length || 10);
+  const historyDays = rawEntries.length ? positiveInteger(body.history_days, "history_days") : 0;
+  const minimumNewWords = rawEntries.length
+    ? positiveInteger(body.minimum_new_words, "minimum_new_words", rawEntries.length) : 0;
   if (!/^[a-f0-9]{64}$/.test(fingerprint)) {
     throw new Error("fingerprint 必须是 64 位小写十六进制 SHA-256");
   }
