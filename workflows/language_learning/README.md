@@ -11,7 +11,7 @@
 
 ## 🚀 开始制作
 
-接入[语言学习 MCP](../../mcp/language_learning/language_learning.md)后，告诉 Agent 想制作的日期和语言即可。没有合适的词包时，先让 Agent 准备词包。
+接入[语言学习 MCP](../../mcp/language_learning/README.md)后，告诉 Agent 想制作的日期和语言即可。没有合适的词包时，先让 Agent 准备词包。
 
 同一天所选语言已有成片时会跳过制作。制作失败后会归还词包，下次重新开始。
 

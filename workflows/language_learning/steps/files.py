@@ -41,3 +41,24 @@ def video_production_id(
         f"{source}:{WORKFLOW_ID}:{run_id}:"
         f"{video_content_kind(learning_mode, video_format)}:{int(part)}"
     )
+
+
+def current_language_outputs(rows: list[dict]) -> list[dict]:
+    """优先选整条原版，旧版必须同时具备两段。"""
+    standard = {"en-zh", "en-ko"}
+    grouped: dict[tuple[str, str, str], dict[int, dict]] = {}
+    for row in rows:
+        if row["content_kind"] in standard:
+            key = (row["source"], row["run_id"], row["content_kind"])
+            grouped.setdefault(key, {})[int(row["content_part"])] = row
+    selected = set()
+    for parts in grouped.values():
+        first = parts.get(1)
+        if first is None:
+            continue
+        if first["title"].endswith(" 1/2"):
+            if 2 not in parts:
+                continue
+            selected.add(id(parts[2]))
+        selected.add(id(first))
+    return [row for row in rows if row["content_kind"] not in standard or id(row) in selected]
