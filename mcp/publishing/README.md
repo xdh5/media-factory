@@ -1,9 +1,23 @@
-# 发布账号工具
+# 📤 通用发布
 
-`publishing_list_account_groups` 只查询并筛选数据库配置，不启动浏览器，不返回登录通过结论。
+从选成片到发布完成，一套工具处理账号检查、素材准备和发布记录。
 
-`publishing_start_account_check` 接收业务线、账号组和平台范围，返回后台任务路径。
-使用 `publishing_poll_task` 查看当前账号、平台、阶段、运行耗时和错误；任务完成后读取
-`result.all_accounts_ready`、`login_states` 与异常截图，全部通过后才发布。
+| 工具 | 用来干什么 |
+| --- | --- |
+| `publishing_list_account_groups` | 看有哪些账号可以用 |
+| `publishing_list_outputs` | 找已经做好的成片 |
+| `publishing_list_publications` | 查以前发过什么、预约了什么 |
+| `publishing_preview` | 看这次发什么、发给谁、什么时候发，标出重复内容 |
+| `publishing_prepare_publications` | 跳过已发内容，检查全部账号，自动准备素材和发布清单 |
+| `publishing_start_batch` | 开始发布或预约，每条成功后自动保存记录 |
+| `publishing_batch_status` | 看任务进度、成功、跳过、记录保存情况和失败原因 |
 
-预检逐平台执行，页面检测异常交由宿主查看截图，不调用外部模型。已有扫码、复核和发布工具保持原有职责。
+先找成片和账号，需要核对时预览，再准备并开始发布。准备时自动下载缺失素材；平台需要公开链接时自动上传本地视频。全部目标账号通过检查后才传输素材和发布。
+
+发布时间、文案、配图和平台选项由对应 Skill 确定。账号需要登录时使用 Publisher 的登录工具扫码或授权。部分发布失败也会保存已成功的记录。
+
+根目录 `.env` 配置数据库和素材存储。
+
+```sh
+python -m media_factory_mcp.publishing
+```

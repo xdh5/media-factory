@@ -29,7 +29,7 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace media-factory uv lock
 | 财经 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.finance` |
 | 语言学习 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.language_learning` |
 | 动漫 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.anime` |
-| 统一发布 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.publishing` |
+| [统一发布](mcp/publishing/README.md) | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.publishing` |
 | 媒体分析 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_analysis.mcp.server` |
 | 抖音研究作者 | `docker run --rm -i --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:/app/cache" media-factory python -m media_factory_mcp.douyin_research.server` |
 
@@ -79,6 +79,6 @@ docker run --rm -it --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/cache:
 
 Python 字节码缓存统一保存在工作目录的 `cache/pycache/`。Docker、MCP 和 GitHub Actions 已配置对应目录。
 
-周生产镜像只安装基础生产与官方发布依赖，不包含 MCP、采集、Agent、桌面或技能。MCP 使用 `--extra mcp`，动漫执行镜像使用独立 `anime` 目标。每个日期的语言成片交付 R2 后立即预约发布，已有成片仅补发缺少的平台。
+周生产镜像只安装基础生产与官方发布依赖，不包含 MCP 服务、采集、Agent、桌面或技能。自动任务调用与 MCP 相同的发布服务。MCP 使用 `--extra mcp`，动漫执行镜像使用独立 `anime` 目标。每个日期的语言成片交付 R2 后立即预约发布，已有成片仅补发缺少的平台。
 
 媒体分析由独立子模块 [media-analysis](https://github.com/xdh5/media-analysis) 提供，源码和使用说明位于 `integrations/media-analysis/`。独立使用时在该仓库复制 `.env.example` 为 `.env`；Factory 使用时将同样配置填写到 `data/media-analysis/.env`。作者、采集原文与风格档案保存在各自工作目录，不依赖 Factory 数据库。
