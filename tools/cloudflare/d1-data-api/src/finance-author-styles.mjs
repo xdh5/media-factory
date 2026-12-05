@@ -28,8 +28,12 @@ export async function handleAuthorStyles(request, env, url) {
       statements.push(env.DB.prepare('UPDATE finance_author_styles SET is_default=0 WHERE is_default=1'));
       statements.push(env.DB.prepare('UPDATE finance_author_styles SET is_default=1 WHERE author_id=?').bind(id));
     } else {
-      const name = requiredText(body.display_name, 'display_name', 200);
-      const profileUrl = requiredText(body.profile_url, 'profile_url', 500);
+      const author = await env.DB.prepare(
+        'SELECT sec_user_id,display_name,profile_url FROM finance_source_authors WHERE sec_user_id=?',
+      ).bind(id).first();
+      if (!author) return errorResponse('FINANCE_AUTHOR_NOT_FOUND', '请先把作者加入抖音研究作者名单', 404);
+      const name = String(author.display_name || requiredText(body.display_name, 'display_name', 200));
+      const profileUrl = String(author.profile_url);
       const report = requiredText(body.analysis_report, 'analysis_report', 80000);
       const skill = requiredText(body.writing_skill, 'writing_skill', 50000);
       if (!body.style_profile || typeof body.style_profile !== 'object' || Array.isArray(body.style_profile)) throw new Error('style_profile 必须是对象');

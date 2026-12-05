@@ -1,14 +1,15 @@
-"""Factory 抖音研究 MCP 注册与启动。"""
+"""抖音研究 MCP 注册。"""
 
-from fastmcp import FastMCP
+from importlib import import_module
 
-from .tools import register_tools
+from mcp.server.fastmcp import FastMCP
 
 mcp = FastMCP(
     "douyin-research",
-    instructions="管理 Factory 的抖音研究作者名单，支持查看、添加、更新和删除。作品采集、热点和指标查询使用独立媒体分析 MCP。",
+    instructions="管理抖音研究作者名单，并保存媒体分析 MCP 提炼的作者风格档案、分析报告和写作 Skill。",
 )
-register_tools(mcp)
 
-if __name__ == "__main__":
-    mcp.run(transport="stdio", show_banner=False)
+for _tool_module in ("manage_authors", "save_author_style"):
+    import_module(f"{__package__}.tools.{_tool_module}")
+
+__all__ = ["mcp"]

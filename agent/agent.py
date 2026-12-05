@@ -7,8 +7,8 @@ import shutil
 import sys
 from contextlib import suppress
 from datetime import datetime
+from pathlib import Path
 
-from tools.paths import package_resource_path
 from .business import BUSINESSES
 from .settings import ROOT
 
@@ -94,12 +94,12 @@ class CodexAppServer:
         config = {"mcp_servers": {name: {"enabled": False} for name in ("finance", "analysis", "douyin_research", "hotspots", "language_learning", "anime", "publishing")}}
         config["mcp_servers"].update({name: {
             "enabled": True,
-            "command": sys.executable, "args": ["-m", ("media_analysis.mcp.server" if name == "analysis" else "media_factory_mcp.douyin_research.server" if name == "douyin_research" else f"media_factory_mcp.{name}")],
+            "command": sys.executable, "args": ["-m", ("media_analysis.mcp.server" if name == "analysis" else f"media_factory_mcp.{name}")],
             "cwd": str(ROOT), "tool_timeout_sec": self.settings.run_timeout,
-            "env": {"MEDIA_FACTORY_WORKSPACE": str(ROOT), "MEDIA_ANALYSIS_WORKSPACE": str(ROOT / "integrations/media-analysis"), "PYTHONSAFEPATH": "1"},
+            "env": {"MEDIA_ANALYSIS_WORKSPACE": str(ROOT / "integrations/media-analysis"), "PYTHONSAFEPATH": "1"},
         } for name in servers})
         instructions = SYSTEM_PROMPT + "\n业务技能路径：\n" + "\n".join(
-            str(package_resource_path("agent", "skills", skill, "SKILL.md")) for skill in sorted(skills))
+            str(Path('.agents/skills') / skill / 'SKILL.md') for skill in sorted(skills))
         return await self.request("thread/start", {
             "cwd": str(ROOT), "approvalPolicy": "never", "sandbox": "danger-full-access",
             "model": self.settings.model, "developerInstructions": instructions, "config": config,
