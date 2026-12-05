@@ -4,13 +4,13 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from dotenv import load_dotenv
-from tools.paths import PROJECT_DATA_ROOT, PROJECT_ROOT as ROOT
+from tools.paths import PROJECT_ROOT as ROOT
 
 load_dotenv(ROOT / ".env")
 
 @dataclass
 class AgentSettings:
-    database: Path = PROJECT_DATA_ROOT / "agent" / "checkpoints.sqlite"
+    database: Path = ROOT / "agent" / "data" / "checkpoints.sqlite"
     run_timeout: float = 1800
     codex_command: str = os.getenv("AGENT_CODEX_COMMAND", "codex")
     model: str | None = os.getenv("AGENT_CODEX_MODEL") or None

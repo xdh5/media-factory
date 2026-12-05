@@ -8,7 +8,7 @@ import sys
 from contextlib import suppress
 from datetime import datetime
 
-from tools.resources import package_resource_path
+from tools.paths import package_resource_path
 from .business import BUSINESSES
 from .settings import ROOT
 
@@ -96,7 +96,7 @@ class CodexAppServer:
             "enabled": True,
             "command": sys.executable, "args": ["-m", ("media_analysis.mcp.server" if name == "analysis" else "media_factory_mcp.douyin_research.server" if name == "douyin_research" else f"media_factory_mcp.{name}")],
             "cwd": str(ROOT), "tool_timeout_sec": self.settings.run_timeout,
-            "env": {"MEDIA_FACTORY_WORKSPACE": str(ROOT), "MEDIA_ANALYSIS_WORKSPACE": str(ROOT / "data/media-analysis"), "PYTHONSAFEPATH": "1"},
+            "env": {"MEDIA_FACTORY_WORKSPACE": str(ROOT), "MEDIA_ANALYSIS_WORKSPACE": str(ROOT / "integrations/media-analysis"), "PYTHONSAFEPATH": "1"},
         } for name in servers})
         instructions = SYSTEM_PROMPT + "\n业务技能路径：\n" + "\n".join(
             str(package_resource_path("agent", "skills", skill, "SKILL.md")) for skill in sorted(skills))

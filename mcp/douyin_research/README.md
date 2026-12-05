@@ -6,6 +6,6 @@
 | --- | --- |
 | `analysis_manage_authors` | 查看、添加、更新或删除作者；接受抖音主页、分享文字或账号标识，可指定显示名 |
 
-名单保存在 `data/douyin-research/authors.sqlite`。作品采集、指标、热点和作者风格使用[独立媒体分析 MCP](../../integrations/media-analysis/README.md)。
+名单统一保存在 Cloudflare D1，使用项目的数据接口配置。作品采集、指标、热点和作者风格使用[独立媒体分析 MCP](../../integrations/media-analysis/README.md)。
 
 启动：`python -m media_factory_mcp.douyin_research.server`。

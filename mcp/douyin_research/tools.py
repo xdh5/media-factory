@@ -44,7 +44,7 @@ def register_tools(mcp: FastMCP) -> None:
     ]:
         """保存你想持续研究的抖音作者，或查看、移除名单中的作者。
 
-        重复添加会更新作者信息；名单保存在 Factory 本地。
+        重复添加会更新作者信息；名单保存在 Cloudflare 数据库。
 
         入参：
             action：操作：list 查询、add 添加或更新、remove 删除，默认 list。

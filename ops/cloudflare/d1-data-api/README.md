@@ -4,7 +4,6 @@
 
 - `topic_history`
 - `language_learning_words`
-- `finance_generated_images`：财经千问生成图库，编号与 `data/image_library_finance/<id>.png` 一致并持续递增
 - `publication_records`：记录财经和语言学习内容在各具体平台的标题、发布方式和精确发布时间
 - `publishing_account_groups` / `publishing_account_group_members`：统一发布账号组与非敏感路由引用；不保存密码、Cookie、Token 或手机号凭据
 - `production_outputs`：按北京时间计划发布日期记录财经和语言学习成片；明确区分本地 MCP 与 GitHub Workflow 来源
@@ -28,10 +27,6 @@
 可通过 `GET /v1/douyin-research/scripts/stats?collection_code=finance&workflow=finance&reservation_minutes=120` 查询稿件总数、未使用数、有效占用数和已使用数。库存查询和看板读取会清理已到期的临时占用；后台每五分钟执行同样的清理。使用状态只有未使用、已占用和已使用；正文与分镜是否完成仍由生产前校验决定。
 
 领取稿件时保存 `reservation_expires_at`。生产失败通过 `POST /v1/douyin-research/scripts/release` 按稿件、业务线及领取令牌归还；只删除临时占用，保留已使用记录。正在生产的任务每五分钟通过 `/v1/douyin-research/scripts/renew` 续期，任务退出后停止续期。进程被强制终止或宿主离线时，到期清理由 Worker 执行。恢复生产时会校验领取令牌，已归还或过期的稿件重新领取。
-
-财经 MCP 的参考图千问生图完成后，从 `data/image_library_finance/` 当前最大图片编号继续递增，
-并通过 `POST /v1/finance-generated-images/commit` 把相同编号、图片描述和项目相对路径写入独立生成图库；
-可通过 `GET /v1/finance-generated-images` 按连续编号读取。千问生成图库只供本地交互式生产持续写入，不参与 GitHub 自动生产。
 
 部署前需要：
 

@@ -34,7 +34,6 @@ Thumbs.db
 
 # 工作流运行数据由部署目录持久化，不进入版本库。
 # 成片在 cache/output，临时文件在 cache/tmp。根目录这两项只忽略尚未迁走的旧目录。
-/data/
 /cache/
 /outputs/
 /output/
@@ -46,7 +45,6 @@ Thumbs.db
 /evals/diagnostics/historical_cases.json
 
 # 本地 OAuth 凭据，不进入版本库
-data/youtube/tokens/
 ops/youtube/client_secret.json
 ops/youtube/*_token.json
 ops/youtube/oauth_state.json
@@ -56,3 +54,6 @@ ops/youtube/auth_url.txt
 # 运维工具的本地开发状态与依赖
 ops/cloudflare/**/.wrangler/
 ops/cloudflare/**/node_modules/
+
+# Agent 本地执行记录。
+/agent/data/

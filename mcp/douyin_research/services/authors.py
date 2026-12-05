@@ -1,9 +1,6 @@
-"""Factory 抖音研究作者名单与本地存储。"""
+"""通过 Cloudflare D1 管理抖音研究作者名单。"""
 
-import sqlite3
-from contextlib import contextmanager
-
-from tools.paths import PROJECT_DATA_ROOT
+from tools.cloudflare.database.client import _request
 
 from media_analysis.services.list_author_works import (
     AuthorWorksError,
@@ -12,49 +9,21 @@ from media_analysis.services.list_author_works import (
 )
 
 
-@contextmanager
-def database():
-    """打开 Factory 独立保存的作者名单。"""
-    directory = PROJECT_DATA_ROOT / "douyin-research"
-    directory.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(directory / "authors.sqlite") as connection:
-        connection.row_factory = sqlite3.Row
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS authors (
-                sec_user_id TEXT PRIMARY KEY, profile_url TEXT NOT NULL,
-                display_name TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-        yield connection
-
-
 def list_source_authors() -> list[dict]:
-    """按添加顺序读取作者名单。"""
-    with database() as connection:
-        return [dict(row) for row in connection.execute("SELECT * FROM authors ORDER BY created_at, sec_user_id")]
+    """按添加顺序读取 Cloudflare 中的作者名单。"""
+    return _request("GET", "/v1/finance-source-authors")["authors"]
 
 
 def add_source_author(*, sec_user_id: str, profile_url: str, display_name: str) -> dict:
-    """保存作者，重复添加时更新主页和显示名。"""
-    with database() as connection:
-        connection.execute(
-            "INSERT INTO authors(sec_user_id,profile_url,display_name) VALUES(?,?,?) "
-            "ON CONFLICT(sec_user_id) DO UPDATE SET profile_url=excluded.profile_url, "
-            "display_name=excluded.display_name,updated_at=CURRENT_TIMESTAMP",
-            (sec_user_id, profile_url, display_name),
-        )
-        return dict(connection.execute("SELECT * FROM authors WHERE sec_user_id=?", (sec_user_id,)).fetchone())
+    """保存作者，重复添加时更新主页和非空显示名。"""
+    return _request("POST", "/v1/finance-source-authors", body={
+        "sec_user_id": sec_user_id, "profile_url": profile_url, "display_name": display_name,
+    })["author"]
 
 
 def remove_source_author(sec_user_id: str) -> dict:
-    """删除指定作者。"""
-    with database() as connection:
-        row = connection.execute("SELECT * FROM authors WHERE sec_user_id=?", (sec_user_id,)).fetchone()
-        if row is None:
-            raise ValueError("作者不存在")
-        connection.execute("DELETE FROM authors WHERE sec_user_id=?", (sec_user_id,))
-        return dict(row)
+    """从 Cloudflare 作者名单中删除指定账号。"""
+    return _request("DELETE", "/v1/finance-source-authors", body={"sec_user_id": sec_user_id})["author"]
 
 
 def analysis_list_source_authors() -> dict:

@@ -37,7 +37,7 @@ class ProjectMCP:
         environment["PYTHONSAFEPATH"] = "1"
         environment["PYTHONPYCACHEPREFIX"] = str(self.project_root / "cache/pycache")
         environment["MEDIA_FACTORY_WORKSPACE"] = str(self.project_root)
-        environment.setdefault("MEDIA_ANALYSIS_WORKSPACE", str(self.project_root / "data/media-analysis"))
+        environment.setdefault("MEDIA_ANALYSIS_WORKSPACE", str(self.project_root / "integrations/media-analysis"))
         environment.setdefault("MEDIA_PUBLISHER_DIR", str(self.project_root / "integrations/media-publisher"))
         environment.update(self._environment_overrides)
         parameters = StdioServerParameters(
