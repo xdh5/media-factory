@@ -1,4 +1,4 @@
-"""定位发布器进程、区分官方与浏览器命令并解析结果。"""
+"""定位 Publisher 进程，查询官方或浏览器账号并解析结果。"""
 
 from __future__ import annotations
 
@@ -99,31 +99,10 @@ def _last_log_json(text: str):
     return None
 
 
-def _flag_value(arguments: list[str], *flags: str) -> str:
-    for index, item in enumerate(arguments):
-        if item in flags and index + 1 < len(arguments):
-            return str(arguments[index + 1] or "").strip()
-    return ""
-
-
-def _is_official_cli(arguments: list[str]) -> bool:
-    if not arguments:
-        return False
-    if arguments[0] == "accounts" and "--official" in arguments:
-        return True
-    if arguments[0] != "publish":
-        return False
-    platform = _flag_value(arguments, "-p", "--platform").casefold()
-    return platform in {"youtube", "yt", "ytb", "tiktok", "tk", "instagram", "ig", "ins", "facebook", "fb"}
-
-
-def _run_official_python(arguments: list[str]) -> dict | list:
-    """YouTube 与 Zernio 走矩媒里的 Python 包，GitHub Runner 不依赖本机 Electron。"""
+def _query_official_accounts(account_group: str) -> dict | list:
+    """通过 Publisher 的 Python 包查询官方账号，自动任务无需启动 Electron。"""
     matrix_dir = media_publisher_root()
-    if arguments[0] == "accounts":
-        cli_args = ["accounts", "--group", _flag_value(arguments, "--phone", "--group")]
-    else:
-        cli_args = arguments
+    cli_args = ["accounts", "--group", account_group]
     env = dict(os.environ)
     env["PYTHONUTF8"] = "1"
     try:
@@ -135,11 +114,11 @@ def _run_official_python(arguments: list[str]) -> dict | list:
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=None if arguments[0] == "publish" else MEDIA_PUBLISHER_TIMEOUT_SECONDS,
+            timeout=MEDIA_PUBLISHER_TIMEOUT_SECONDS,
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        raise MediaPublisherCommandError(f"运行矩媒官方发布失败：{exc}") from exc
+        raise MediaPublisherCommandError(f"查询 Publisher 官方账号失败：{exc}") from exc
     payload = _last_json(result.stdout)
     if payload is None:
         payload = _last_json(result.stderr)
@@ -148,18 +127,21 @@ def _run_official_python(arguments: list[str]) -> dict | list:
         if isinstance(payload, dict):
             message = str(payload.get("message") or payload.get("error") or "")
         raise MediaPublisherCommandError(
-            f"矩媒官方发布失败（退出码 {result.returncode}）：{message or result.stderr[-500:]}",
+            f"Publisher 官方账号检查失败（退出码 {result.returncode}）：{message or result.stderr[-500:]}",
             {"exit_code": result.returncode},
         )
     if payload is None:
-        raise MediaPublisherCommandError("矩媒官方发布未返回可解析的 JSON")
+        raise MediaPublisherCommandError("Publisher 官方账号检查未返回可解析的 JSON")
     return payload
 
 
-def run_publisher_cli(arguments: list[str]) -> dict | list:
-    """扫码平台调用 media-publisher Electron；YouTube 与 Zernio 调用官方发布包。"""
-    if _is_official_cli(arguments):
-        return _run_official_python(arguments)
+def query_publisher_accounts(account_group: str, *, publish_target: str | None = None, official: bool = False) -> dict | list:
+    """查询明确账号组的真实会话或授权，不处理发布命令。"""
+    if official:
+        return _query_official_accounts(account_group)
+    arguments = ["accounts", "--json", "--phone", account_group]
+    if publish_target:
+        arguments.extend(["--platform", publish_target])
     prefix, cwd = resolve_publisher_command()
     env = dict(os.environ)
     env.pop("ELECTRON_RUN_AS_NODE", None)
@@ -176,7 +158,7 @@ def run_publisher_cli(arguments: list[str]) -> dict | list:
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=None if arguments[0] == "publish" else MEDIA_PUBLISHER_TIMEOUT_SECONDS,
+            timeout=MEDIA_PUBLISHER_TIMEOUT_SECONDS,
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:

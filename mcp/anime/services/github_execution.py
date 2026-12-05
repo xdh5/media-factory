@@ -64,7 +64,7 @@ def dispatch_execution(manifest_path: str, titles: list[str], descriptions: list
                        account_group: str = "") -> dict:
     """上传不可变执行包并启动 Action；只在用户授权发布后调用。"""
     from tools.r2_files import upload_file
-    from tools.publish_media.accounts import resolve_account_group
+    from media_factory_mcp.publishing.services.account_routes import resolve_account_group
 
     validate_copy(titles, descriptions, tags)
     directory, parts = load_manifest(manifest_path)

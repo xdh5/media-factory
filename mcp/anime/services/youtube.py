@@ -19,7 +19,7 @@ def publish_youtube(manifest_path: str, titles: list[str], descriptions: list[st
                     verify_processing: bool = True, *, upload_attempt_saved=None) -> dict:
     """逐段即时公开发布到指定动漫账号组，按文件摘要去重并逐条写回发布记录。"""
     from tools.database.publication_records import list_publication_records, commit_publication_records, delete_publication_records
-    from tools.publish_media.accounts import resolve_account_group
+    from media_factory_mcp.publishing.services.account_routes import resolve_account_group
 
     directory, parts = load_manifest(manifest_path, require_video_files=False)
     if json.loads((directory / "manifest.json").read_text(encoding="utf-8")).get("preview_only"):

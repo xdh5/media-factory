@@ -1,113 +1,92 @@
-"""语言学习自动化入口与发布调度。"""
+"""语言学习自动任务：选择本业务的成片和时间，调用共用发布服务。"""
 import asyncio
 
 from tools.database.production_records import list_production_outputs
-from tools.database.publication_records import list_publication_records
-from tools.publish_media.local_assets import current_language_outputs
-from tools.publish_media import publish_local_outputs
-from tools.production_dates import publish_date_from_run_id
-from workflows.language_learning.steps.files import WORKFLOW_ID, video_content_kind
+from tools.paths import PROJECT_CACHE_ROOT
+from tools.production_dates import publish_date_from_run_id, normalize_publish_date
+from workflows.language_learning.steps.files import current_language_outputs, WORKFLOW_ID, video_content_kind
 from workflows.language_learning.infrastructure.languages import learning_mode, normalize_target_languages
-from tools.production_dates import normalize_publish_date
 from workflows.language_learning.parameters import VIDEO_FORMATS
+from media_factory_mcp.publishing.services.account_routes import configured_account_routes
+from media_factory_mcp.publishing.services.outputs import select_outputs, output_asset
+from media_factory_mcp.publishing.services.publications import (
+    check_publications, prepare_publications, execute_prepared_publications,
+)
+
+
+def _candidate(item: dict, route: dict) -> dict:
+    """把本期成片与目标账号组成查重记录，原版与问答版各自保留标识。"""
+    return {"business_line": WORKFLOW_ID, "run_id": item["run_id"], "publication_id": item["production_id"],
+            "publication_id_aliases": item["publication_id_aliases"], "platform": route["platform"],
+            "account_id": route["platform_account_id"], "content_part": int(item.get("content_part") or 1),
+            "title": item["title"]}
 
 
 def get_publish_plan(publish_date: str, target_languages: list[str]) -> dict:
-    """为 GitHub 发布 Action 查询成片完整度与尚未发布的平台。"""
+    """检查成片并按本次实际账号查重，不使用其他账号的回执。"""
     normalized_date = normalize_publish_date(publish_date)
     selected = normalize_target_languages(target_languages)
     modes = [learning_mode(language) for language in selected]
-    outputs = current_language_outputs(list_production_outputs(
-        publish_date=normalized_date,
-        business_line=WORKFLOW_ID,
-    ))
-    publications = list_publication_records(business_line=WORKFLOW_ID, publish_date=normalized_date)
-    github_outputs = [row for row in outputs if row.get("source") == "github_workflow" and row.get("r2_url")]
-    existing_run_id = str(github_outputs[0].get("run_id") or "") if github_outputs else ""
-    expected = {
-        video_content_kind(mode, video_format)
-        for mode in modes
-        for video_format in VIDEO_FORMATS
-    }
-    existing = {
-        str(row["content_kind"])
-        for row in outputs
-        if row.get("r2_url")
-    }
-    has_output = bool(expected & existing)
-    published = {
-        (str(row["publication_id"]).split(":")[-2], str(row["platform"]).casefold(), int(row.get("content_part") or 1))
-        for row in publications
-        if ":" in str(row.get("publication_id") or "")
-    }
-    publishable = [
-        row for row in (github_outputs or outputs)
-        if "en-zh" in modes and row.get("content_kind") in {"en-zh", "en-zh-quiz"}
-    ]
-    targets = ["youtube", "tiktok", "instagram", "facebook"]
-    pending_targets = [
-        target for target in targets
-        if any((row["content_kind"], target, int(row.get("content_part") or 1)) not in published for row in publishable)
-    ]
-    should_generate = not has_output
-    return {
-        "publish_date": normalized_date,
-        "target_languages": selected,
-        "should_generate": should_generate,
-        "should_resume_publish": not should_generate and bool(existing_run_id) and bool(pending_targets),
-        "existing_run_id": existing_run_id,
-        "pending_targets": pending_targets,
-        "publish_targets": targets,
-        "skip_reason": "所选语言尚无成片" if should_generate else "所选语言已有成片",
-    }
+    outputs = current_language_outputs(list_production_outputs(publish_date=normalized_date, business_line=WORKFLOW_ID))
+    expected = {video_content_kind(mode, video_format) for mode in modes for video_format in VIDEO_FORMATS}
+    has_output = any(row["content_kind"] in expected and row.get("r2_url") for row in outputs)
+    targets = ["youtube", "tiktok", "instagram", "facebook"] if "en-zh" in modes else []
+    publishable = select_outputs(outputs, ["en-zh", "en-zh-quiz"]) if targets else []
+    routes = configured_account_routes("chinese", WORKFLOW_ID, targets) if publishable else []
+    pending = check_publications([_candidate(item, route) for item in publishable for route in routes])["pending"]
+    pending_targets = [target for target in targets if any(row["platform"] == target for row in pending)]
+    run_id = publishable[0]["run_id"] if publishable else ""
+    return {"publish_date": normalized_date, "target_languages": selected, "should_generate": not has_output,
+            "should_resume_publish": has_output and bool(run_id) and bool(pending_targets),
+            "existing_run_id": run_id, "pending_targets": pending_targets, "publish_targets": targets,
+            "skip_reason": "所选语言已有成片" if has_output else "所选语言尚无成片"}
 
 
-async def schedule_publication(
-    run_id: str,
-    *,
-    targets: list[str] | None = None,
-) -> dict:
-    """调用发布工具，把 GitHub/R2 成片通过官方接口排到北京时间 16:00。"""
+def _schedule_publication(run_id: str, targets: list[str] | None) -> dict:
     publish_date = publish_date_from_run_id(run_id)
     publish_at = f"{publish_date}T16:00:00+08:00"
-    supported_targets = ["youtube", "tiktok", "instagram", "facebook"]
-    selected_targets = [
-        str(item).strip().casefold()
-        for item in (supported_targets if targets is None else targets)
-        if str(item).strip()
-    ]
-    unknown = set(selected_targets) - set(supported_targets)
-    if unknown:
-        raise RuntimeError(f"不支持的语言学习发布平台：{', '.join(sorted(unknown))}")
-    if not selected_targets:
-        return {"success": True, "skipped": True, "reason": "该计划发布日期四个平台都已有发布记录"}
-    result = await asyncio.to_thread(
-        publish_local_outputs,
-        business_line="language_learning",
-        publish_date=publish_date,
-        account_group="chinese",
-        platforms=selected_targets,
-        content_kind="en-zh",
-        publish_mode="scheduled",
-        publish_at=publish_at,
-    )
-    completed_channels = {
-        str(item.get("record", {}).get("platform") or "").strip().casefold()
-        for item in result.get("published") or []
-    }
-    completed_channels.update(
-        str(item.get("platform") or "").strip().casefold()
-        for item in result.get("skipped") or []
-    )
-    missing_channels = set(selected_targets) - completed_channels
-    if missing_channels:
-        raise RuntimeError(f"四平台排期返回不完整，缺少：{', '.join(sorted(missing_channels))}")
+    supported = ["youtube", "tiktok", "instagram", "facebook"]
+    selected = list(dict.fromkeys(supported if targets is None else [value.strip().casefold() for value in targets]))
+    if set(selected) - set(supported):
+        raise ValueError("包含语言自动任务未配置的发布平台")
+    if not selected:
+        return {"success": True, "skipped": True, "reason": "没有待发布平台"}
+    rows = current_language_outputs(list_production_outputs(publish_date=publish_date, business_line=WORKFLOW_ID))
+    items = select_outputs(rows, ["en-zh", "en-zh-quiz"])
+    if not items:
+        raise ValueError("找不到本期中文学习成片")
+    routes = configured_account_routes("chinese", WORKFLOW_ID, selected)
+    entries = []
+    for item in items:
+        directory = PROJECT_CACHE_ROOT / "publishing" / run_id / item["content_kind"] / str(item["content_part"])
+        video, assets = output_asset(item, directory)
+        for route in routes:
+            parameters = {"title": item["title"], "description": item.get("hashtags") or "",
+                          "tags": item.get("hashtags") or "", "file": str(video),
+                          "publication_id": item["production_id"], "creative_statement": "ai_generated"}
+            if route["platform"] == "youtube":
+                parameters["youtube_options"] = {"privacy_status": "public", "category_id": "24",
+                                                 "language": "zh", "made_for_kids": False}
+            else:
+                parameters["video_url"] = item["r2_url"]
+            entries.append({"account_group": "chinese", "account": route, "platform": route["platform"],
+                            "publish_mode": "scheduled", "publish_at": publish_at,
+                            "record": _candidate(item, route), "parameters": parameters, "assets": assets})
+    prepared = prepare_publications(entries)
+    result = execute_prepared_publications(prepared, print)
+    if result["failed"]:
+        raise RuntimeError(f"语言成片部分发布失败：{result['failed']}")
     return {"publish_at": publish_at, "run_id": run_id, **result}
+
+
+async def schedule_publication(run_id: str, *, targets: list[str] | None = None) -> dict:
+    """按自动任务的16点规则，使用与 MCP 相同的准备、执行和回执保存逻辑。"""
+    return await asyncio.to_thread(_schedule_publication, run_id, targets)
 
 
 async def check_accounts(publish_date: str, target_languages: list[str]) -> dict:
     """仅核验本次待发布平台对应的官方账号。"""
-    from tools.publish_media.accounts import resolve_account_group
+    from media_factory_mcp.publishing.services.account_routes import resolve_account_group
 
     plan = await asyncio.to_thread(get_publish_plan, publish_date, target_languages)
     targets = plan["publish_targets"] if plan["should_generate"] else plan["pending_targets"]

@@ -24,7 +24,7 @@ from media_factory_mcp.anime.services.youtube import publish_youtube
 from media_factory_mcp.anime.services.youtube_metadata import part_title, validate_copy
 from tools.r2_files import download_file, upload_file
 from tools.r2_files.storage import _client, _settings
-from tools.publish_media.accounts import resolve_account_group
+from media_factory_mcp.publishing.services.account_routes import resolve_account_group
 from media_analysis.services.download_video import download
 from ops.anime.download_checkpoint import CheckpointUploader
 

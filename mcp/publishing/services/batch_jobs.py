@@ -1,6 +1,6 @@
 """独立发布批次：进程和完整记录留在本地，不依赖模型轮询。"""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
 import json
 import os
@@ -9,9 +9,9 @@ import subprocess
 import sys
 import uuid
 
-from ..config.settings import CACHE_ROOT, PROJECT_ROOT
+from tools.paths import PROJECT_CACHE_ROOT, PROJECT_ROOT
 
-BATCH_ROOT = CACHE_ROOT / "batches"
+BATCH_ROOT = PROJECT_CACHE_ROOT / "publishing" / "batches"
 ACTIVE_STATUSES = {"queued", "running"}
 
 
@@ -90,8 +90,8 @@ def read_batch(job_path: str) -> dict:
 def batch_summary(data: dict) -> dict:
     interaction = Path(data["job_path"]).with_suffix(".interaction.json")
     summary = {key: data.get(key) for key in (
-        "job_id", "job_path", "status", "current_date", "completed_dates", "scheduled_count",
-        "duplicate_count", "progress", "error", "prepare_only", "updated_at",
+        "job_id", "job_path", "status", "current_request", "completed_requests", "scheduled_count",
+        "published_count", "skipped_count", "saved_count", "progress", "error", "updated_at", "all_accounts_ready", "duration_seconds",
     )}
     if data["status"] in ACTIVE_STATUSES and interaction.is_file():
         summary["interaction"] = json.loads(interaction.read_text(encoding="utf-8"))
@@ -100,7 +100,7 @@ def batch_summary(data: dict) -> dict:
 
 
 def start_worker(path: Path, env: dict) -> int:
-    command = [sys.executable, "-m", "media_factory_mcp.publishing.workflows.batch_runner", str(path)]
+    command = [sys.executable, "-m", "media_factory_mcp.publishing.services.batch_runner", str(path)]
     if os.name == "nt":
         # 由本机进程管理服务创建独立工作进程，MCP 的作业对象退出时不会连带终止它。
         script = (
@@ -131,19 +131,23 @@ def start_worker(path: Path, env: dict) -> int:
 
 def launch_batch(request: dict) -> dict:
     BATCH_ROOT.mkdir(parents=True, exist_ok=True)
-    group = request["account_group"]
+    groups = request["account_groups"]
     for path in BATCH_ROOT.glob("batch-*.json"):
         data = read_batch(str(path))
-        if data["request"]["account_group"] == group and data["status"] in ACTIVE_STATUSES:
+        existing_groups = data["request"].get("account_groups") or [data["request"].get("account_group")]
+        if set(groups).intersection(existing_groups) and data["status"] in ACTIVE_STATUSES:
             if data["request"] != request:
                 raise ValueError("该账号组已有其他后台批次，请先查询现有批次")
             return {**batch_summary(data), "reused": True}
-    with account_batch_lock(group):
+    with ExitStack() as locks:
+        for group in groups:
+            locks.enter_context(account_batch_lock(group))
         job_id = f"batch-{uuid.uuid4().hex[:12]}"
         path = BATCH_ROOT / f"{job_id}.json"
         data = {"job_id": job_id, "job_path": str(path), "status": "queued", "request": request,
-                "prepare_only": request["prepare_only"], "completed_dates": [],
-                "scheduled_count": 0, "duplicate_count": 0, "error": None}
+                "completed_requests": [], "results": [], "published_count": 0,
+                "scheduled_count": 0, "skipped_count": len(request["existing"]),
+                "saved_records": [], "saved_count": 0, "error": None}
         write_batch(path, data)
         env = dict(os.environ)
         env.pop("MEDIA_PUBLISHER_PARENT_PID", None)

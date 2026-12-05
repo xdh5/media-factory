@@ -7,7 +7,7 @@ from shutil import copy2
 from platform_api.account_registry import save_registry
 
 from tools.database.account_groups import list_publishing_account_groups
-from tools.publish_media._constants import media_publisher_root
+from media_factory_mcp.publishing.services._constants import media_publisher_root
 
 
 def main() -> None:
