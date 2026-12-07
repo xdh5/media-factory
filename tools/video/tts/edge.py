@@ -7,7 +7,6 @@ import re
 from pathlib import Path
 
 import edge_tts
-import edge_tts.communicate as _edge_communicate
 
 from ._errors import (
     EmptyTextError,
@@ -15,12 +14,6 @@ from ._errors import (
     SynthesisError,
 )
 from .common import RequestThrottle, TTS_DEFAULT_RATE, parse_script, synthesize_pipeline
-
-# 使用现有 Edge TTS 合成端点，语音列表由上游 SDK 获取。
-TTS_EDGE_WSS_URL = (
-    "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1"
-    "?Ocp-Apim-Subscription-Key=6A5AA1D4EAFF4E9FB37E23D68491D6F4"
-)
 
 # Edge TTS 网络参数。降低并发可减少批量台词触发服务端限流或空音频。
 TTS_CONCURRENCY = 3
@@ -34,10 +27,6 @@ TTS_MIN_REQUEST_INTERVAL_SECONDS = 1.5
 
 
 __all__ = ["generate_tts_edge"]
-
-# 统一使用配置中的 Edge TTS 合成端点。
-_edge_communicate.WSS_URL = TTS_EDGE_WSS_URL
-
 
 def _resolve_voice(voice: str) -> str:
     if re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})+-[A-Za-z0-9]+Neural", voice):
