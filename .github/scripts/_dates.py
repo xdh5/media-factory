@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -29,10 +30,13 @@ def resolve_publish_date(value: str = "", default_days_ahead: int = 0) -> str:
         if default_days_ahead not in (0, 1):
             raise ValueError("default_days_ahead 只能是 0 或 1")
         return (today + timedelta(days=default_days_ahead)).isoformat()
+    match = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", text)
+    if not match:
+        raise ValueError("publish_date 必须是 YYYY-MM-DD，例如 2026-08-25")
     try:
-        resolved = date.fromisoformat(text)
+        resolved = date(*(int(part) for part in match.groups()))
     except ValueError as exc:
-        raise ValueError("publish_date 必须是 YYYY-MM-DD，例如 2026-08-25") from exc
+        raise ValueError("publish_date 必须是有效日期，例如 2026-08-25") from exc
     if resolved < today:
         raise ValueError(f"publish_date 不能早于北京时间当天 {today.isoformat()}")
     return resolved.isoformat()
