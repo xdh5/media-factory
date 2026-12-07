@@ -23,7 +23,7 @@ CARD_TEXT_LAYOUT = {'topic': (540, 581, 54), 'teaching': (540, 1046, 43), 'targe
 
 _CARD_DECORATION_LAYOUT = {'zh': {'icon_box': (347, 212, 92, 92), 'nickname_position': (465, 258), 'nickname_font_size': 40, 'flag_box': (428, 386, 224, 137)}, 'ko': {'icon_box': (408, 181, 108, 94), 'nickname_position': (513, 230), 'nickname_font_size': 40, 'flag_box': (434, 377, 211, 136)}}
 
-_TEMPLATE_ROOT = (Path('workflows/language_learning/infrastructure/static'))
+_TEMPLATE_ROOT = Path(__file__).resolve().parents[1] / "infrastructure" / "static"
 
 
 _SUBJECT_FRAME_BOX = (

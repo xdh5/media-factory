@@ -8,7 +8,7 @@ from workflows.language_learning.parameters import VIDEO_FORMATS
 from workflows.language_learning.steps.compose import _one_mode, _one_quiz_mode
 from workflows.language_learning.steps.files import production_dirs
 
-COUNTDOWN_AUDIO_PATH = (Path('workflows/language_learning/infrastructure/static/countdown.mp3'))
+COUNTDOWN_AUDIO_PATH = Path(__file__).resolve().parents[1] / "infrastructure" / "static" / "countdown.mp3"
 def create_vocabulary_videos(
     card_dirs: dict[str, str],
     words_by_mode: dict,
