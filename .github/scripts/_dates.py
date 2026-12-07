@@ -11,7 +11,13 @@ def compute_next_week_dates(week_start: str = "") -> list[str]:
     """计算下周周一至周日；本函数只依赖标准库，供计划 Job 使用。"""
     text = str(week_start or "").strip()
     if text:
-        monday = date.fromisoformat(text)
+        match = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", text)
+        if not match:
+            raise ValueError("week_start 必须是 YYYY-MM-DD 日期")
+        try:
+            monday = date(*(int(part) for part in match.groups()))
+        except ValueError as exc:
+            raise ValueError("week_start 必须是有效日期") from exc
     else:
         today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
         if today.weekday() == 0:
