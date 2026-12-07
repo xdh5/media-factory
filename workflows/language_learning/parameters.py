@@ -47,7 +47,7 @@ CARD_VISUALS = {
         # 图标文件名或绝对路径，推荐透明 PNG。
         "icon_file": 'chinese-icon.png',
         # 背景图片文件名或绝对路径，None 表示使用纯色。
-        "background_file": 'zh-background.jpg',
+        "background_file": None,
         # 纯色背景的颜色。
         "background_color": '#EBD7BC',
     },
@@ -57,7 +57,7 @@ CARD_VISUALS = {
         # 图标文件名或绝对路径，推荐透明 PNG。
         "icon_file": 'korean-icon.png',
         # 背景图片文件名或绝对路径，None 表示使用纯色。
-        "background_file": 'ko-background.jpg',
+        "background_file": None,
         # 纯色背景的颜色。
         "background_color": '#EBD7BC',
     },
