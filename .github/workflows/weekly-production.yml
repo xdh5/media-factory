@@ -117,6 +117,7 @@ jobs:
       - name: 检查语言发布账号
         id: language-accounts
         if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
+        shell: bash
         run: |
           read -r -a target_languages <<< "$TARGET_LANGUAGES"
           python -m github_actions language_learning_account_check --publish-date "${{ matrix.publish_date }}" --target-languages "${target_languages[@]}"
@@ -124,12 +125,14 @@ jobs:
       - name: 生产语言视频
         id: language-production
         if: ${{ !cancelled() && steps.language-accounts.outcome == 'success' }}
+        shell: bash
         run: |
           read -r -a target_languages <<< "$TARGET_LANGUAGES"
           python -m github_actions language_learning_produce_day --publish-date "${{ matrix.publish_date }}" --target-languages "${target_languages[@]}"
 
       - name: 预约发布学中文
         if: ${{ !cancelled() && steps.language-production.outcome == 'success' }}
+        shell: bash
         run: |
           read -r -a target_languages <<< "$TARGET_LANGUAGES"
           python -m github_actions language_learning_publish_day --publish-date "${{ matrix.publish_date }}" --target-languages "${target_languages[@]}"
