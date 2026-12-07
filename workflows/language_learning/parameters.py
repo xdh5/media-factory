@@ -19,8 +19,8 @@ LANGUAGES = {
         # 跟读版男声朗读使用的语言。
         "teaching_language": "en",
         # 问答版的男声提问与完整问题。
-        "question_voice": "en-US-GuyNeural",
-        "question_text": "What is this?",
+        "question_voice": "zh-CN-YunjianNeural",
+        "question_text": "这是什么？",
     },
     "ko": {
         # 目标语言的中文名称。

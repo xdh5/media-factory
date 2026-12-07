@@ -5,7 +5,7 @@ from pathlib import Path
 from tools.video.tts.edge import generate_tts_edge
 from tools.video.tts.common import run_ffmpeg
 from workflows.language_learning.steps.ffmpeg import _probe, _executable
-def _generate_timed_narration(script: list[dict], pauses: list[float], output: Path, *, trim_question_end: bool = False) -> dict:
+def _generate_timed_narration(script: list[dict], pauses: list[float], output: Path) -> dict:
     """逐句合成完整语音，并在句尾追加指定时长的静音。"""
     segments = []
     timeline = []
@@ -13,13 +13,6 @@ def _generate_timed_narration(script: list[dict], pauses: list[float], output: P
     for index, (line, pause) in enumerate(zip(script, pauses), 1):
         result = generate_tts_edge([line], output.parent / f"line-{index:02d}" / "speech.mp3")
         speech_path = Path(result['output_path'])
-        if trim_question_end and index == 1:
-            # 提问结束后直接进入倒计时，去掉语音服务附带的尾部静音。
-            trimmed_path = speech_path.with_name("question.wav")
-            run_ffmpeg(_executable('ffmpeg'), ['-i', str(speech_path), '-af',
-                'areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-50dB,areverse',
-                '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', str(trimmed_path)], '去掉提问尾部静音')
-            speech_path = trimmed_path
         speech_duration = float(_probe(speech_path)['duration'])
         pause_duration = max(0.0, float(pause))
         duration = speech_duration + pause_duration
