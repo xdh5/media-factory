@@ -2,6 +2,8 @@
 
 提供原创定稿、作者风格和财经视频制作。作者名单使用 [Factory 抖音研究 MCP](../douyin_research/README.md)，作品获取和热点查询使用[媒体分析 MCP](../../integrations/media-analysis/README.md)。通过 `python -m media_factory_mcp.finance` 启动。
 
+新闻资料通过媒体分析 MCP 的 `news_search` 获取，传入热榜 `title` 原文并执行返回的搜索步骤。检索后仍没有对应报道或关键材料不足时，财经选题流程换下一个符合定位且通过去重的热点。用户指定主题时沿用主题，并说明实际缺少的资料。
+
 | 工具 | 职责 |
 | --- | --- |
 | finance_get_config | 生产配置 |
