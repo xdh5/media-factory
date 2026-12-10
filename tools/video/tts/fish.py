@@ -23,11 +23,10 @@ from .common import RequestThrottle, TTS_DEFAULT_RATE, parse_rate, parse_script,
 # API Key 从环境变量 FISH_AUDIO_API_KEY 读取；音色用 Voice Library 的 reference_id。
 FISH_AUDIO_API_BASE = "https://api.fish.audio"
 FISH_AUDIO_TTS_PATH = "/v1/tts"
-FISH_AUDIO_MODEL = "s2.1-pro-free"  # 可用环境变量 FISH_AUDIO_MODEL 覆盖；付费 key 可改 "s2.1-pro"
+FISH_AUDIO_MODEL = "s3-pro-free"  # 可用环境变量 FISH_AUDIO_MODEL 指定模型。
 FISH_AUDIO_FORMAT = "mp3"
 FISH_AUDIO_MP3_BITRATE = 192
 FISH_AUDIO_CHUNK_LENGTH = 200  # 100-300，默认 200
-FISH_AUDIO_LATENCY = "normal"  # normal 比 balanced 稳定，适合批量旁白
 FISH_AUDIO_NORMALIZE = True  # 展开数字/日期为自然朗读
 # Fish Audio 语速走 prosody.speed（0.5-2.0），与 edge 的 "+20%" 写法互转见 rate_to_speed
 FISH_AUDIO_CONCURRENCY = 2
@@ -83,7 +82,6 @@ def synthesize_fish(text: str, output_path: Path, reference_id: str, *, speed: f
         "format": FISH_AUDIO_FORMAT,
         "mp3_bitrate": FISH_AUDIO_MP3_BITRATE,
         "chunk_length": FISH_AUDIO_CHUNK_LENGTH,
-        "latency": FISH_AUDIO_LATENCY,
         "normalize": FISH_AUDIO_NORMALIZE,
     }
     if abs(speed - 1.0) > 1e-6:

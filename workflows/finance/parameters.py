@@ -44,8 +44,8 @@ ARTICLE_MAX_LINE_LENGTH = 60
 # 财经生产参数由 workflow 统一维护。
 DEFAULT_PRODUCTION_CONFIG = {
     "tts_config": {
-        "voice": "azure:zh-CN-YunyiMultilingualNeural",
-        "rate": "+15%",
+        "voice": "fish:28df7fe4d3ec45f692af03d0a372805b",
+        "rate": "+10%",
     },
     "production_config": {
         "bgm_path": "tools/video/static/bgm/easy-lemon-kevin-macleod.mp3",
