@@ -9,7 +9,6 @@ dist/
 
 # 虚拟环境
 .venv/
-.venv-agent/
 .venv-desktop/
 venv/
 env/
@@ -41,7 +40,6 @@ Thumbs.db
 /.wrangler/
 
 # 本地运行、评估和验收记录
-/agent/verification.md
 /evals/diagnostics/historical_cases.json
 
 # 本地 OAuth 凭据，不进入版本库
@@ -49,6 +47,3 @@ Thumbs.db
 # 运维工具的本地开发状态与依赖
 tools/cloudflare/**/.wrangler*/
 tools/cloudflare/**/node_modules/
-
-# Agent 本地执行记录。
-/agent/data/
