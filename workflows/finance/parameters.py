@@ -23,15 +23,8 @@ STORYBOARD_CONTEXT_FILE_NAME = "storyboard-context.json"
 STORYBOARD_TEXT_FILE_NAME = "storyboard.txt"
 
 TOPIC_DEDUPLICATION_DAYS = 30
-VIDEO_SIZE = "1920x1080"
+from workflows.finance.production_config import DEFAULT_PRODUCTION_CONFIG, IMAGE_MOTION_EFFECTS, VIDEO_SIZE
 VIDEO_RADIO = "16:9"
-# 缩放变化 10%，平移使用 12% 放大的完整裁切余量。
-IMAGE_MOTION_EFFECTS = (
-    {"name": "缓慢放大", "zoom_from": 1.00, "zoom_to": 1.10},
-    {"name": "缓慢缩小", "zoom_from": 1.10, "zoom_to": 1.00},
-    {"name": "从上向下", "zoom_from": 1.12, "zoom_to": 1.12, "pan_from_y": 0.0, "pan_to_y": 1.0},
-    {"name": "从下向上", "zoom_from": 1.12, "zoom_to": 1.12, "pan_from_y": 1.0, "pan_to_y": 0.0},
-)
 CONTENT_KIND = "finance"
 AUTOMATION_DAILY_OUTPUT_COUNT = 1
 
@@ -40,24 +33,6 @@ AUTOMATION_DAILY_OUTPUT_COUNT = 1
 # 但大结构与信息量必须与原稿一致；
 # 正文每行对应一个分镜，字幕显示层按词边界换行。
 ARTICLE_MAX_LINE_LENGTH = 60
-
-# 财经生产参数由 workflow 统一维护。
-DEFAULT_PRODUCTION_CONFIG = {
-    "tts_config": {
-        "voice": "fish:28df7fe4d3ec45f692af03d0a372805b",
-        "rate": "+10%",
-    },
-    "production_config": {
-        "bgm_path": "tools/video/static/bgm/easy-lemon-kevin-macleod.mp3",
-        "bgm_gain": 0.168,
-        "intro": "slide_in_shutter",
-        "shot_stickers": ["rec"],
-    },
-}
-
-
-
-
 
 def production_dirs(run_id: str, content_part: int = 1) -> tuple[Path, Path]:
     """本次生产目录：(cache_dir, output_dir)。

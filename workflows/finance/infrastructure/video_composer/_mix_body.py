@@ -9,7 +9,6 @@ from pathlib import Path
 from uuid import uuid4
 
 from ._constants import (
-    BGM_FADE_IN_SECONDS, BGM_FADE_OUT_SECONDS,
     VIDEO_AUDIO_CHANNELS,
     VIDEO_AUDIO_CODEC,
     VIDEO_AUDIO_RATE,
@@ -19,6 +18,7 @@ from ._constants import (
 from ._errors import FFmpegNotFoundError, InvalidParameterError, RenderError
 from ._ffmpeg import _encode_video_args, _filter_path, _probe, _run, _validate_file
 from ._output_name import _output_path
+from workflows.finance.production_config import DEFAULT_PRODUCTION_CONFIG
 from ._overlay import normalize_overlays, overlay_filtergraph, overlay_input_args
 
 __all__ = ["mix_body"]
@@ -63,6 +63,8 @@ def mix_body(
     opening_sfx: list[dict] | None = None,
     bgm_start_seconds: float | None = None,
     bgm_gain: float | None = None,
+    bgm_fade_in_seconds: float = DEFAULT_PRODUCTION_CONFIG["production_config"]["bgm_fade_in_seconds"],
+    bgm_fade_out_seconds: float = DEFAULT_PRODUCTION_CONFIG["production_config"]["bgm_fade_out_seconds"],
 ) -> dict:
     """画面烧字幕/贴纸/封面（如有）并重编码；叠 TTS 与可选 BGM、提示音。"""
     video = _validate_file(video_path, "video_path")
@@ -182,7 +184,7 @@ def mix_body(
     ]
     mix_labels = ["[tts]"]
     if bgm_index is not None:
-        fade_out_start = max(0.0, duration - BGM_FADE_OUT_SECONDS)
+        fade_out_start = max(0.0, duration - bgm_fade_out_seconds)
         try:
             bgm_start = max(0.0, float(bgm_start_seconds or 0))
         except (TypeError, ValueError) as extra:
@@ -196,8 +198,8 @@ def mix_body(
             f"[{bgm_index}:a]atrim=0:{duration:.9f},asetpts=PTS-STARTPTS,"
             f"aresample={VIDEO_AUDIO_RATE},aformat=channel_layouts=stereo,"
             f"volume={float(bgm_gain):.6f},"
-            f"afade=t=in:st={bgm_start:.3f}:d={BGM_FADE_IN_SECONDS:.3f},"
-            f"afade=t=out:st={fade_out_start:.3f}:d={BGM_FADE_OUT_SECONDS:.3f}[bgm]"
+            f"afade=t=in:st={bgm_start:.3f}:d={bgm_fade_in_seconds:.3f},"
+            f"afade=t=out:st={fade_out_start:.3f}:d={bgm_fade_out_seconds:.3f}[bgm]"
         )
         mix_labels.append("[bgm]")
     for index, item in enumerate(sfx_items):

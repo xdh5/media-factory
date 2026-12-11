@@ -5,6 +5,7 @@ import re
 import unicodedata
 
 import jieba
+from workflows.finance.production_config import DEFAULT_SUBTITLE_STYLE
 
 
 def _clean_edges(text: str) -> str:
@@ -33,8 +34,8 @@ def _sentence_spans(text: str) -> list[tuple[int, int]]:
     return spans
 
 
-def paginate_subtitle(text: str, start: float, end: float) -> list[dict]:
-    """优先标点断句，长句按分词边界均衡拆分，每屏最多二十字符。"""
+def paginate_subtitle(text: str, start: float, end: float, max_characters: int = DEFAULT_SUBTITLE_STYLE["word_wrap_line_length"]) -> list[dict]:
+    """优先标点断句，长句按分词边界均衡拆分，每屏字数读取字幕配置。"""
     text = text.replace('【', '').replace('】', '')
     pages = []
     for left, right in _sentence_spans(text):
@@ -47,12 +48,12 @@ def paginate_subtitle(text: str, start: float, end: float) -> list[dict]:
         cursor = 0
         while cursor < len(value):
             remaining = len(value) - cursor
-            if remaining <= 20:
+            if remaining <= max_characters:
                 cut = len(value)
             else:
-                target = remaining / math.ceil(remaining / 20)
-                candidates = [point for point in boundaries if cursor < point <= cursor + 20 and _clean_edges(value[cursor:point])]
-                cut = min(candidates, key=lambda point: abs(point - cursor - target)) if candidates else cursor + 20
+                target = remaining / math.ceil(remaining / max_characters)
+                candidates = [point for point in boundaries if cursor < point <= cursor + max_characters and _clean_edges(value[cursor:point])]
+                cut = min(candidates, key=lambda point: abs(point - cursor - target)) if candidates else cursor + max_characters
             displayed = _clean_edges(value[cursor:cut])
             if displayed:
                 pages.append({'text': displayed, 'start': start + (end - start) * (left + cursor) / len(text),
