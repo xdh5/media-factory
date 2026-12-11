@@ -23,6 +23,7 @@ from workflows.finance.parameters import (
 
 from . import articles as a
 from . import editorial as e
+from ..services.editorial import create_original_drafts
 
 
 def finance_get_config() -> dict:
@@ -32,12 +33,14 @@ def finance_get_config() -> dict:
 
 def finance_manage_drafts(action: str = "list", missing_only: bool = True,
                            records: list[dict] | None = None) -> dict:
-    """读取或保存未使用稿件完整定稿。action 为 list 或 save；不占用、不修改已使用稿件。"""
+    """读取、保存或新增宿主原创定稿。action 为 list、save 或 create；不占用、不修改已使用稿件。"""
     if action == "list":
         return {**e.finance_list_editorial_drafts(missing_only), **a.finance_get_topics()}
     if action == "save" and records is not None:
         return e.finance_save_editorial_drafts(records)
-    raise WorkflowStepError("稿件操作必须为 list 或携带 records 的 save")
+    if action == "create" and records is not None:
+        return create_original_drafts(records)
+    raise WorkflowStepError("稿件操作必须为 list 或携带 records 的 save、create")
 
 
 def finance_start_production(publish_date: str, content_part: int = 1) -> dict:

@@ -34,11 +34,28 @@ export async function commitFinanceEditorialDrafts(request, env) {
   const { records } = await request.json();
   if (!Array.isArray(records) || !records.length || records.length > 100) throw new Error('records 必须包含1至100篇定稿');
   const statements = [];
+  const editorialIndexes = [];
   for (const record of records) {
-    const source = await env.DB.prepare(`SELECT c.transcript_corrected FROM douyin_research_contents c
+    let source = await env.DB.prepare(`SELECT c.transcript_corrected FROM douyin_research_contents c
       WHERE c.aweme_id = ? AND NOT EXISTS (SELECT 1 FROM douyin_research_script_usage u WHERE u.aweme_id = c.aweme_id AND u.status = 'used')`).bind(record.aweme_id).first();
+    if (!source && record.source_kind === 'original') {
+      if (!/^original-[a-f0-9]{32}$/.test(record.aweme_id)) throw new Error('宿主原创稿标识格式不正确');
+      if (await env.DB.prepare('SELECT aweme_id FROM douyin_research_contents WHERE aweme_id=?').bind(record.aweme_id).first()) {
+        throw new Error(`原创稿已使用，不能修改：${record.aweme_id}`);
+      }
+      source = { transcript_corrected: record.editorial.article };
+      editorialRecord(record, source.transcript_corrected);
+      statements.push(env.DB.prepare(`INSERT INTO douyin_research_contents
+        (aweme_id, author_name, caption, transcript_raw, transcript_corrected, aweme_url)
+        VALUES (?, '宿主原创', ?, ?, ?, '')`)
+        .bind(record.aweme_id, record.editorial.title, source.transcript_corrected, source.transcript_corrected));
+      statements.push(env.DB.prepare(`INSERT INTO douyin_research_discoveries
+        (aweme_id, collection_code, search_keyword, search_rank) VALUES (?, 'finance', '宿主原创', 1)`)
+        .bind(record.aweme_id));
+    }
     if (!source) throw new Error(`稿件不存在或已经使用，不能修改：${record.aweme_id}`);
     const content = editorialRecord(record, source.transcript_corrected);
+    editorialIndexes.push(statements.length);
     statements.push(env.DB.prepare(`INSERT INTO finance_editorial_drafts(aweme_id, source_transcript, content_json)
       SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM douyin_research_script_usage WHERE aweme_id = ? AND status = 'used')
       ON CONFLICT(aweme_id) DO UPDATE SET source_transcript = excluded.source_transcript, content_json = excluded.content_json, updated_at = CURRENT_TIMESTAMP
@@ -46,7 +63,7 @@ export async function commitFinanceEditorialDrafts(request, env) {
       .bind(record.aweme_id, source.transcript_corrected, content, record.aweme_id));
   }
   const results = await env.DB.batch(statements);
-  return Response.json({ saved_count: results.reduce((sum, row) => sum + Number(row.meta.changes), 0) });
+  return Response.json({ saved_count: editorialIndexes.reduce((sum, index) => sum + Number(results[index].meta.changes), 0) });
 }
 
 export async function listUsedFinanceEditorialDrafts(request, env) {

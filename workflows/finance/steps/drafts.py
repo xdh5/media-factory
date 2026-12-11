@@ -130,8 +130,8 @@ def save_draft(
     normalized_source_hook = str(source_hook or "").strip()
     # 原文片段用于 mark_used 来源核对，配音使用重新创作的定稿钩子。
     normalized_db_hook = str(db_source_hook or "").strip()
-    if not normalized_source_aweme_id.isdigit():
-        raise WorkflowStepError("source_aweme_id 必须是有效的抖音作品 ID")
+    if not (normalized_source_aweme_id.isdigit() or re.fullmatch(r"original-[a-f0-9]{32}", normalized_source_aweme_id)):
+        raise WorkflowStepError("source_aweme_id 必须是抖音作品 ID 或宿主原创稿标识")
     if not normalized_source_token:
         raise WorkflowStepError("source_reservation_token 不能为空")
     if not normalized_source_hook:

@@ -7,21 +7,23 @@
 | 工具 | 职责 |
 | --- | --- |
 | finance_get_config | 生产配置 |
-| finance_manage_drafts | 读取和保存未使用稿件 |
+| finance_manage_drafts | 读取、保存未使用稿件，或用 create 新增宿主原创定稿 |
 | finance_manage_cover | 三版封面任务和登记 |
 | finance_manage_storyboard_images | 分镜生图任务和登记 |
 | finance_start_production | 配音、合成与交付 |
 | finance_get_task / finance_get_inventory | 任务进度与库存 |
-| finance_manage_author_styles | 读取本地作者风格及财经写作上下文 |
+| finance_manage_author_styles | 读取 D1 作者风格及财经写作上下文 |
 
 工具在workflows按业务组合services及既有工作流；实际工具以注册清单为准。内部提示和校验函数保留为业务实现，不单独暴露。公共规则放在 config/server.py，具体交互见项目 collect-finance-copy 和 produce-finance-video 技能。
 
 预制稿由宿主按技能筛选四平台共同热点，核对近14天实际发布记录，再按蒸馏作者档案原创写作并生成定稿字段。采集内容仅作为真实素材和风格样本，入库时统一校验。制作直接使用定稿，分镜、翻译、重点句和章节由宿主生成。MCP 不调用外部通用模型；语音合成与转写保留。GitHub Runner 在 MCP 外的既有模型调用独立保留。后台任务通过 finance_get_task 跟进至完成。
 
+新增原创稿使用 `finance_manage_drafts(action="create", records=[{"editorial": 完整定稿}])`。宿主提供正文、分镜、配音、发布文案和创作记录，服务按正文生成 `original-` 前缀标识，来源记为宿主原创，作品链接留空；保存不占用稿件。后续封面、分镜图片登记和 GitHub 生产复用现有入口，不需要抖音采集回执。
+
 
 
 ## 作者风格
 
-作者蒸馏、保存和默认选择由独立媒体分析 MCP 负责，结果存于本地 `integrations/media-analysis/data/author-styles/`。财经读取本地指定或默认作者的完整风格档案、分析报告和写作技能，再提供正文与标签要求。
+媒体分析 MCP 准备作者蒸馏样本并保存分析产物，抖音研究 MCP 将完整档案、分析报告、写作技能和默认作者设置保存到 Cloudflare D1。财经写作统一从 D1 读取指定或默认作者，不依赖本地风格目录，再提供正文与标签要求。
 
 标签沿用同一作者的原始依据，缺少标签样本或跨平台迁移时如实说明证据范围。

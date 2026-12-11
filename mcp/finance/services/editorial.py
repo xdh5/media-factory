@@ -1,6 +1,7 @@
 """财经原稿内容校验与宿主定稿保存。"""
 
 from xml.etree import ElementTree
+import hashlib
 
 from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
@@ -92,3 +93,15 @@ def save_editorial_drafts(records: list[dict]) -> dict:
             raise WorkflowStepError("只能定稿未使用的财经稿件")
         validated.append({"aweme_id": record["aweme_id"], "editorial": validate_editorial(source["transcript_corrected"], record["editorial"])})
     return write_editorial_drafts(validated)
+
+
+def create_original_drafts(records: list[dict]) -> dict:
+    """将宿主原创稿作为独立来源入库，使用原创标识保留创作记录。"""
+    validated = []
+    for record in records:
+        editorial = {**record["editorial"], "source_kind": "original"}
+        editorial["db_source_hook"] = editorial["source_hook"]
+        content = validate_editorial(editorial["article"], editorial)
+        identifier = "original-" + hashlib.sha256(content["article"].encode("utf-8")).hexdigest()[:32]
+        validated.append({"aweme_id": identifier, "source_kind": "original", "editorial": content})
+    return {**write_editorial_drafts(validated), "aweme_ids": [row["aweme_id"] for row in validated]}
