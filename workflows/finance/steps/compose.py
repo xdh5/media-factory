@@ -14,8 +14,7 @@ from workflows.finance.infrastructure.video_composer import (
     compose_finance_video,
     safe_filename,
 )
-from workflows.finance.production_config import (
-    DEFAULT_PRODUCTION_CONFIG,
+from workflows.finance.infrastructure.video_composer._defaults import (
     DEFAULT_HOOK_SUBTITLE_POSITION,
     DEFAULT_HOOK_TITLE_DARK_OUTLINE,
     DEFAULT_HOOK_TITLE_FIRST_LINE_COLOR,
@@ -59,11 +58,6 @@ def _positive_int(value, field: str) -> int:
 
 
 def _production_config(config: dict) -> dict:
-    defaults = DEFAULT_PRODUCTION_CONFIG["production_config"]
-    config = {**defaults, **config}
-    for key, value in defaults.items():
-        if isinstance(value, dict):
-            config[key] = {**value, **config[key]}
     bgm_path = str(config.get("bgm_path") or "").strip()
     intro = str(config.get("intro") or "").strip()
     if not bgm_path:
@@ -71,10 +65,14 @@ def _production_config(config: dict) -> dict:
     if not intro:
         raise WorkflowStepError("production_config.intro 不能为空")
     stickers = config.get("shot_stickers")
-    if not isinstance(stickers, list):
-        raise WorkflowStepError("production_config.shot_stickers 必须是列表")
+    if not isinstance(stickers, list) or not stickers:
+        raise WorkflowStepError("production_config.shot_stickers 必须是非空列表")
     subtitle_position = config.get("subtitle_position") or dict(DEFAULT_SUBTITLE_POSITION)
     subtitle_style = config.get("subtitle_style") or dict(DEFAULT_SUBTITLE_STYLE)
+    subtitle_style = {**subtitle_style, "max_lines": 1, "word_wrap_after": 20,
+                      "word_wrap_line_length": 20, "font_size": 76, "letter_spacing": 2,
+                      "border_style": 3, "outline": 14, "outline_color": "&H46282828",
+                      "shadow": 0}
     if not isinstance(subtitle_position, dict):
         raise WorkflowStepError("production_config.subtitle_position 必须是对象")
     if not isinstance(subtitle_style, dict):
@@ -93,7 +91,7 @@ def _production_config(config: dict) -> dict:
         raise WorkflowStepError("production_config.hook_title_style 必须是对象")
     if not isinstance(hook_title_position, dict):
         raise WorkflowStepError("production_config.hook_title_position 必须是对象")
-    # 单行和多行标题分别读取配置中的颜色。
+    # 标题配色：单行红字黑边；多行按标点断行，第一行字幕黄黑边，其余行红字白边。
     hook_title_single_color = str(config.get("hook_title_single_color") or DEFAULT_HOOK_TITLE_SINGLE_COLOR).strip()
     hook_title_first_line_color = str(config.get("hook_title_first_line_color") or DEFAULT_HOOK_TITLE_FIRST_LINE_COLOR).strip()
     hook_title_other_line_color = str(config.get("hook_title_other_line_color") or DEFAULT_HOOK_TITLE_OTHER_LINE_COLOR).strip()
@@ -116,7 +114,6 @@ def _production_config(config: dict) -> dict:
         bgm = (Path("tools/video/static") / bgm.relative_to(resource_prefix)
                if bgm.is_relative_to(resource_prefix) else Path.cwd() / bgm)
     return {
-        **config,
         "bgm_path": bgm,
         "bgm_gain": bgm_gain,
         "intro": intro,
@@ -228,16 +225,13 @@ def finish_finance_video(
     )
     try:
         final_result = compose_finance_video(
-            _with_display_text(video_shots, settings["subtitle_style"]["word_wrap_line_length"]),
+            _with_display_text(video_shots),
             output_root / f"{safe_filename(metadata['title'])}.mp4",
             cache_root / "shot-cache",
             size=VIDEO_SIZE,
             tts_path=tts_path,
             bgm_path=settings["bgm_path"],
-            bgm_start_seconds=settings["bgm_start_seconds"],
-            bgm_fade_in_seconds=settings["bgm_fade_in_seconds"],
-            bgm_fade_out_seconds=settings["bgm_fade_out_seconds"],
-            sticker_style=settings["sticker_style"],
+            bgm_start_seconds=0,
             bgm_gain=settings.get("bgm_gain"),
             stickers=list(settings["shot_stickers"]),
             force_shot_ids=[shot_id for shot_id in forced if shot_id != first_shot["id"]],
@@ -314,7 +308,6 @@ def finish_finance_video(
         "created_at": created_at,
         "publish_date": publish_date,
         "production_source": production_source,
-        "production_config": {key: str(value) if isinstance(value, Path) else value for key, value in settings.items()},
         "production_outputs": production_outputs,
         "topic_record_id": record["id"],
         "topic_commit": topic_commit,

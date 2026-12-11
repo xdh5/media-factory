@@ -9,7 +9,6 @@ from workflows.finance.infrastructure.video_composer._size import parse_size
 from tools.video.subtitle import generate_subtitles
 from tools.video.subtitle._constants import SUBTITLE_FONT_DIRECTORY
 from workflows.finance.parameters import VIDEO_SIZE, MCP_ID
-from workflows.finance.production_config import DEFAULT_SUBTITLE_STYLE, INTRO_ANIMATION, INTRO_AUDIO
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.steps.drafts import bare_text
 from workflows.finance.steps.storyboard import display_subtitle_text
@@ -24,7 +23,7 @@ from workflows.finance.infrastructure.generate_intro import (
 )
 
 
-def _with_display_text(shots: list[dict], max_characters: int = DEFAULT_SUBTITLE_STYLE["word_wrap_line_length"]) -> list[dict]:
+def _with_display_text(shots: list[dict]) -> list[dict]:
     prepared: list[dict] = []
     for shot in shots:
         item = dict(shot)
@@ -36,7 +35,7 @@ def _with_display_text(shots: list[dict], max_characters: int = DEFAULT_SUBTITLE
             for line in lines:
                 row = dict(line)
                 cleaned.extend({**row, **page} for page in paginate_subtitle(
-                    str(row.get("text") or ""), float(row["start"]), float(row["end"]), max_characters))
+                    str(row.get("text") or ""), float(row["start"]), float(row["end"])))
             item["subtitle_lines"] = cleaned
         prepared.append(item)
     return prepared
@@ -193,9 +192,8 @@ def _hook_title_layers(
     *,
     title_lines: list[str] | None = None,
 ) -> list[str]:
-    """按标题样式配置绘制文字，从中心向两侧展开并收起。"""
+    """全红标题，文字从中心向两侧涟漪展开并收起。"""
     title_style = dict(settings["hook_title_style"])
-    animation = settings["hook_title_animation"]
     font_size = max(1, int(title_style["font_size"]))
     override_lines = title_lines or settings.get("hook_title_lines")
     lines = list(override_lines) if override_lines else _split_title_lines(title_text)
@@ -203,7 +201,7 @@ def _hook_title_layers(
         return []
     # 完整保留语义行，不能为了字号把词语尾字拆到下一行。
     longest = max(len(line) for line in lines)
-    font_size = min(font_size, max(1, int(canvas_width * animation["width_ratio"] // longest)))
+    font_size = min(font_size, max(1, int(canvas_width * 0.8 // longest)))
     line_height = round(font_size * float(settings["hook_title_line_height"]))
     base_position = dict(settings["hook_title_position"])
     target_ratio = float(base_position.pop("margin_vertical_ratio", 0.5) or 0.5)
@@ -224,8 +222,7 @@ def _hook_title_layers(
     )
     paths: list[str] = []
     for index, line in enumerate(lines):
-        color = settings["hook_title_single_color"] if len(lines) == 1 else settings["hook_title_first_line_color"] if index == 0 else settings["hook_title_other_line_color"]
-        outline = settings["hook_title_dark_outline"] if index == 0 else settings["hook_title_light_outline"]
+        color, outline = "#E30F13", settings["hook_title_dark_outline"]
         style = {**title_style, "primary_color": color, "outline_color": outline}
         position = {
             **base_position,
@@ -257,14 +254,14 @@ def _hook_title_layers(
         for character_index, character in enumerate(line):
             advance = font.getlength(character) * scale
             distance = abs(character_index - (len(line) - 1) / 2) / max(1, len(line) / 2)
-            delay = round(distance * min(animation["stagger_ms"], duration_ms * animation["stagger_duration_ratio"]))
-            enter_end = delay + min(animation["enter_ms"], round(duration_ms * animation["enter_duration_ratio"]))
-            exit_start = max(enter_end, duration_ms - animation["exit_lead_ms"] + delay)
-            exit_end = min(duration_ms, exit_start + animation["exit_ms"])
-            tags = (rf'\an5\pos({cursor + advance / 2:.2f},{ys[index]})\alpha&HFF&\fscx{animation["start_scale_x"]}\fscy{animation["start_scale_y"]}'
-                    rf'\t({delay},{enter_end},\alpha&H00&\fscx{animation["overshoot_scale_x"]}\fscy{animation["overshoot_scale_y"]})'
-                    rf'\t({enter_end},{enter_end + animation["settle_ms"]},\fscx100\fscy100)'
-                    rf'\t({exit_start},{exit_end},\alpha&HFF&\fscx{animation["start_scale_x"]}\fscy{animation["start_scale_y"]})')
+            delay = round(distance * min(180, duration_ms * 0.1))
+            enter_end = delay + min(360, duration_ms // 4)
+            exit_start = max(enter_end, duration_ms - 500 + delay)
+            exit_end = min(duration_ms, exit_start + 300)
+            tags = (rf'\an5\pos({cursor + advance / 2:.2f},{ys[index]})\alpha&HFF&\fscx85\fscy60'
+                    rf'\t({delay},{enter_end},\alpha&H00&\fscx105\fscy112)'
+                    rf'\t({enter_end},{enter_end + 120},\fscx100\fscy100)'
+                    rf'\t({exit_start},{exit_end},\alpha&HFF&\fscx85\fscy60)')
             events.append(','.join(fields[:9]) + ',{' + tags + '}' + character)
             cursor += advance
         path.write_text(header + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n' + '\n'.join(events) + '\n', encoding='utf-8')
@@ -297,8 +294,8 @@ def _hook_layer(
         hook_end = float(hook_rows[-1]["end"])
     if hook_end <= 0:
         return []
-    # 首镜头钩子读取配置指定的稿件标题字段。
-    title_text = settings["hook_title_text"] or metadata.get(settings["hook_title_field"]) or metadata["title"]
+    # 首镜头钩子优先使用短标题。
+    title_text = settings["hook_title_text"] or metadata.get("short_title") or metadata["title"]
     canvas_width, canvas_height = parse_size(VIDEO_SIZE)
     return _hook_title_layers(
         title_text,
@@ -357,9 +354,6 @@ def _render_first_shot_cached(
         "version": 5,
         "intro": intro,
         "intro_renderer_version": INTRO_RENDERER_VERSION,
-        "video_size": VIDEO_SIZE,
-        "intro_animation": INTRO_ANIMATION,
-        "intro_audio": INTRO_AUDIO,
         "image_sha256": _hash_file(shot["image_path"]),
         "page_image_sha256": [_hash_file(path) for path in page_images],
         "sfx_sha256": _hash_file(sfx_path) if intro == "page_flip" and sfx_path and sfx_path.is_file() else None,

@@ -19,21 +19,7 @@
 
 ## 🎨 想调整效果
 
-打开[视频生产配置](production_config.py)，统一调整以下参数。封面直接使用已经生成的整张图片。
-
-| 配置 | 内容 |
-| --- | --- |
-| `DEFAULT_PRODUCTION_CONFIG.tts_config` | 配音音色、语速 |
-| `DEFAULT_PRODUCTION_CONFIG.production_config` | BGM 路径、音量、起播时间、淡入淡出，片头样式、贴纸开关、首幕标题字段 |
-| `STICKER_STYLE` | 账号文字，默认“大鹅说”；字体、颜色、尺寸、位置、底色、圆点和闪烁间隔 |
-| `DEFAULT_SUBTITLE_STYLE`、`DEFAULT_SUBTITLE_POSITION` | 字幕字体、字号、颜色、描边、每屏字数和位置 |
-| `DEFAULT_HOOK_TITLE_*`、`HOOK_TITLE_ANIMATION` | 首幕标题样式、颜色、位置、行距、展开和收起动画 |
-| `INTRO_ANIMATION`、`INTRO_AUDIO` | 片头速度、卡片、阴影、闪光、翻页、音效文件和音量 |
-| `IMAGE_MOTION_EFFECTS`、`VIDEO_SIZE` | 镜头缩放、平移和长片尺寸 |
-| `YOUTUBE_SHORT_STYLE` | 竖屏尺寸、画面位置、模糊背景和顶部标题 |
-| `VIDEO_ENCODING` | 视频编码、画质、音频编码和镜头渲染并发 |
-
-单次制作可在 `production_config` 中覆盖同名项，样式对象支持只传需要调整的字段。`shot_stickers: []` 关闭贴纸，`hook_lines: 0` 关闭首幕标题；首幕默认读取 `short_title`，封面与 Shorts 使用完整标题。成片清单保存本次实际配置，配置变化会使相关渲染缓存失效。
+打开[制作参数](parameters.py)，可以更换配音音色、语速、背景音乐和片头样式。封面直接使用已经生成的整张图片。
 
 ## 📦 去哪里拿成片
 

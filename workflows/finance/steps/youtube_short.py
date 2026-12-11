@@ -7,7 +7,6 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-from workflows.finance.production_config import YOUTUBE_SHORT_STYLE
 from tools.video.subtitle import generate_subtitles
 from tools.video.subtitle._constants import SUBTITLE_FONT_DIRECTORY
 
@@ -23,9 +22,6 @@ def _display_title(text: str) -> str:
 
 def produce_youtube_short(manifest: dict) -> dict:
     """直接复用长片成品画面与原声，只编码一次竖版布局。"""
-    style = {**YOUTUBE_SHORT_STYLE, **manifest.get("production_config", {}).get("youtube_short_style", {})}
-    style["title_style"] = {**YOUTUBE_SHORT_STYLE["title_style"], **style["title_style"]}
-    width, height = style["width"], style["height"]
     selection = manifest['youtube_short_selection']
     start_line, end_line = int(selection['start_line']), int(selection['end_line'])
     selected = [shot for shot in manifest['shots'] if any(start_line <= int(line[1:]) <= end_line for line in shot['line_ids'])]
@@ -41,28 +37,25 @@ def produce_youtube_short(manifest: dict) -> dict:
     for number, original in enumerate(lines):
         line = _display_title(original)
         cues.append({'start': 0, 'end': duration, 'text': line,
-                     'style': {'font_size': min(style["title_font_size"], style["title_width"] // len(line)), 'primary_color': style["title_first_color"] if number == 0 else style["title_other_color"]},
-                     'position': {'alignment': 5, 'x': width // 2, 'y': style["title_y"] + number * style["title_line_height"]}})
+                     'style': {'font_size': min(80, 920 // len(line)), 'primary_color': '#FFFFFF' if number == 0 else '#FFE600'},
+                     'position': {'alignment': 5, 'x': 540, 'y': 310 + number * 100}})
     ass = work / 'fixed-title.ass'
-    generate_subtitles(cues, ass, width, height, style=style["title_style"])
+    generate_subtitles(cues, ass, 1080, 1920, style={'bold': True, 'outline': 3, 'canvas_width_ratio': 0.9})
     graph = ('[0:v]split=2[main][bg];'
-             f'[main]scale={width}:{style["foreground_height"]},setsar=1[foreground];'
-             f'[bg]scale={style["background_width"]}:{style["background_height"]}:force_original_aspect_ratio=increase,'
-             f'crop={style["background_width"]}:{style["background_height"]},'
-             f'boxblur={style["blur_radius"]}:{style["blur_power"]},eq=brightness={style["brightness"]},'
-             f'scale={width}:{height}[background];'
-             f'[background][foreground]overlay=0:{style["foreground_y"]},'
-             f'drawbox=x=0:y={style["title_panel_y"]}:w={width}:h={style["title_panel_height"]}:'
-             f'color={style["title_panel_color"]}:t=fill,'
+             '[main]scale=1080:608,setsar=1[foreground];'
+             '[bg]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,'
+             'boxblur=12:2,eq=brightness=-0.20,scale=1080:1920[background];'
+             '[background][foreground]overlay=0:600,'
+             'drawbox=x=0:y=200:w=1080:h=260:color=black@0.35:t=fill,'
              f"subtitles='{_filter_path(ass)}':fontsdir='{_filter_path(SUBTITLE_FONT_DIRECTORY)}'[out]")
     source = Path(manifest['video_path'])
-    signature = hashlib.sha256((json.dumps({"selection": selection, "style": style}, sort_keys=True, ensure_ascii=False) + graph + ass.read_text(encoding='utf-8') + str(source.stat().st_mtime_ns)).encode()).hexdigest()
+    signature = hashlib.sha256((json.dumps(selection, sort_keys=True, ensure_ascii=False) + graph + ass.read_text(encoding='utf-8') + str(source.stat().st_mtime_ns)).encode()).hexdigest()
     stamp = work / 'video.signature'
     if not output.is_file() or not stamp.is_file() or stamp.read_text() != signature:
         subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-filter_complex_threads', '1',
                         '-ss', str(start), '-t', str(duration), '-i', str(source), '-filter_complex', graph,
-                        '-map', '[out]', '-map', '0:a:0', '-c:v', style['video_codec'], '-preset', style['preset'], '-crf', str(style['crf']),
-                        '-pix_fmt', style['pixel_format'], '-threads', str(style['threads']), '-c:a', style['audio_codec'], '-b:a', style['audio_bitrate'], '-movflags', '+faststart', str(output)], check=True)
+                        '-map', '[out]', '-map', '0:a:0', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
+                        '-pix_fmt', 'yuv420p', '-threads', '4', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', str(output)], check=True)
         stamp.write_text(signature)
     description = Path(manifest['output_dir']) / 'youtube-description.txt'
     description.write_text(manifest['youtube_description'].rstrip() + '\n\n' + ' '.join('#' + tag.lstrip('#') for tag in manifest['youtube_hashtags']) + '\n', encoding='utf-8')

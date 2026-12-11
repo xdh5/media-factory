@@ -8,8 +8,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from .stickers import generate_account_sticker
-from workflows.finance.production_config import DEFAULT_PRODUCTION_CONFIG, VIDEO_ENCODING
+from .stickers import generate_rec_sticker
 from tools.video.subtitle import generate_subtitles
 
 from ._compose_shots import compose_shots, _hash_file
@@ -101,15 +100,15 @@ def subtitle_plain_text(text) -> str:
     return str(text).strip()
 
 
-def _sticker_overlays(names: list[str] | tuple[str, ...] | None, cache_root: Path, height: int, style: dict | None = None) -> list[dict]:
+def _sticker_overlays(names: list[str] | tuple[str, ...] | None, cache_root: Path, height: int) -> list[dict]:
     overlays: list[dict] = []
     for index, name in enumerate(names or ()):
         sticker = str(name or "").strip()
         if not sticker:
             continue
-        if sticker not in {"account", "rec"}:
+        if sticker != "rec":
             raise InvalidParameterError("stickers", f"财经工作流不支持贴纸 {sticker!r}")
-        overlays.append(generate_account_sticker(cache_root / f"sticker-{index:02d}-{sticker}.mov", height, style))
+        overlays.append(generate_rec_sticker(cache_root / f"sticker-{index:02d}-{sticker}.mov", height))
     return overlays
 
 
@@ -128,9 +127,6 @@ def compose_finance_video(
     opening_sfx: list[dict] | None = None,
     bgm_start_seconds: float | None = None,
     bgm_gain: float | None = None,
-    bgm_fade_in_seconds: float = DEFAULT_PRODUCTION_CONFIG["production_config"]["bgm_fade_in_seconds"],
-    bgm_fade_out_seconds: float = DEFAULT_PRODUCTION_CONFIG["production_config"]["bgm_fade_out_seconds"],
-    sticker_style: dict | None = None,
     subtitle_style: dict | None = None,
     subtitle_position: dict | None = None,
     extra_ass_paths: list[str | Path] | None = None,
@@ -159,7 +155,7 @@ def compose_finance_video(
     compose_seconds = time.monotonic() - started
     width, height = parse_size(size)
     cues = _subtitle_cues(shots, composed["shots"])
-    overlays = _sticker_overlays(stickers, cache_root, height, sticker_style)
+    overlays = _sticker_overlays(stickers, cache_root, height)
     ass_path = None
     fontsdir = None
     if cues:
@@ -189,8 +185,6 @@ def compose_finance_video(
         opening_sfx=opening_sfx_items,
         bgm_start_seconds=bgm_start_seconds,
         bgm_gain=bgm_gain,
-        bgm_fade_in_seconds=bgm_fade_in_seconds,
-        bgm_fade_out_seconds=bgm_fade_out_seconds,
     )
     # 成片已编码但后续登记失败时，重试只重做登记；输入或样式变化才重新烧字幕。
     files = [Path(body_video_path), Path(tts_path), *map(Path, extra_ass)]
@@ -201,7 +195,7 @@ def compose_finance_video(
     fonts = [{"path": str(path), "size": path.stat().st_size, "mtime_ns": path.stat().st_mtime_ns}
              for path in sorted(Path(fontsdir).rglob("*")) if path.is_file()] if fontsdir else []
     signature = hashlib.sha256(json.dumps({"files": [_hash_file(path) for path in files],
-                                          "fonts": fonts, "settings": mix_settings, "encoding": VIDEO_ENCODING},
+                                          "fonts": fonts, "settings": mix_settings},
                                          sort_keys=True, default=str).encode()).hexdigest()
     final_metadata = cache_root / "final-render.json"
     body = None
