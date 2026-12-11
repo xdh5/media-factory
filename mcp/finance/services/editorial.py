@@ -1,6 +1,5 @@
 """财经原稿内容校验与宿主定稿保存。"""
 
-from xml.etree import ElementTree
 import hashlib
 
 from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
@@ -63,18 +62,6 @@ def validate_editorial(source_text: str, editorial: dict) -> dict:
             raise WorkflowStepError('YouTube标签须为10个不带井号和空格的不重复词')
         if not editorial['youtube_description'].strip():
             raise WorkflowStepError('YouTube长视频说明不能为空')
-    if editorial.get('ssml') is not None:
-        markup = editorial['ssml']
-        if not isinstance(markup, list) or len(markup) != len(narration):
-            raise WorkflowStepError('SSML 须与正文逐行对应')
-        for text, value in zip(narration, markup, strict=True):
-            root = ElementTree.fromstring(value)
-            if ''.join(''.join(root.itertext()).split()) != ''.join(text.split()):
-                raise WorkflowStepError('SSML 文字须与对应正文一致')
-            if (root.tag != 's' or root.attrib
-                    or any(element.tag != 'break' or set(element.attrib) != {'time'}
-                           or len(element) or element.text for element in root)):
-                raise WorkflowStepError('配音只能在无属性的 s 片段中添加 break time 停顿，不能添加其他控制')
     if editorial.get("storyboard_status") != "pending" and (len(shots) != len(narration) or any(len(row.split("|")) != 2 for row in shots)):
         raise WorkflowStepError("storyboard 须与正文逐行对应，格式为：画面描述|搜索关键词")
     topic = str(editorial.get("topic") or "").strip()

@@ -103,14 +103,11 @@ def _tts_config(config: dict) -> tuple[str, str]:
     return voice, rate
 
 
-def compose_tts(article: str, cache_root: Path, tts_config: dict, ssml: list[str] | None = None) -> dict:
+def compose_tts(article: str, cache_root: Path, tts_config: dict) -> dict:
     voice, rate = _tts_config(tts_config)
     script = [{"text": line_text, "voice": voice} for line_text in (line.strip() for line in article.splitlines()) if line_text]
     if not script:
         raise WorkflowStepError("定稿正文没有可配音的台词")
-    if ssml is not None:
-        for line, markup in zip(script, ssml, strict=True):
-            line['ssml'] = markup
     if voice.startswith('azure:'):
         from tools.video.tts.azure import generate_tts_azure
 
@@ -152,7 +149,7 @@ def parse_storyboard(value: str, timeline: list[dict]) -> list[dict]:
 def prepare_storyboard(draft_path: str | Path, *, tts_config: dict) -> dict:
     resolved_draft, draft = load_draft(draft_path, "财经稿件")
     cache_root = Path(draft["cache_dir"]).resolve()
-    tts_result = compose_tts(str(draft["article"]), cache_root, tts_config, draft.get('ssml'))
+    tts_result = compose_tts(str(draft["article"]), cache_root, tts_config)
     context_path = cache_root / STORYBOARD_CONTEXT_FILE_NAME
     context = {
         "status": "prepared",
