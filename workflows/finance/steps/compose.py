@@ -8,6 +8,7 @@ from pathlib import Path
 
 from tools.cloudflare.database.production_records import commit_production_outputs
 from tools.cloudflare.database.topic_history import record_topic_usage as commit_topic
+from tools.video.resources import resolve_video_resource_path
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.infrastructure.scripts import mark_source_script_used
 from workflows.finance.infrastructure.video_composer import (
@@ -108,16 +109,11 @@ def _production_config(config: dict) -> dict:
         bgm_gain = float(bgm_gain)
     except (TypeError, ValueError) as exc:
         raise WorkflowStepError("production_config.bgm_gain 必须是数字") from exc
-    bgm = Path(bgm_path)
-    if not bgm.is_absolute():
-        resource_prefix = Path("tools/video/static")
-        bgm = (Path("tools/video/static") / bgm.relative_to(resource_prefix)
-               if bgm.is_relative_to(resource_prefix) else Path.cwd() / bgm)
     return {
-        "bgm_path": bgm,
+        "bgm_path": resolve_video_resource_path(bgm_path),
         "bgm_gain": bgm_gain,
         "intro": intro,
-        "intro_sfx_path": Path(str(config["intro_sfx_path"])) if config.get("intro_sfx_path") else None,
+        "intro_sfx_path": resolve_video_resource_path(config["intro_sfx_path"]) if config.get("intro_sfx_path") else None,
         "shot_stickers": tuple(str(item) for item in stickers),
         "subtitle_position": subtitle_position,
         "subtitle_style": subtitle_style,
