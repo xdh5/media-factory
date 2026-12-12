@@ -97,8 +97,8 @@ def batch_summary(data: dict) -> dict:
     return summary
 
 
-def start_worker(path: Path, env: dict) -> int:
-    command = [sys.executable, "-m", "tools.publishing.batch_runner", str(path)]
+def start_background_process(command: list[str], path: Path, env: dict) -> int:
+    """启动独立于发布 MCP 会话的后台进程。"""
     if os.name == "nt":
         # 由本机进程管理服务创建独立工作进程，MCP 的作业对象退出时不会连带终止它。
         script = (
@@ -151,7 +151,7 @@ def launch_batch(request: dict) -> dict:
         env.pop("MEDIA_PUBLISHER_PARENT_PID", None)
         env.pop("MEDIA_PUBLISHER_OWNER_PID", None)
         try:
-            pid = start_worker(path, env)
+            pid = start_background_process([sys.executable, "-m", "tools.publishing.batch_runner", str(path)], path, env)
             path.with_suffix(".pid").write_text(str(pid), encoding="utf-8")
         except (OSError, subprocess.SubprocessError, ValueError) as error:
             data.update(status="failed", error={"message": str(error)})

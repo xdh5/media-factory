@@ -19,5 +19,5 @@ _TOOL_MODULES = (
 
 for module in _TOOL_MODULES:
     import_module(f"{__package__}.tools.{module}")
-for module in ("records", "preparation"):
+for module in ("records", "preparation", "xiaohongshu"):
     import_module(f"{__package__}.tools.{module}").register_tools(mcp)

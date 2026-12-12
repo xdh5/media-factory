@@ -1,51 +1,61 @@
-"""韩语成片的小红书发布清单、R2 恢复和已核实回执登记。"""
+"""通用成片的小红书发布清单、R2 恢复和已核实回执登记。"""
 
 from __future__ import annotations
 
-import argparse
 import json
+import os
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
+from uuid import UUID, uuid4
+
+from filelock import FileLock
 
 from tools.cloudflare.database.production_records import list_production_outputs
 from tools.cloudflare.database.publication_records import commit_publication_records
+from tools.production_outputs import complete_split_outputs
 from tools.publishing.assets import download_assets
+from tools.publishing.batch_jobs import process_is_running, start_background_process
 from tools.publishing._constants import media_publisher_root
 from tools.publishing.outputs import output_asset, select_outputs
 from tools.publishing.production_dates import BEIJING_TIMEZONE, normalize_publish_date
 from tools.publishing.publications import check_publications
-from workflows.language_learning.steps.files import WORKFLOW_ID, current_language_outputs
 
 
-def resolve_schedule(publish_date: str, publish_at: str | None) -> str:
-    """默认日期当天十六点，已过则立即发布；明确预约必须是未来时间。"""
-    if publish_at == "immediate":
+CACHE = Path("cache/publishing/xiaohongshu")
+
+
+def plan_directory(plan_id: str) -> Path:
+    """每次准备独立保存清单与执行状态。"""
+    return (CACHE / UUID(plan_id).hex).resolve()
+
+
+def resolve_schedule(publish_at: str | None) -> str:
+    """空值立即发布，明确预约转换为北京时间。"""
+    if not publish_at or publish_at == "immediate":
         return ""
-    value = publish_at or f"{publish_date}T16:00:00+08:00"
-    scheduled = datetime.fromisoformat(value)
+    scheduled = datetime.fromisoformat(publish_at)
     if scheduled.tzinfo is None:
-        scheduled = scheduled.replace(tzinfo=BEIJING_TIMEZONE)
-    scheduled = scheduled.astimezone(BEIJING_TIMEZONE)
+        raise ValueError("预约时间须带时区")
+    scheduled = scheduled.astimezone(BEIJING_TIMEZONE).replace(second=0, microsecond=0)
     if scheduled <= datetime.now(BEIJING_TIMEZONE):
-        if publish_at:
-            raise ValueError("指定预约时间必须晚于当前时间")
-        return ""
+        raise ValueError("指定预约时间必须晚于当前时间")
     return scheduled.isoformat(timespec="minutes")
 
 
-def build_plan(publish_date: str, versions: list[str], account_id: str | None,
-               publish_at: str | None) -> dict:
-    """只读 D1 成片和发布历史；实际浏览器账号明确后按账号查重。"""
+def build_plan(publish_date: str, business_line: str, kinds: list[str], account_id: str | None,
+               publish_at: str | None, split_kinds: list[str] | None) -> dict:
+    """只读 D1 成片和发布历史，实际浏览器账号明确后按账号查重。"""
     publish_date = normalize_publish_date(publish_date)
-    kinds = ["en-ko" if version == "standard" else "en-ko-quiz" for version in versions]
-    rows = current_language_outputs(list_production_outputs(
-        publish_date=publish_date, business_line=WORKFLOW_ID))
-    outputs = select_outputs(rows, kinds)
-    schedule_at = resolve_schedule(publish_date, publish_at)
+    if not business_line.strip() or not kinds:
+        raise ValueError("请指定业务和成片版本")
+    rows = list_production_outputs(publish_date=publish_date, business_line=business_line)
+    outputs = select_outputs(complete_split_outputs(rows, split_kinds or []), kinds)
+    schedule_at = resolve_schedule(publish_at)
     candidates = [{
-        "business_line": WORKFLOW_ID, "run_id": row["run_id"],
+        "business_line": row["business_line"], "run_id": row["run_id"],
         "publication_id": row["production_id"],
         "publication_id_aliases": row["publication_id_aliases"],
         "platform": "xiaohongshu", "account_id": account_id,
@@ -57,7 +67,7 @@ def build_plan(publish_date: str, versions: list[str], account_id: str | None,
     for row, record in zip(outputs, candidates):
         if (record["publication_id"], record["content_part"]) not in pending_keys:
             continue
-        directory = Path("cache/publishing/xiaohongshu") / publish_date / row["run_id"] / row["content_kind"] / str(record["content_part"])
+        directory = CACHE / "videos" / publish_date / row["business_line"] / row["run_id"] / row["content_kind"] / str(record["content_part"])
         video, assets = output_asset(row, directory)
         pending.append({"record": record, "version": row["content_kind"],
                         "video_path": str(video.resolve()), "assets": assets,
@@ -69,32 +79,41 @@ def build_plan(publish_date: str, versions: list[str], account_id: str | None,
             "missing_versions": [kind for kind in kinds if not any(row["content_kind"] == kind for row in outputs)]}
 
 
-def prepare_plan(plan: dict) -> dict:
+def prepare_plan(plan: dict, ai_generated: bool, titles: dict[str, str] | None) -> dict:
     """宿主完成本次全部账号预检后，恢复待发成片并保存本地清单。"""
     if not plan["deduplication_complete"]:
         raise ValueError("下载前必须提供真实浏览器账号 ID 并完成查重")
+    if not plan["pending"] or plan["missing_versions"]:
+        return {**plan, "status": "blocked" if plan["missing_versions"] else "skipped"}
+    for item in plan["pending"]:
+        record = item["record"]
+        title = (titles or {}).get(record["publication_id"], item["title"]).strip()
+        if not 1 <= len(title) <= 20:
+            raise ValueError(f"请提供一至二十字的标题：{record['publication_id']}")
+        item.update(title=title, title_needs_edit=False)
+        record["title"] = title
     assets = download_assets([asset for item in plan["pending"] for asset in item["assets"]])
-    directory = Path("cache/publishing/xiaohongshu") / plan["publish_date"]
+    plan_id = uuid4().hex
+    directory = plan_directory(plan_id)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "publish-plan.json"
     publisher_manifest = directory / "publisher-manifest.json"
     publisher_jobs = [{
         "id": f"{item['record']['publication_id']}:part{item['record']['content_part']}",
         "video_path": item["video_path"], "title": item["title"],
-        "hashtags": item["hashtags"], "ai_generated": True,
+        "hashtags": item["hashtags"], "ai_generated": ai_generated,
         "schedule_at": datetime.fromisoformat(item["schedule_at"]).strftime("%Y-%m-%dT%H:%M") if item["schedule_at"] else "",
     } for item in plan["pending"]]
     publisher_manifest.write_text(json.dumps({"jobs": publisher_jobs}, ensure_ascii=False, indent=2), encoding="utf-8")
-    result = {**plan, "downloads": assets, "plan_path": str(path.resolve()),
+    result = {**plan, "plan_id": plan_id, "downloads": assets, "plan_path": str(path.resolve()),
               "publisher_manifest_path": str(publisher_manifest.resolve())}
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
 
 
-def record_verified_results(plan_path: str, results_path: str) -> dict:
+def record_verified_results(plan_id: str, results: list[dict]) -> dict:
     """仅登记宿主已在平台内容管理核实的结果，不执行发布。"""
-    plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
-    results = json.loads(Path(results_path).read_text(encoding="utf-8"))
+    plan = json.loads((plan_directory(plan_id) / "publish-plan.json").read_text(encoding="utf-8"))
     pending = {(item["record"]["publication_id"], item["record"]["content_part"]): item
                for item in plan["pending"]}
     records, seen = [], set()
@@ -128,38 +147,42 @@ def record_verified_results(plan_path: str, results_path: str) -> dict:
     return {"records": committed}
 
 
-def main() -> None:
-    """预览、恢复素材、连接 Publisher 油猴或登记平台核实结果。"""
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("preview", "prepare"):
-        command = commands.add_parser(name, help="只读预览" if name == "preview" else "账号预检后恢复素材")
-        command.add_argument("--publish-date", required=True, help="成片计划日期")
-        command.add_argument("--versions", nargs="+", choices=("standard", "quiz"), default=["standard", "quiz"], help="原版或问答版")
-        command.add_argument("--account-id", required=name == "prepare", help="真实浏览器账号 ID，不是账号组")
-        command.add_argument("--publish-at", help="带时区预约时间，或 immediate 表示立即发布")
-    record = commands.add_parser("record", help="登记已在平台核实的结果")
-    record.add_argument("--plan", required=True, help="准备阶段保存的发布清单")
-    record.add_argument("--results", required=True, help="平台核实结果 JSON 数组")
-    serve = commands.add_parser("serve", help="通过 Publisher 本机任务服务交给油猴执行")
-    serve.add_argument("--plan", required=True, help="准备阶段保存的发布清单")
-    serve.add_argument("--state", help="本次油猴执行状态文件，默认自动生成")
-    args = parser.parse_args()
-    if args.command == "serve":
-        plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
-        command = [sys.executable, str(media_publisher_root() / "userscripts/xiaohongshu_bridge.py"),
-                   "serve", "--manifest", plan["publisher_manifest_path"]]
-        if args.state:
-            command.extend(["--state", args.state])
-        subprocess.run(command, check=True)
-        return
-    if args.command == "record":
-        result = record_verified_results(args.plan, args.results)
-    else:
-        plan = build_plan(args.publish_date, args.versions, args.account_id, args.publish_at)
-        result = prepare_plan(plan) if args.command == "prepare" else plan
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+def bridge_command() -> list[str]:
+    """使用当前项目的 Publisher 本机任务服务。"""
+    script = media_publisher_root() / "userscripts/xiaohongshu_bridge.py"
+    if not script.is_file():
+        raise FileNotFoundError(f"未找到 Publisher 本机任务服务，请初始化子模块：{script}")
+    return [sys.executable, "-X", "utf8", str(script)]
 
 
-if __name__ == "__main__":
-    main()
+def start_session(plan_id: str) -> dict:
+    """同一清单仅启动一次，连接令牌只保存在本机状态文件中。"""
+    directory = plan_directory(plan_id)
+    manifest = directory / "publisher-manifest.json"
+    state = directory / "session.json"
+    if not manifest.is_file():
+        raise ValueError("找不到准备好的 Publisher 清单")
+    with FileLock(str(directory / "start.lock")):
+        if state.exists():
+            raise ValueError("该清单已启动，请查询状态并核实平台结果")
+        command = [*bridge_command(), "serve", "--manifest", str(manifest), "--state", str(state)]
+        pid = start_background_process(command, state, dict(os.environ))
+        for _ in range(100):
+            if state.exists():
+                return {"plan_id": plan_id, "state_path": str(state)}
+            if not process_is_running(pid):
+                raise RuntimeError("Publisher 启动失败，请检查视频文件与清单")
+            time.sleep(0.1)
+        raise TimeoutError("Publisher 尚未返回状态，请先查询会话再处理")
+
+
+def session_status(plan_id: str, *, stop: bool = False) -> dict:
+    """通过 Publisher 查询或关闭本机会话，保留执行记录。"""
+    state = plan_directory(plan_id) / "session.json"
+    if not state.is_file():
+        raise ValueError("未找到本机会话状态")
+    command = [*bridge_command(), "stop" if stop else "status", "--state", str(state)]
+    result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=15)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip().splitlines()[-1])
+    return json.loads(result.stdout)

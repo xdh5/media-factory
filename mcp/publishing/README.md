@@ -21,3 +21,18 @@
 ```sh
 python -m media_factory_mcp.publishing
 ```
+
+## 小红书本机油猴发布
+
+在浏览器所在电脑的项目根目录启动发布 MCP，初始化 Publisher 子模块。使用当前浏览器真实账号，无需账号组。业务技能指定业务、成片版本、预约时间及 AI 声明。预约留空立即发布。
+
+| 工具 | 用途 |
+| --- | --- |
+| `publishing_xiaohongshu_preview` | 查询 D1 成片，提供真实账号 ID 后查重 |
+| `publishing_xiaohongshu_prepare` | 宿主核实全部目标账号后恢复待发视频，返回独立的 `plan_id` |
+| `publishing_xiaohongshu_start` | 启动 Publisher 本机服务，返回保存连接地址的状态文件路径 |
+| `publishing_xiaohongshu_status` | 查看油猴执行状态，隐藏连接令牌 |
+| `publishing_xiaohongshu_stop` | 关闭本机服务并保留执行记录 |
+| `publishing_xiaohongshu_record` | 将平台核实通过的结果写入 D1 |
+
+启动后从本机状态文件读取连接地址，填入 [Publisher 油猴面板](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)。核对清单后通过面板开始发布。后续调用沿用同一个 `plan_id`。脚本观察到成功后仍须到官方内容管理核实作品和预约时间，结果不明时不要重发。
