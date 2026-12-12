@@ -1,9 +1,9 @@
 # Factory 小红书本机任务服务
 
 
-安装或更新到脚本 1.5.2 以上，并允许 Tampermonkey 连接 `127.0.0.1`。Factory 通过系统默认浏览器打开官方发布页，不控制浏览器，上传、填写、话题选择、官方预约和发布仍由同一个油猴脚本执行，不使用账号组。
+安装或更新到脚本 1.6.0 以上，并允许 Tampermonkey 连接 `127.0.0.1`。Factory 通过系统默认浏览器打开官方发布页，不控制浏览器，上传、填写、话题选择、官方预约和发布仍由同一个油猴脚本执行，不使用账号组。
 
-直接使用 CLI 时准备 UTF-8 JSON 清单。
+油猴直接读取 Factory 发送的 JSON，无需操作面板。手动粘贴的格式参考[油猴使用说明](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)。直接使用 CLI 时准备 UTF-8 JSON 清单。
 
 ```json
 {
