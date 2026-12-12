@@ -28,11 +28,11 @@ python -m media_factory_mcp.publishing
 
 | 工具 | 用途 |
 | --- | --- |
-| `publishing_xiaohongshu_preview` | 查询 D1 成片，提供真实账号 ID 后查重 |
-| `publishing_xiaohongshu_prepare` | 宿主核实全部目标账号后恢复待发视频，返回独立的 `plan_id` |
-| `publishing_xiaohongshu_start` | 启动 Publisher 本机服务，返回保存连接地址的状态文件路径 |
+| `publishing_xiaohongshu_preview` | 查询 D1 成片，默认按平台查重，指定账号时按账号查重 |
+| `publishing_xiaohongshu_prepare` | 恢复待发视频，返回独立的 `plan_id` |
+| `publishing_xiaohongshu_start` | 启动 Publisher 本机服务，油猴自动领取并发布 |
 | `publishing_xiaohongshu_status` | 查看油猴执行状态，隐藏连接令牌 |
 | `publishing_xiaohongshu_stop` | 关闭本机服务并保留执行记录 |
 | `publishing_xiaohongshu_record` | 将平台核实通过的结果写入 D1 |
 
-启动后从本机状态文件读取连接地址，填入 [Publisher 油猴面板](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)。核对清单后通过面板开始发布。后续调用沿用同一个 `plan_id`。脚本观察到成功后仍须到官方内容管理核实作品和预约时间，结果不明时不要重发。
+用户自行登录并保持目标发布页可见，小红书无需宿主预检或控制浏览器。仅在获得发布授权后启动服务，[Publisher 油猴脚本](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)自动执行任务，五分钟未领取则关闭。后续调用沿用同一个 `plan_id`。仅凭成功提示不写入 D1，结果不明时不要重发。

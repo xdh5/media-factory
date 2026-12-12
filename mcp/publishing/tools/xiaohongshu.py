@@ -10,7 +10,7 @@ def register_tools(mcp) -> None:
     def publishing_xiaohongshu_preview(publish_date: str, business_line: str, content_kinds: list[str],
                                        account_id: str | None = None, publish_at: str | None = None,
                                        split_kinds: list[str] | None = None) -> dict:
-        """按计划日期、业务和版本只读查询 D1。提供真实账号 ID 后查重，缺省时仅预览。
+        """按计划日期、业务和版本只读查询 D1。缺省按平台查重，提供真实账号 ID 时按账号查重。
         split_kinds 指定需检查旧版两段完整性的版本。publish_at 为带时区预约时间，留空立即发布。
         返回 pending、existing、missing_versions 和 deduplication_complete。
         """
@@ -18,23 +18,21 @@ def register_tools(mcp) -> None:
 
     @mcp.tool()
     def publishing_xiaohongshu_prepare(publish_date: str, business_line: str, content_kinds: list[str],
-                                       account_id: str, all_accounts_verified: bool, ai_generated: bool,
+                                       ai_generated: bool, account_id: str | None = None,
                                        publish_at: str | None = None, split_kinds: list[str] | None = None,
                                        titles: dict[str, str] | None = None) -> dict:
-        """宿主在真实发布页核实全部目标账号后传 all_accounts_verified=true 和当前账号 ID。
+        """由用户自行登录并打开发布页，无需检查浏览器或填写账号。
         其余筛选参数同预览，ai_generated 指定是否声明 AI 合成，titles 按 publication_id 提供精简标题。
         重新查重，恢复待发视频并生成 plan_id。缺少版本返回 blocked，全已发返回 skipped。
         """
-        if not all_accounts_verified or not account_id.strip():
-            raise ValueError("请先核实全部目标账号登录状态并提供真实小红书账号 ID")
-        plan = xiaohongshu.build_plan(publish_date, business_line, content_kinds, account_id.strip(),
+        plan = xiaohongshu.build_plan(publish_date, business_line, content_kinds, account_id,
                                      publish_at, split_kinds)
         return xiaohongshu.prepare_plan(plan, ai_generated, titles)
 
     @mcp.tool()
     def publishing_xiaohongshu_start(plan_id: str) -> dict:
-        """启动 Publisher 本机服务。从 state_path 本地读取 connect_url 并连接油猴面板，勿公开令牌。
-        仅启动传输服务，核对任务后由油猴面板开始发布。
+        """启动本机服务即授权油猴自动领取并发布。仅在用户要求发布时调用，禁止宿主操作浏览器。
+        五分钟未领取则失效，通过状态工具跟进，禁止重复启动。
         """
         return xiaohongshu.start_session(plan_id)
 

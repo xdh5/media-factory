@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 from filelock import FileLock
 
 from tools.cloudflare.database.production_records import list_production_outputs
-from tools.cloudflare.database.publication_records import commit_publication_records
+from tools.cloudflare.database.publication_records import commit_publication_records, list_publication_records
 from tools.production_outputs import complete_split_outputs
 from tools.publishing.assets import download_assets
 from tools.publishing.batch_jobs import process_is_running, start_background_process
@@ -61,7 +61,20 @@ def build_plan(publish_date: str, business_line: str, kinds: list[str], account_
         "platform": "xiaohongshu", "account_id": account_id,
         "content_part": int(row.get("content_part") or 1), "title": row["title"],
     } for row in outputs]
-    selection = check_publications(candidates) if account_id else {"pending": candidates, "existing": []}
+    if account_id:
+        selection = check_publications(candidates)
+    else:
+        # 当前网页模式不读取账号，按平台、批次、来源别名和分片排除已发布内容。
+        history = set()
+        for run_id in {item["run_id"] for item in candidates}:
+            records = list_publication_records(business_line=business_line, platform="xiaohongshu", run_id=run_id)
+            history.update((run_id, item["publication_id"], int(item.get("content_part") or 1))
+                           for item in records if item["status"] in {"published", "scheduled"})
+        selection = {"pending": [], "existing": []}
+        for item in candidates:
+            exists = any((item["run_id"], alias, item["content_part"]) in history
+                         for alias in item["publication_id_aliases"])
+            selection["existing" if exists else "pending"].append(item)
     pending_keys = {(row["publication_id"], row["content_part"]) for row in selection["pending"]}
     pending = []
     for row, record in zip(outputs, candidates):
@@ -74,15 +87,13 @@ def build_plan(publish_date: str, business_line: str, kinds: list[str], account_
                         "title": row["title"], "hashtags": row.get("hashtags") or "",
                         "schedule_at": schedule_at, "title_needs_edit": len(row["title"]) > 20})
     return {"publish_date": publish_date, "platform": "xiaohongshu", "account_id": account_id,
-            "deduplication_complete": bool(account_id), "pending": pending,
+            "deduplication_complete": True, "deduplication_scope": "account" if account_id else "platform", "pending": pending,
             "existing": selection["existing"],
             "missing_versions": [kind for kind in kinds if not any(row["content_kind"] == kind for row in outputs)]}
 
 
 def prepare_plan(plan: dict, ai_generated: bool, titles: dict[str, str] | None) -> dict:
-    """宿主完成本次全部账号预检后，恢复待发成片并保存本地清单。"""
-    if not plan["deduplication_complete"]:
-        raise ValueError("下载前必须提供真实浏览器账号 ID 并完成查重")
+    """恢复待发成片并保存本地清单，不操作浏览器。"""
     if not plan["pending"] or plan["missing_versions"]:
         return {**plan, "status": "blocked" if plan["missing_versions"] else "skipped"}
     for item in plan["pending"]:
@@ -123,7 +134,7 @@ def record_verified_results(plan_id: str, results: list[dict]) -> dict:
         if key in seen:
             raise ValueError("核实结果包含重复的成片记录")
         seen.add(key)
-        if result["account_id"] != plan["account_id"]:
+        if not str(result.get("account_id") or "").strip() or (plan["account_id"] and result["account_id"] != plan["account_id"]):
             raise ValueError("核实结果与准备时的小红书账号不一致")
         status = result["status"]
         if status not in {"published", "scheduled"}:
@@ -137,7 +148,7 @@ def record_verified_results(plan_id: str, results: list[dict]) -> dict:
         if publish_at.tzinfo is None:
             raise ValueError("核实结果的发布时间须带时区")
         record = {key: value for key, value in item["record"].items() if key != "publication_id_aliases"}
-        records.append({**record, "connector": "userscript", "title": title,
+        records.append({**record, "account_id": result["account_id"], "connector": "userscript", "title": title,
                         "publish_mode": "scheduled" if status == "scheduled" else "immediate",
                         "status": status, "publish_at": publish_at.isoformat(),
                         "external_id": result.get("external_id"), "external_url": result.get("external_url")})
@@ -156,7 +167,7 @@ def bridge_command() -> list[str]:
 
 
 def start_session(plan_id: str) -> dict:
-    """同一清单仅启动一次，连接令牌只保存在本机状态文件中。"""
+    """同一清单仅启动一次，油猴领取后直接执行。"""
     directory = plan_directory(plan_id)
     manifest = directory / "publisher-manifest.json"
     state = directory / "session.json"
@@ -171,7 +182,7 @@ def start_session(plan_id: str) -> dict:
             if state.exists():
                 return {"plan_id": plan_id, "state_path": str(state)}
             if not process_is_running(pid):
-                raise RuntimeError("Publisher 启动失败，请检查视频文件与清单")
+                raise RuntimeError("Publisher 启动失败，请检查本机端口 43871 是否被占用、视频文件与清单是否有效")
             time.sleep(0.1)
         raise TimeoutError("Publisher 尚未返回状态，请先查询会话再处理")
 
