@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-SUBTITLE_FONT_DIRECTORY = Path("tools/video/static") / "font"
+SUBTITLE_FONT_DIRECTORY = Path(__file__).resolve().parents[1] / "static" / "font"
 SUBTITLE_DEFAULT_FONT_PATH = SUBTITLE_FONT_DIRECTORY / "PUTUI-Regular.ttf"
 SUBTITLE_DEFAULT_FONT_FAMILY = "PUTUI"
 SUBTITLE_DEFAULT_FONT_SIZE = 100

@@ -1,7 +1,7 @@
 """财经 MCP 服务名称和使用说明。"""
 
 SERVER_NAME = "media-factory-finance"
-SERVER_INSTRUCTIONS = """先用 finance_get_config 读生产配置。预制稿统一按collect-finance-copy技能完成四平台热点筛选与近14天实际发布去重，再读取蒸馏作者档案，按editorial-write原创写作。作者名单使用Factory抖音研究MCP，作品采集和四平台热点使用独立媒体分析MCP；库存用 finance_get_inventory 查询。
+SERVER_INSTRUCTIONS = """先用 finance_get_config 读生产配置。预制稿统一按collect-finance-copy技能从四平台热点中自主择优选题，任一平台的合适热点均可入选，无需四平台共同上榜；完成近14天实际发布去重，再读取蒸馏作者档案，按editorial-write原创写作。作者名单使用Factory抖音研究MCP，作品采集和四平台热点使用独立媒体分析MCP；库存用 finance_get_inventory 查询。
 作者风格由独立媒体分析MCP准备蒸馏，抖音研究MCP将档案、报告、写作技能和默认作者设置保存到 Cloudflare D1。财经写作前用finance_manage_author_styles的write读取 D1 指定或默认作者，按写作技能和档案生成正文与标签；没有档案先蒸馏。MCP只存取和校验，不调用生成模型。
 新闻检索把热榜title原文交给媒体分析MCP的news_search，按返回步骤取资料；完成检索仍没有对应报道或材料不足时，换下一个符合频道定位且通过去重的热点。用户指定主题时保留主题并说明缺少的资料。
 正文完成后由宿主按写作上下文的review_instructions单独执行口播顺稿检查，发现问题直接修改并重新通读；通过后再生成配套内容和入库。检查说明留在创作记录。
