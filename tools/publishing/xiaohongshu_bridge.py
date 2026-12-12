@@ -262,6 +262,7 @@ def main() -> None:
     serve.add_argument("--manifest", required=True, help="通用视频任务清单 JSON")
     serve.add_argument("--state", help="执行状态文件；默认在清单旁生成唯一文件")
     serve.add_argument("--port", type=int, default=PORT, help="本机端口，油猴默认连接 43871")
+    serve.add_argument("--plan-id", help="关联的 Factory 发布计划，结束时回写网页成功记录")
     serve.add_argument("--no-open", action="store_true", help="仅启动服务，不自动打开发布页")
     status = commands.add_parser("status", help="读取已保存的执行状态")
     status.add_argument("--state", required=True, help="本次执行状态文件")
@@ -299,6 +300,15 @@ def main() -> None:
         pass
     finally:
         server.server_close()
+        if args.plan_id and any(job["status"] == "observed_success" for job in session.state["jobs"]):
+            from tools.cloudflare.database._errors import DatabaseError
+            from tools.publishing.xiaohongshu import sync_observed_results
+
+            try:
+                result = sync_observed_results(args.plan_id)
+                session.state["receipt_ids"] = [row["id"] for row in result["records"]]
+            except (DatabaseError, ValueError, OSError) as error:
+                session.state["receipt_error"] = str(error)
         with session.lock:
             session.state["closed_at"] = timestamp()
             session.save()

@@ -101,6 +101,7 @@ async function commitPublicationRecords(request, env) {
   if (!Array.isArray(records) || records.length < 1 || records.length > 100) {
     throw new Error("records 必须是包含 1 到 100 条发布记录的数组");
   }
+  const replacements = [];
   const statements = records.map((item) => {
     if (!item || typeof item !== "object") throw new Error("每条发布记录都必须是对象");
     const publicationId = requiredText(item.publication_id, "publication_id", 200);
@@ -108,7 +109,8 @@ async function commitPublicationRecords(request, env) {
     const businessLine = requiredText(item.business_line, "business_line", 64);
     const platform = requiredText(item.platform, "platform", 64);
     const connector = requiredText(item.connector, "connector", 64);
-    const accountId = requiredText(item.account_id, "account_id", 500);
+    const observed = platform === "xiaohongshu" && connector === "userscript_observed";
+    const accountId = observed ? "" : requiredText(item.account_id, "account_id", 500);
     const contentPart = positiveInteger(item.content_part || 1, "content_part", 1000);
     const title = requiredText(item.title, "title", 1000);
     const publishMode = requiredText(item.publish_mode, "publish_mode", 32);
@@ -131,11 +133,22 @@ async function commitPublicationRecords(request, env) {
     if ((publishMode === "immediate") !== (status === "published")) {
       throw new Error("immediate 必须对应 published，scheduled 必须对应 scheduled");
     }
+    // 已核实的作品回执替代同一成片的网页成功提示。
+    if (platform === "xiaohongshu" && !observed && (externalId || externalUrl)) {
+      replacements.push(env.DB.prepare(
+        `DELETE FROM publication_records WHERE publication_id = ? AND platform = 'xiaohongshu'
+          AND content_part = ? AND connector = 'userscript_observed' AND account_id = ''`,
+      ).bind(publicationId, contentPart));
+    }
     return env.DB.prepare(
       `INSERT INTO publication_records(
          publication_id, run_id, business_line, platform, connector, account_id,
          content_part, title, publish_mode, publish_at, status, external_id, external_url
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE ? = 0 OR NOT EXISTS (
+         SELECT 1 FROM publication_records WHERE platform = 'xiaohongshu'
+           AND publication_id = ? AND content_part = ? AND connector != 'userscript_observed'
+       )
        ON CONFLICT ${["language_learning", "finance"].includes(businessLine)
          ? "(publication_id, platform, account_id, content_part)"
          : "(business_line, run_id, title, platform, account_id, content_part) WHERE business_line NOT IN ('language_learning', 'finance')"} DO UPDATE SET
@@ -155,10 +168,11 @@ async function commitPublicationRecords(request, env) {
     ).bind(
       publicationId, runId, businessLine, platform, connector, accountId,
       contentPart, title, publishMode, publishAt, status, externalId, externalUrl,
+      Number(observed), publicationId, contentPart,
     );
   });
-  const results = await env.DB.batch(statements);
-  return jsonResponse({ records: results.map((result) => result.results?.[0]).filter(Boolean) }, 201);
+  const results = await env.DB.batch([...statements, ...replacements]);
+  return jsonResponse({ records: results.slice(0, statements.length).map((result) => result.results?.[0]).filter(Boolean) }, 201);
 }
 
 async function listProductionOutputs(request, env) {

@@ -37,7 +37,7 @@ python -m tools.publishing.xiaohongshu_bridge serve --manifest "发布任务.jso
 python -m tools.publishing.xiaohongshu_bridge status --state "本次执行状态文件.json"
 ```
 
-该命令隐藏连接令牌。`queued` 表示未执行，`running` 表示已开始，`submitting` 表示已保存提交意图，`submitted` 表示已点击提交，`observed_success` 表示脚本观察到平台成功提示，`blocked` 表示提交前停止，`uncertain` 表示提交后结果不明。脚本观察结果不等于平台作品核实；需到内容管理核实真实作品、状态及预约时间。
+该命令隐藏连接令牌。`queued` 表示未执行，`running` 表示已开始，`submitting` 表示已保存提交意图，`submitted` 表示已点击提交，`observed_success` 表示脚本观察到平台成功提示，`blocked` 表示提交前停止，`uncertain` 表示提交后结果不明。Factory 发布计划结束后自动将成功项以 `userscript_observed` 写入 D1，账号和作品链接留空。状态中的 `receipt_ids` 列出写入的记录，有 `receipt_error` 时使用 `publishing_xiaohongshu_sync` 补写。核实后的作品回执优先。独立 CLI 清单没有发布计划，不自动登记。
 
 执行事件逐条写入本地状态文件。脚本重载、页面整页刷新或服务退出后不自动恢复提交。领取冲突、执行中或不明状态会阻止再次领取，避免重复发布。先核实平台结果，再为剩余任务生成新清单和新会话；原状态文件保留。结束后使用 `Ctrl+C` 关闭服务。
 

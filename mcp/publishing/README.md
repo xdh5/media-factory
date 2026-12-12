@@ -33,6 +33,7 @@ python -m media_factory_mcp.publishing
 | `publishing_xiaohongshu_start` | 启动 Factory 本机服务并通过系统打开发布页，油猴自动领取并发布 |
 | `publishing_xiaohongshu_status` | 查看油猴执行状态，隐藏连接令牌 |
 | `publishing_xiaohongshu_stop` | 关闭本机服务并保留执行记录 |
+| `publishing_xiaohongshu_sync` | 按计划补写网页成功回执，不重新发布 |
 | `publishing_xiaohongshu_record` | 将平台核实通过的结果写入 D1 |
 
-用户保证默认浏览器已登录，Factory 负责[本机任务服务和打开发布页](xiaohongshu.md)，小红书无需宿主预检或控制浏览器。仅在获得发布授权后启动服务，[Publisher 油猴脚本](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)自动执行任务，五分钟未领取则关闭。后续调用沿用同一个 `plan_id`。仅凭成功提示不写入 D1，结果不明时不要重发。
+用户保证默认浏览器已登录，Factory 负责[本机任务服务和打开发布页](xiaohongshu.md)，小红书无需宿主预检或控制浏览器。仅在获得发布授权后启动服务，[Publisher 油猴脚本](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)自动执行任务，五分钟未领取则关闭。后续调用沿用同一个 `plan_id`。批次结束后自动将成功提示作为网页回执写入 D1，检查 `receipt_ids` 和 `receipt_error`。结果不明时不要重发。

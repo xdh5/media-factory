@@ -90,7 +90,7 @@ async function dashboardRecords(request, env) {
   const publicationStatement = rangeFrom
     ? env.DB.prepare(
       `SELECT publication_id, run_id, business_line, platform, content_part, title,
-              publish_mode, publish_at, status, external_url
+              publish_mode, publish_at, status, connector, external_url
        FROM publication_records
        WHERE business_line != 'anime' AND ${calendarDateSql} >= ? AND ${calendarDateSql} <= ?
        ORDER BY publish_at, business_line, title, content_part, platform`,
@@ -98,13 +98,13 @@ async function dashboardRecords(request, env) {
     : selectedDate
     ? env.DB.prepare(
       `SELECT publication_id, run_id, business_line, platform, content_part, title,
-              publish_mode, publish_at, status, external_url
+              publish_mode, publish_at, status, connector, external_url
        FROM publication_records WHERE business_line != 'anime' AND ${calendarDateSql} = ?
        ORDER BY business_line, title, content_part, platform`,
     ).bind(selectedDate)
     : env.DB.prepare(
       `SELECT publication_id, run_id, business_line, platform, content_part, title,
-              publish_mode, publish_at, status, external_url
+              publish_mode, publish_at, status, connector, external_url
        FROM publication_records WHERE business_line != 'anime' ORDER BY id DESC LIMIT 1000`,
     );
   const [outputResult, publicationResult, platformResult] = await Promise.all([
@@ -161,7 +161,7 @@ async function dashboardRecords(request, env) {
       publish_date: runDate(publication.run_id, publication.publish_at),
       run_id: publication.run_id,
       business_line: publication.business_line,
-      content_kind: "",
+      content_kind: publication.business_line === "language_learning" ? publication.publication_id.split(":").at(-2) : "",
       content_part: Number(publication.content_part || 1),
       title: publication.title,
       hashtags: "",
@@ -170,6 +170,7 @@ async function dashboardRecords(request, env) {
     };
     item.publications.push({
       platform: publication.platform,
+      observed_success: publication.connector === "userscript_observed",
       publish_mode: publication.publish_mode,
       publish_at: publication.publish_at,
       status: publication.status,
@@ -194,6 +195,9 @@ async function dashboardRecords(request, env) {
     item.platforms = platformsByGroup.get(groupName)
       || (lineGroups.length === 1 ? platformsByGroup.get(lineGroups[0]) : [])
       || [];
+    if (groupName === "korean" && !item.platforms.includes("xiaohongshu")) {
+      item.platforms = [...item.platforms, "xiaohongshu"];
+    }
     if (!dates.has(item.publish_date)) dates.set(item.publish_date, []);
     dates.get(item.publish_date).push(item);
   }

@@ -51,6 +51,11 @@ def register_tools(mcp) -> None:
         return xiaohongshu.session_status(plan_id, stop=True)
 
     @mcp.tool()
+    def publishing_xiaohongshu_sync(plan_id: str) -> dict:
+        """仅补写本地已观察到成功的小红书网页回执，不上传视频或重复提交。"""
+        return xiaohongshu.sync_observed_results(plan_id)
+
+    @mcp.tool()
     def publishing_xiaohongshu_record(plan_id: str, results: list[dict]) -> dict:
         """只登记平台核实的成功项。每项包含 publication_id、content_part、account_id、title、
         status（published 或 scheduled）、带时区的 publish_at，以及 external_id 或 external_url。

@@ -123,6 +123,32 @@ def prepare_plan(plan: dict, titles: dict[str, str] | None) -> dict:
     return result
 
 
+def sync_observed_results(plan_id: str) -> dict:
+    """按本机清单和成功事件补记网页回执，不启动浏览器。"""
+    directory = plan_directory(plan_id)
+    plan = json.loads((directory / "publish-plan.json").read_text(encoding="utf-8"))
+    state = read_session_state(directory / "session.json")
+    items = {f"{item['record']['publication_id']}:part{item['record']['content_part']}": item
+             for item in plan["pending"]}
+    records = []
+    for job in state["jobs"]:
+        if job["status"] != "observed_success":
+            continue
+        item = items[job["id"]]
+        event = job["events"][-1]
+        scheduled = item["schedule_at"]
+        expected = datetime.fromisoformat(scheduled).strftime("%Y-%m-%dT%H:%M") if scheduled else ""
+        if event["status"] != "observed_success" or event["title"] != item["title"] or event["schedule_at"] != expected:
+            raise ValueError("网页成功事件与任务清单不一致，请核实作品")
+        record = item["record"]
+        records.append({key: record[key] for key in ("publication_id", "run_id", "business_line", "content_part")})
+        records[-1].update(platform="xiaohongshu", connector="userscript_observed", title=event["title"],
+                           publish_mode="scheduled" if scheduled else "immediate",
+                           status="scheduled" if scheduled else "published",
+                           publish_at=scheduled or datetime.fromisoformat(event["at"]).astimezone(BEIJING_TIMEZONE).isoformat())
+    return commit_publication_records(records) if records else {"records": []}
+
+
 def record_verified_results(plan_id: str, results: list[dict]) -> dict:
     """仅登记宿主已在平台内容管理核实的结果，不执行发布。"""
     plan = json.loads((plan_directory(plan_id) / "publish-plan.json").read_text(encoding="utf-8"))
@@ -171,7 +197,7 @@ def start_session(plan_id: str) -> dict:
             raise ValueError("该清单已启动，请查询状态并核实平台结果")
         # Windows 后台服务可能没有交互桌面，由当前 MCP 进程在服务就绪后请求系统打开网页。
         command = [sys.executable, "-X", "utf8", "-m", "tools.publishing.xiaohongshu_bridge",
-                   "serve", "--manifest", str(manifest), "--state", str(state), "--no-open"]
+                   "serve", "--manifest", str(manifest), "--state", str(state), "--no-open", "--plan-id", plan_id]
         pid = start_background_process(command, state, dict(os.environ))
         for _ in range(100):
             if state.exists():

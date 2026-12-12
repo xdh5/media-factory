@@ -35,7 +35,10 @@
       const records = publications.filter((item) => item.platform === platform);
       const released = records.filter((item) => item.status === "published" || item.status === "scheduled");
       const record = released.find((item) => item.status === "published") || released[0];
-      const state = released.length ? "已发布" : "未发送";
+      let state = released.length ? "已发布" : "未发送";
+      if (record?.observed_success) {
+        state = record.status === "scheduled" ? "预约提交成功（网页提示）" : "发布成功（网页提示）";
+      }
       const name = names[platform] || platform;
       const url = safeUrl(record?.external_url);
       const requiredCount = businessLine === "finance" ? financePublishRequirements[platform] : 0;
