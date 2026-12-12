@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 
 from tools.cloudflare.database.production_records import list_production_outputs
 from tools.cloudflare.database.publication_records import commit_publication_records
 from tools.publishing.assets import download_assets
+from tools.publishing._constants import media_publisher_root
 from tools.publishing.outputs import output_asset, select_outputs
 from tools.publishing.production_dates import BEIJING_TIMEZONE, normalize_publish_date
 from tools.publishing.publications import check_publications
@@ -74,7 +77,16 @@ def prepare_plan(plan: dict) -> dict:
     directory = Path("cache/publishing/xiaohongshu") / plan["publish_date"]
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "publish-plan.json"
-    result = {**plan, "downloads": assets, "plan_path": str(path.resolve())}
+    publisher_manifest = directory / "publisher-manifest.json"
+    publisher_jobs = [{
+        "id": f"{item['record']['publication_id']}:part{item['record']['content_part']}",
+        "video_path": item["video_path"], "title": item["title"],
+        "hashtags": item["hashtags"], "ai_generated": True,
+        "schedule_at": datetime.fromisoformat(item["schedule_at"]).strftime("%Y-%m-%dT%H:%M") if item["schedule_at"] else "",
+    } for item in plan["pending"]]
+    publisher_manifest.write_text(json.dumps({"jobs": publisher_jobs}, ensure_ascii=False, indent=2), encoding="utf-8")
+    result = {**plan, "downloads": assets, "plan_path": str(path.resolve()),
+              "publisher_manifest_path": str(publisher_manifest.resolve())}
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
 
@@ -106,7 +118,7 @@ def record_verified_results(plan_path: str, results_path: str) -> dict:
         if publish_at.tzinfo is None:
             raise ValueError("核实结果的发布时间须带时区")
         record = {key: value for key, value in item["record"].items() if key != "publication_id_aliases"}
-        records.append({**record, "connector": "browser", "title": title,
+        records.append({**record, "connector": "userscript", "title": title,
                         "publish_mode": "scheduled" if status == "scheduled" else "immediate",
                         "status": status, "publish_at": publish_at.isoformat(),
                         "external_id": result.get("external_id"), "external_url": result.get("external_url")})
@@ -117,7 +129,7 @@ def record_verified_results(plan_path: str, results_path: str) -> dict:
 
 
 def main() -> None:
-    """预览、恢复素材或登记平台核实结果。"""
+    """预览、恢复素材、连接 Publisher 油猴或登记平台核实结果。"""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("preview", "prepare"):
@@ -129,7 +141,18 @@ def main() -> None:
     record = commands.add_parser("record", help="登记已在平台核实的结果")
     record.add_argument("--plan", required=True, help="准备阶段保存的发布清单")
     record.add_argument("--results", required=True, help="平台核实结果 JSON 数组")
+    serve = commands.add_parser("serve", help="通过 Publisher 本机任务服务交给油猴执行")
+    serve.add_argument("--plan", required=True, help="准备阶段保存的发布清单")
+    serve.add_argument("--state", help="本次油猴执行状态文件，默认自动生成")
     args = parser.parse_args()
+    if args.command == "serve":
+        plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        command = [sys.executable, str(media_publisher_root() / "userscripts/xiaohongshu_bridge.py"),
+                   "serve", "--manifest", plan["publisher_manifest_path"]]
+        if args.state:
+            command.extend(["--state", args.state])
+        subprocess.run(command, check=True)
+        return
     if args.command == "record":
         result = record_verified_results(args.plan, args.results)
     else:
