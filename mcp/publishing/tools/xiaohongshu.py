@@ -18,16 +18,16 @@ def register_tools(mcp) -> None:
 
     @mcp.tool()
     def publishing_xiaohongshu_prepare(publish_date: str, business_line: str, content_kinds: list[str],
-                                       ai_generated: bool, account_id: str | None = None,
+                                       account_id: str | None = None,
                                        publish_at: str | None = None, split_kinds: list[str] | None = None,
                                        titles: dict[str, str] | None = None) -> dict:
         """用户保证默认浏览器已登录，无需检查浏览器或填写账号。
-        其余筛选参数同预览，ai_generated 指定是否声明 AI 合成，titles 按 publication_id 提供精简标题。
+        其余筛选参数同预览，titles 按 publication_id 提供精简标题。
         重新查重，恢复待发视频并生成 plan_id。缺少版本返回 blocked，全已发返回 skipped。
         """
         plan = xiaohongshu.build_plan(publish_date, business_line, content_kinds, account_id,
                                      publish_at, split_kinds)
-        return xiaohongshu.prepare_plan(plan, ai_generated, titles)
+        return xiaohongshu.prepare_plan(plan, titles)
 
     @mcp.tool()
     def publishing_xiaohongshu_start(plan_id: str) -> dict:

@@ -66,7 +66,11 @@ class PublishingSession:
                 raise ValueError(f"任务视频不存在或类型无效：{video}")
             if not item["title"].strip() or len(item["title"]) > 20:
                 raise ValueError(f"任务标题须为一至二十个字符：{item['title']}")
-            self.jobs[job_id] = {**item, "id": job_id, "video_path": str(video), "file_name": video.name}
+            self.jobs[job_id] = {
+                "id": job_id, "video_path": str(video), "file_name": video.name,
+                "title": item["title"], "hashtags": item.get("hashtags") or "",
+                "schedule_at": item.get("schedule_at") or "",
+            }
         if not self.jobs:
             raise ValueError("发布任务不能为空")
         self.state_path = state_path

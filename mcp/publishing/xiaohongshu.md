@@ -1,7 +1,7 @@
 # Factory 小红书本机任务服务
 
 
-安装或更新到脚本 1.5.0 以上，并允许 Tampermonkey 连接 `127.0.0.1`。Factory 通过系统默认浏览器打开官方发布页，不控制浏览器，上传、填写、话题选择、官方预约和发布仍由同一个油猴脚本执行，不使用账号组。
+安装或更新到脚本 1.5.1 以上，并允许 Tampermonkey 连接 `127.0.0.1`。Factory 通过系统默认浏览器打开官方发布页，不控制浏览器，上传、填写、话题选择、官方预约和发布仍由同一个油猴脚本执行，不使用账号组。
 
 直接使用 CLI 时准备 UTF-8 JSON 清单。
 
@@ -13,14 +13,13 @@
       "video_path": "C:/Videos/视频.mp4",
       "title": "视频标题",
       "hashtags": "#旅行 #生活",
-      "schedule_at": "",
-      "ai_generated": false
+      "schedule_at": ""
     }
   ]
 }
 ```
 
-每条 `id` 唯一，`video_path` 指向本机视频。`schedule_at` 留空立即发布，官方预约填北京时间 `YYYY-MM-DDTHH:mm`。`hashtags` 可用字符串或字符串数组。需要平台 AI 声明时设置 `ai_generated: true`，脚本会选择并核实「笔记含AI合成内容」，未生效时停止。以上字段只描述发布任务，不依赖内容来源。
+每条 `id` 唯一，`video_path` 指向本机视频。`schedule_at` 留空立即发布，官方预约填北京时间 `YYYY-MM-DDTHH:mm`。`hashtags` 可用字符串或字符串数组。`id` 仅用于本机任务跟踪。网页只填写视频、标题、话题和可选预约时间，其他选项保持默认值。
 
 在 Factory 根目录使用项目 Python 环境运行以下命令。
 

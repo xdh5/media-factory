@@ -91,7 +91,7 @@ def build_plan(publish_date: str, business_line: str, kinds: list[str], account_
             "missing_versions": [kind for kind in kinds if not any(row["content_kind"] == kind for row in outputs)]}
 
 
-def prepare_plan(plan: dict, ai_generated: bool, titles: dict[str, str] | None) -> dict:
+def prepare_plan(plan: dict, titles: dict[str, str] | None) -> dict:
     """恢复待发成片并保存本地清单，不操作浏览器。"""
     if not plan["pending"] or plan["missing_versions"]:
         return {**plan, "status": "blocked" if plan["missing_versions"] else "skipped"}
@@ -111,7 +111,7 @@ def prepare_plan(plan: dict, ai_generated: bool, titles: dict[str, str] | None) 
     publisher_jobs = [{
         "id": f"{item['record']['publication_id']}:part{item['record']['content_part']}",
         "video_path": item["video_path"], "title": item["title"],
-        "hashtags": item["hashtags"], "ai_generated": ai_generated,
+        "hashtags": item["hashtags"],
         "schedule_at": datetime.fromisoformat(item["schedule_at"]).strftime("%Y-%m-%dT%H:%M") if item["schedule_at"] else "",
     } for item in plan["pending"]]
     publisher_manifest.write_text(json.dumps({"jobs": publisher_jobs}, ensure_ascii=False, indent=2), encoding="utf-8")
