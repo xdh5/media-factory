@@ -24,15 +24,15 @@ python -m media_factory_mcp.publishing
 
 ## 小红书本机油猴发布
 
-在浏览器所在电脑的项目根目录启动发布 MCP，初始化 Publisher 子模块。使用当前浏览器真实账号，无需账号组。业务技能指定业务、成片版本、预约时间及 AI 声明。预约留空立即发布。
+在浏览器所在电脑的项目根目录启动发布 MCP，在系统默认浏览器安装并启用 Publisher 油猴脚本。使用当前浏览器真实账号，无需账号组。业务技能指定业务、成片版本、预约时间及 AI 声明。预约留空立即发布。
 
 | 工具 | 用途 |
 | --- | --- |
 | `publishing_xiaohongshu_preview` | 查询 D1 成片，默认按平台查重，指定账号时按账号查重 |
 | `publishing_xiaohongshu_prepare` | 恢复待发视频，返回独立的 `plan_id` |
-| `publishing_xiaohongshu_start` | 启动 Publisher 本机服务，油猴自动领取并发布 |
+| `publishing_xiaohongshu_start` | 启动 Factory 本机服务并通过系统打开发布页，油猴自动领取并发布 |
 | `publishing_xiaohongshu_status` | 查看油猴执行状态，隐藏连接令牌 |
 | `publishing_xiaohongshu_stop` | 关闭本机服务并保留执行记录 |
 | `publishing_xiaohongshu_record` | 将平台核实通过的结果写入 D1 |
 
-用户自行登录并保持目标发布页可见，小红书无需宿主预检或控制浏览器。仅在获得发布授权后启动服务，[Publisher 油猴脚本](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)自动执行任务，五分钟未领取则关闭。后续调用沿用同一个 `plan_id`。仅凭成功提示不写入 D1，结果不明时不要重发。
+用户保证默认浏览器已登录，Factory 负责[本机任务服务和打开发布页](xiaohongshu.md)，小红书无需宿主预检或控制浏览器。仅在获得发布授权后启动服务，[Publisher 油猴脚本](../../integrations/media-publisher/docs/xiaohongshu-userscript.md)自动执行任务，五分钟未领取则关闭。后续调用沿用同一个 `plan_id`。仅凭成功提示不写入 D1，结果不明时不要重发。

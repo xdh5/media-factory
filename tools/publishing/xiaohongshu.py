@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
 import time
 from datetime import datetime
@@ -18,7 +17,7 @@ from tools.cloudflare.database.publication_records import commit_publication_rec
 from tools.production_outputs import complete_split_outputs
 from tools.publishing.assets import download_assets
 from tools.publishing.batch_jobs import process_is_running, start_background_process
-from tools.publishing._constants import media_publisher_root
+from tools.publishing.xiaohongshu_bridge import open_publish_page, read_session_state
 from tools.publishing.outputs import output_asset, select_outputs
 from tools.publishing.production_dates import BEIJING_TIMEZONE, normalize_publish_date
 from tools.publishing.publications import check_publications
@@ -158,42 +157,36 @@ def record_verified_results(plan_id: str, results: list[dict]) -> dict:
     return {"records": committed}
 
 
-def bridge_command() -> list[str]:
-    """使用当前项目的 Publisher 本机任务服务。"""
-    script = media_publisher_root() / "userscripts/xiaohongshu_bridge.py"
-    if not script.is_file():
-        raise FileNotFoundError(f"未找到 Publisher 本机任务服务，请初始化子模块：{script}")
-    return [sys.executable, "-X", "utf8", str(script)]
-
-
 def start_session(plan_id: str) -> dict:
     """同一清单仅启动一次，油猴领取后直接执行。"""
     directory = plan_directory(plan_id)
     manifest = directory / "publisher-manifest.json"
     state = directory / "session.json"
     if not manifest.is_file():
-        raise ValueError("找不到准备好的 Publisher 清单")
+        raise ValueError("找不到准备好的小红书发布清单")
     with FileLock(str(directory / "start.lock")):
         if state.exists():
             raise ValueError("该清单已启动，请查询状态并核实平台结果")
-        command = [*bridge_command(), "serve", "--manifest", str(manifest), "--state", str(state)]
+        # Windows 后台服务可能没有交互桌面，由当前 MCP 进程在服务就绪后请求系统打开网页。
+        command = [sys.executable, "-X", "utf8", "-m", "tools.publishing.xiaohongshu_bridge",
+                   "serve", "--manifest", str(manifest), "--state", str(state), "--no-open"]
         pid = start_background_process(command, state, dict(os.environ))
         for _ in range(100):
             if state.exists():
-                return {"plan_id": plan_id, "state_path": str(state)}
+                result = {"plan_id": plan_id, "state_path": str(state)}
+                session = json.loads(state.read_text(encoding="utf-8"))
+                if session.get("claimed_at") or session.get("closed_at"):
+                    return {**result, "notice": "会话已领取或结束，请跟进执行状态。"}
+                return {**result, **open_publish_page()}
             if not process_is_running(pid):
-                raise RuntimeError("Publisher 启动失败，请检查本机端口 43871 是否被占用、视频文件与清单是否有效")
+                raise RuntimeError("本机任务服务启动失败，请检查本机端口 43871 是否被占用、视频文件与清单是否有效")
             time.sleep(0.1)
-        raise TimeoutError("Publisher 尚未返回状态，请先查询会话再处理")
+        raise TimeoutError("本机任务服务尚未返回状态，请先查询会话再处理")
 
 
 def session_status(plan_id: str, *, stop: bool = False) -> dict:
-    """通过 Publisher 查询或关闭本机会话，保留执行记录。"""
+    """通过 Factory 查询或关闭本机会话，保留执行记录。"""
     state = plan_directory(plan_id) / "session.json"
     if not state.is_file():
         raise ValueError("未找到本机会话状态")
-    command = [*bridge_command(), "stop" if stop else "status", "--state", str(state)]
-    result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=15)
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip().splitlines()[-1])
-    return json.loads(result.stdout)
+    return read_session_state(state, stop=stop)

@@ -1,6 +1,6 @@
 # 小红书发布韩语成片
 
-用户负责登录并打开小红书视频发布页，保持目标页面可见。宿主不操作浏览器，不检查登录、账号、页面和脚本，不切换标签页。全程只调用本机发布 MCP。当前聊天未挂载工具时核实配置后使用项目 stdio 客户端连接 `media_factory_mcp.publishing`。
+用户保证系统默认浏览器已登录目标账号并启用油猴脚本。宿主不操作浏览器，不检查登录、账号、页面和脚本，不切换标签页。全程只调用本机发布 MCP。当前聊天未挂载工具时核实配置后使用项目 stdio 客户端连接 `media_factory_mcp.publishing`。
 
 ## 查询 Cloudflare 成片
 
@@ -12,10 +12,10 @@
 
 预览只读 D1。默认省略 `account_id`，按小红书平台、批次、作品标识和来源别名、分片查重。用户明确给出账号 ID 时可按账号查重，油猴仍使用当前网页账号。跳过已发布或预约项，缺少指定版本时报告并停止。标题超过二十个字符时按原意精简，保留定稿 hashtag。
 
-## 交给 Publisher 自动发布
+## 通过 Factory 下发任务
 
 1. 仅在用户明确要求发布时执行。涉及其他平台时先完成其他平台的预检。调用 `publishing_xiaohongshu_prepare`，沿用预览参数并传 `ai_generated=true`。精简标题用 `titles` 按 `publication_id` 提供。工具复查 D1 并从 R2 恢复待发视频，返回 `blocked` 或 `skipped` 时报告原因并停止。
-2. 核对准备清单的版本、分片、标题和时间，传 `plan_id` 调用 `publishing_xiaohongshu_start` 一次。启动即下发，油猴自动领取并依次上传、选择同名话题、声明 AI 内容、设置官方预约并提交。不得操作网页、粘贴连接地址或点击开始。
+2. 核对准备清单的版本、分片、标题和时间，传 `plan_id` 调用 `publishing_xiaohongshu_start` 一次。Factory 启动本机服务并通过系统默认浏览器打开官方发布页。`open_requested` 仅表示是否发出了打开请求，以任务状态判断是否领取。若打开失败，提示用户按返回的地址打开发布页，不能重复启动。油猴自动领取并依次上传、选择同名话题、声明 AI 内容、设置官方预约并提交。不得操作网页、粘贴连接地址或点击开始。
 3. 用同一个 `plan_id` 调用 `publishing_xiaohongshu_status` 跟进。五分钟未领取时服务自动退出，提示用户更新[油猴脚本](https://raw.githubusercontent.com/xdh5/media-publisher/main/userscripts/xiaohongshu-publish.user.js)至 1.5.0 或以上，允许连接本机并刷新发布页。遇到登录、验证码或限制立即报告。需要停止传输时调用 `publishing_xiaohongshu_stop`，无法撤销已提交的笔记。
 4. `observed_success` 只表示脚本观察到成功，报告平台提示及任务预约时间。`submitting`、`submitted`、`uncertain` 或页面重载时，保留状态并报告结果待核实。不要根据未核实结果重发或写入 D1。再次发布同一内容前先比对本机历史任务，避免重复。
 

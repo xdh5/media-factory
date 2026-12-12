@@ -21,7 +21,7 @@ def register_tools(mcp) -> None:
                                        ai_generated: bool, account_id: str | None = None,
                                        publish_at: str | None = None, split_kinds: list[str] | None = None,
                                        titles: dict[str, str] | None = None) -> dict:
-        """由用户自行登录并打开发布页，无需检查浏览器或填写账号。
+        """用户保证默认浏览器已登录，无需检查浏览器或填写账号。
         其余筛选参数同预览，ai_generated 指定是否声明 AI 合成，titles 按 publication_id 提供精简标题。
         重新查重，恢复待发视频并生成 plan_id。缺少版本返回 blocked，全已发返回 skipped。
         """
@@ -31,7 +31,7 @@ def register_tools(mcp) -> None:
 
     @mcp.tool()
     def publishing_xiaohongshu_start(plan_id: str) -> dict:
-        """启动本机服务即授权油猴自动领取并发布。仅在用户要求发布时调用，禁止宿主操作浏览器。
+        """Factory 启动本机服务并请求系统默认浏览器打开发布页，油猴自动领取并发布。仅在用户要求发布时调用，禁止宿主操作浏览器。
         五分钟未领取则失效，通过状态工具跟进，禁止重复启动。
         """
         return xiaohongshu.start_session(plan_id)
