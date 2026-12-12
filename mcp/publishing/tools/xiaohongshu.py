@@ -9,24 +9,28 @@ def register_tools(mcp) -> None:
     @mcp.tool()
     def publishing_xiaohongshu_preview(publish_date: str, business_line: str, content_kinds: list[str],
                                        account_id: str | None = None, publish_at: str | None = None,
-                                       split_kinds: list[str] | None = None) -> dict:
+                                       split_kinds: list[str] | None = None,
+                                       use_recommended_hashtags: bool = False) -> dict:
         """按计划日期、业务和版本只读查询 D1。缺省按平台查重，提供真实账号 ID 时按账号查重。
         split_kinds 指定需检查旧版两段完整性的版本。publish_at 为带时区预约时间，留空立即发布。
+        use_recommended_hashtags 为真时省略成片标签，由油猴选择四个网页推荐话题。
         返回 pending、existing、missing_versions 和 deduplication_complete。
         """
-        return xiaohongshu.build_plan(publish_date, business_line, content_kinds, account_id, publish_at, split_kinds)
+        return xiaohongshu.build_plan(publish_date, business_line, content_kinds, account_id,
+                                      publish_at, split_kinds, use_recommended_hashtags)
 
     @mcp.tool()
     def publishing_xiaohongshu_prepare(publish_date: str, business_line: str, content_kinds: list[str],
                                        account_id: str | None = None,
                                        publish_at: str | None = None, split_kinds: list[str] | None = None,
-                                       titles: dict[str, str] | None = None) -> dict:
+                                       titles: dict[str, str] | None = None,
+                                       use_recommended_hashtags: bool = False) -> dict:
         """用户保证默认浏览器已登录，无需检查浏览器或填写账号。
-        其余筛选参数同预览，titles 按 publication_id 提供精简标题。
+        use_recommended_hashtags 为真时由油猴选择四个网页推荐话题。其余筛选参数同预览，titles 按 publication_id 提供精简标题。
         重新查重，恢复待发视频并生成 plan_id。缺少版本返回 blocked，全已发返回 skipped。
         """
         plan = xiaohongshu.build_plan(publish_date, business_line, content_kinds, account_id,
-                                     publish_at, split_kinds)
+                                     publish_at, split_kinds, use_recommended_hashtags)
         return xiaohongshu.prepare_plan(plan, titles)
 
     @mcp.tool()

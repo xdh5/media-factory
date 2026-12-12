@@ -68,7 +68,8 @@ class PublishingSession:
                 raise ValueError(f"任务标题须为一至二十个字符：{item['title']}")
             self.jobs[job_id] = {
                 "id": job_id, "video_path": str(video), "file_name": video.name,
-                "title": item["title"], "hashtags": item.get("hashtags") or "",
+                "title": item["title"],
+                **({"hashtags": item["hashtags"]} if "hashtags" in item else {}),
                 "schedule_at": item.get("schedule_at") or "",
             }
         if not self.jobs:
@@ -198,6 +199,9 @@ def create_handler(session: PublishingSession):
                         client_id = self.headers.get("X-Publisher-Client")
                         if not client_id or session.client_id or time.monotonic() >= session.deadline:
                             self.respond(409, {"error": "本机任务已被其他浏览器执行端领取"})
+                            return
+                        if not body.get("recommendedTopics") and any("hashtags" not in job for job in session.jobs.values()):
+                            self.respond(409, {"error": "推荐话题需要油猴脚本 1.8.0 或以上版本，请更新并刷新发布页"})
                             return
                         session.paired.touch()
                         session.client_id = client_id

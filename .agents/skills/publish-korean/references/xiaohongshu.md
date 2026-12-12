@@ -8,15 +8,16 @@
 
 - `publish_date` 使用计划日期，`business_line` 固定为 `language_learning`。
 - `content_kinds` 默认传 `["en-ko", "en-ko-quiz"]`，分别对应原版和问答版。只发其中一个时仅传对应版本。传 `split_kinds=["en-ko"]` 检查旧版两段完整性。
+- 原版和问答版的预览与准备均默认传 `use_recommended_hashtags=true`，省略 `hashtags`。恢复旧批次时仅为未提交项重新生成清单，避免复用带定稿标签的旧清单。
 - `publish_at` 默认传计划日期北京时间16:00的带时区时间，如 `2026-12-15T16:00:00+08:00`。默认时间已过或用户要求立即发布时传空值。用户指定预约时使用指定时间，已过期则停止并说明。
 
-预览只读 D1。默认省略 `account_id`，按小红书平台、批次、作品标识和来源别名、分片查重。用户明确给出账号 ID 时可按账号查重，油猴仍使用当前网页账号。跳过已发布或预约项，缺少指定版本时报告并停止。标题超过二十个字符时按原意精简，保留定稿 hashtag。
+预览只读 D1。默认省略 `account_id`，按小红书平台、批次、作品标识和来源别名、分片查重。用户明确给出账号 ID 时可按账号查重，油猴仍使用当前网页账号。跳过已发布或预约项，缺少指定版本时报告并停止。标题超过二十个字符时按原意精简。
 
 ## 通过 Factory 下发任务
 
 1. 仅在用户明确要求发布时执行。涉及其他平台时先完成其他平台的预检。调用 `publishing_xiaohongshu_prepare`，沿用预览参数。精简标题用 `titles` 按 `publication_id` 提供。工具复查 D1 并从 R2 恢复待发视频，返回 `blocked` 或 `skipped` 时报告原因并停止。
-2. 核对准备清单的版本、分片、标题和时间，传 `plan_id` 调用 `publishing_xiaohongshu_start` 一次。Factory 启动本机服务并通过系统默认浏览器打开官方发布页。`open_requested` 仅表示是否发出了打开请求，以任务状态判断是否领取。若打开失败，提示用户按返回的地址打开发布页，不能重复启动。油猴自动领取并依次上传视频、填写标题、选择同名话题、按需设置官方预约并提交，其他选项保持默认值。不得操作网页、粘贴连接地址或点击开始。
-3. 用同一个 `plan_id` 调用 `publishing_xiaohongshu_status` 跟进。五分钟未领取时服务自动退出，提示用户更新[油猴脚本](https://raw.githubusercontent.com/xdh5/media-publisher/main/userscripts/xiaohongshu-publish.user.js)至 1.6.0 或以上，允许连接本机并刷新发布页。遇到登录、验证码或限制立即报告。需要停止传输时调用 `publishing_xiaohongshu_stop`，无法撤销已提交的笔记。
+2. 核对准备清单的版本、分片、标题和时间，传 `plan_id` 调用 `publishing_xiaohongshu_start` 一次。Factory 启动本机服务并通过系统默认浏览器打开官方发布页。`open_requested` 仅表示是否发出了打开请求，以任务状态判断是否领取。若打开失败，提示用户按返回的地址打开发布页，不能重复启动。油猴自动领取并依次上传视频、填写标题、依次选取 4 个不同的网页推荐话题并核对插入结果、按需设置官方预约并提交，其他选项保持默认值。不得操作网页、粘贴连接地址或点击开始。
+3. 用同一个 `plan_id` 调用 `publishing_xiaohongshu_status` 跟进。五分钟未领取时服务自动退出，提示用户更新[油猴脚本](https://raw.githubusercontent.com/xdh5/media-publisher/main/userscripts/xiaohongshu-publish.user.js)至 1.8.0 或以上，允许连接本机并刷新发布页。遇到登录、验证码或限制立即报告。需要停止传输时调用 `publishing_xiaohongshu_stop`，无法撤销已提交的笔记。
 4. `observed_success` 只表示脚本观察到成功，报告平台提示及任务预约时间。`submitting`、`submitted`、`uncertain` 或页面重载时，保留状态并报告结果待核实。不要根据未核实结果重发或写入 D1。再次发布同一内容前先比对本机历史任务，避免重复。
 
 ## 保存已核实回执

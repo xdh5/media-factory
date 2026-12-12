@@ -45,7 +45,8 @@ def resolve_schedule(publish_at: str | None) -> str:
 
 
 def build_plan(publish_date: str, business_line: str, kinds: list[str], account_id: str | None,
-               publish_at: str | None, split_kinds: list[str] | None) -> dict:
+               publish_at: str | None, split_kinds: list[str] | None,
+               use_recommended_hashtags: bool = False) -> dict:
     """只读 D1 成片和发布历史，实际浏览器账号明确后按账号查重。"""
     publish_date = normalize_publish_date(publish_date)
     if not business_line.strip() or not kinds:
@@ -83,7 +84,8 @@ def build_plan(publish_date: str, business_line: str, kinds: list[str], account_
         video, assets = output_asset(row, directory)
         pending.append({"record": record, "version": row["content_kind"],
                         "video_path": str(video.resolve()), "assets": assets,
-                        "title": row["title"], "hashtags": row.get("hashtags") or "",
+                        "title": row["title"],
+                        **({} if use_recommended_hashtags else {"hashtags": row.get("hashtags") or ""}),
                         "schedule_at": schedule_at, "title_needs_edit": len(row["title"]) > 20})
     return {"publish_date": publish_date, "platform": "xiaohongshu", "account_id": account_id,
             "deduplication_complete": True, "deduplication_scope": "account" if account_id else "platform", "pending": pending,
@@ -111,7 +113,7 @@ def prepare_plan(plan: dict, titles: dict[str, str] | None) -> dict:
     publisher_jobs = [{
         "id": f"{item['record']['publication_id']}:part{item['record']['content_part']}",
         "video_path": item["video_path"], "title": item["title"],
-        "hashtags": item["hashtags"],
+        **({"hashtags": item["hashtags"]} if "hashtags" in item else {}),
         "schedule_at": datetime.fromisoformat(item["schedule_at"]).strftime("%Y-%m-%dT%H:%M") if item["schedule_at"] else "",
     } for item in plan["pending"]]
     publisher_manifest.write_text(json.dumps({"jobs": publisher_jobs}, ensure_ascii=False, indent=2), encoding="utf-8")
