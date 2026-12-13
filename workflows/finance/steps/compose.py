@@ -262,9 +262,8 @@ def finish_finance_video(
             "r2_expires_at": None,
         }])
 
-    publish_copy = metadata["short_title"] + " " + " ".join(
-        f"#{tag.lstrip('#')}" for tag in metadata["hashtags"]
-    )
+    topics = " ".join(f"#{tag.lstrip('#')}" for tag in metadata["hashtags"])
+    publish_copy = f"{metadata['short_title']} {topics}"
     title_path = output_root / "title.txt"
     short_title_path = output_root / "short-title.txt"
     publish_copy_path = output_root / "publish-copy.txt"
@@ -294,6 +293,7 @@ def finish_finance_video(
         "title_path": str(title_path),
         "short_title_path": str(short_title_path),
         "publish_copy": publish_copy,
+        "youtube_title": f"{metadata['title']} {topics}",
         "publish_copy_path": str(publish_copy_path),
         "source_hook": str(draft.get("source_hook") or "").strip(),
         "source_hook_path": str(source_hook_path),

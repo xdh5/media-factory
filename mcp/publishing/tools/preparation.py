@@ -17,6 +17,9 @@ def register_tools(mcp) -> None:
                 record：business_line、run_id、publication_id、platform、content_part、title，
                     可选 publication_id_aliases；这里的 platform 是保存回执使用的平台标识；
                 parameters：明确的 Publisher 参数，如标题、正文、标签、封面和各项开关；
+                    财经只传媒体和发布设置，record.title 保留生产记录原题。财经标题、短标题、
+                    描述、标签、文章及三张插图、微头条正文由工具从本期定稿读取并校验，
+                    不在 parameters 或 assets 中提供这些字段。微头条仍需指定 image_path。
                 assets：可选下载清单，每项写 object_key、destination_path、overwrite；
                     可用 parameter 将下载路径填入 file、thumbnail_path、article_path 等参数。
                     read_as 默认 path；传 text 读取完整文本作为参数，传 json 时用 json_field

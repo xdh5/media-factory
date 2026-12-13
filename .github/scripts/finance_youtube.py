@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -40,16 +39,12 @@ def _publish_day(publish_date: str, variant: str) -> dict:
     routes = configured_account_routes("finance", "finance", ["youtube"])
     scheduled_at = f"{publish_date}T18:00:00+08:00"
     future = datetime.fromisoformat(scheduled_at) > datetime.now(ZoneInfo("Asia/Shanghai"))
-    entries, manifests = [], {}
+    entries = []
     for item in items:
         directory = Path("cache") / "publishing" / item["run_id"] / item["content_kind"] / str(item["content_part"])
         part = int(item.get("content_part") or 1)
         remote_directory = item["run_id"] + (f"-part{part}" if part > 1 else "")
         prefix = f"runs/finance/{remote_directory}"
-        manifest_path = directory / "youtube-publication-manifest.json"
-        manifests[(item["run_id"], part)] = manifest_path
-        metadata = {"object_key": f"{prefix}/manifest.json", "destination_path": str(manifest_path),
-                    "parameter": "description", "read_as": "json", "json_field": "youtube_description", "overwrite": True}
         if variant == "long":
             video, assets = output_asset(item, directory)
             assets.append({"object_key": f"{prefix}/cover-widescreen.png", "destination_path": str(directory / "cover-widescreen.png"),
@@ -65,18 +60,12 @@ def _publish_day(publish_date: str, variant: str) -> dict:
             record = {"business_line": "finance", "run_id": item["run_id"], "content_part": part,
                       "publication_id": f"{item['production_id']}:youtube-{variant}", "publication_id_aliases": aliases,
                       "platform": "youtube", "title": item["title"]}
-            parameters = {"title": item["title"], "file": str(video), "publication_id": record["publication_id"],
+            parameters = {"file": str(video), "publication_id": record["publication_id"],
                           "youtube_options": {"privacy_status": "public", "category_id": "24", "language": "zh", "made_for_kids": False}}
             entries.append({"account_group": "finance", "account": route, "platform": "youtube", "record": record,
-                            "parameters": parameters, "assets": [*assets, metadata],
+                            "parameters": parameters, "assets": assets,
                             "publish_mode": "scheduled" if future else "immediate", "publish_at": scheduled_at if future else "now"})
     prepared = prepare_publications(entries)
-    for request, record in zip(prepared["publications"], prepared["records"], strict=True):
-        manifest = json.loads(manifests[(record["run_id"], int(record["content_part"]))].read_text(encoding="utf-8"))
-        target = request["targets"][0]
-        target["title"] = manifest["title"] + " " + " ".join("#" + tag.lstrip("#") for tag in manifest["hashtags"])
-        target["description"] = manifest["youtube_description"].rstrip() + "\n\n" + " ".join(
-            "#" + tag.lstrip("#") for tag in manifest["youtube_hashtags"])
     result = execute_prepared_publications(prepared, print)
     if result["failed"]:
         raise RuntimeError(f"YouTube {variant} 发布失败：{result['failed']}")

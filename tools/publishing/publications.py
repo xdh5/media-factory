@@ -4,6 +4,7 @@ from pathlib import Path
 import json
 from tools.cloudflare.database.publication_records import list_publication_records, commit_publication_records
 from .assets import download_assets, upload_public_video
+from .finance_copy import finance_copy_assets, check_finance_copy
 
 
 def publication_key(record: dict) -> tuple:
@@ -90,7 +91,8 @@ def prepare_publications(entries: list[dict]) -> dict:
                member.get("account_key"), member["platform_account_id"])
         accounts[key] = member
     check_accounts(list(accounts.values()))
-    assets = download_assets([asset for entry in pending for asset in entry.get("assets", [])])
+    assets = download_assets([asset for entry in pending
+                              for asset in [*entry.get("assets", []), *finance_copy_assets(entry)]])
     requests, records, uploads = [], [], {}
     for entry in pending:
         account = {**entry["account"], "platform": entry["platform"]}
@@ -110,6 +112,7 @@ def prepare_publications(entries: list[dict]) -> dict:
                 else:
                     raise ValueError("read_as 只接受 path、text、json")
                 target[asset["parameter"]] = value
+        check_finance_copy(target, entry["record"], prepare=True)
         spec = resolve_platform(entry["platform"])
         if spec.connector == "official" and spec.code != "youtube" and not target.get("video_url"):
             source = str(Path(target["file"]).expanduser().resolve())
@@ -141,6 +144,7 @@ def validate_prepared_publications(prepared: dict) -> None:
         if (record["publication_id"] != request["targets"][0]["client_ref"]
                 or str(record["account_id"]) != str(request["accounts"][0]["platform_account_id"])):
             raise ValueError("准备结果中的内容或账号不一致")
+        check_finance_copy(request["targets"][0], record)
 
 
 def save_publication_results(records: list[dict], requests: list[dict], results: list[dict]) -> dict:
@@ -181,6 +185,7 @@ def iter_prepared_publications(prepared: dict, progress=None, ready=None, receip
         return
 
     def pending(index):
+        check_finance_copy(prepared["publications"][index]["targets"][0], prepared["records"][index])
         return bool(check_publications([prepared["records"][index]])["pending"])
 
     for index, result in execute_publications(prepared["publications"], progress, ready, pending):
