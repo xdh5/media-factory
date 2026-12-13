@@ -4,7 +4,7 @@
 
 | 工具 | 用来干什么 |
 | --- | --- |
-| `publishing_list_account_groups` | 看有哪些账号可以用 |
+| `publishing_list_account_groups` | 查询 Cloudflare D1 中启用的账号组及成员 |
 | `publishing_list_outputs` | 找已经做好的成片 |
 | `publishing_list_publications` | 查以前发过什么、预约了什么 |
 | `publishing_preview` | 看这次发什么、发给谁、什么时候发，标出重复内容 |
@@ -16,7 +16,7 @@
 
 发布时间、文案、配图和平台选项由对应 Skill 确定。账号需要登录时使用 Publisher 的登录工具扫码或授权。部分发布失败也会保存已成功的记录。
 
-根目录 `.env` 配置数据库和素材存储。
+账号组和成员统一从 Cloudflare D1 查询，查询失败时直接报告错误。Publisher 负责验证真实登录状态和授权。根目录 `.env` 配置数据库和素材存储。
 
 ```sh
 python -m media_factory_mcp.publishing

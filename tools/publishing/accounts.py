@@ -1,9 +1,10 @@
-"""读取 Publisher 账号配置并检查本次全部目标账号。"""
+"""从 D1 读取发布账号组，通过 Publisher 检查本次目标账号。"""
 
 from __future__ import annotations
 from contextlib import nullcontext
 from importlib import import_module
 import os
+from tools.cloudflare.database.account_groups import list_publishing_account_groups
 from ._constants import media_publisher_root
 from ._errors import PublishAccountGroupError
 from .browser_accounts import list_publisher_accounts, list_publisher_login_states, probe_browser_accounts
@@ -135,34 +136,31 @@ def check_accounts(members: list[dict], progress=None) -> list[dict]:
 
 
 def list_account_groups(account_group: str | None = None, platforms: list[str] | None = None) -> dict:
-    """只读取 Publisher 的账号目录和本地会话配置。"""
-    from platform_api.account_registry import registry
-    from publishing.accounts import list_data_groups, require_group, _browser_accounts
-    data = registry()
-    names = [require_group(account_group)] if account_group else list_data_groups()
+    """按 D1 启用的账号组和成员展开发布目标。"""
+    data = list_publishing_account_groups()
+    requested = account_group.strip().casefold() if account_group else None
     wanted = {resolve_platform(value).code for value in platforms} if platforms else None
     groups = []
-    for name in names:
-        codes = {group["code"] for group in data["groups"] if group["name"] == name and group.get("enabled", True)}
+    for group in data["groups"]:
+        name = group["name"]
+        if not group["enabled"] or (requested is not None and name != requested):
+            continue
         members = []
         for row in data["members"]:
-            if row["group_code"] not in codes or not row.get("enabled", True):
+            if row["group_code"] != group["code"] or not row["enabled"]:
                 continue
             spec = resolve_platform(row["platform"])
             targets = ["toutiao", "toutiao_article", "toutiao_micro"] if spec.code == "toutiao" else [spec.code]
             for target in targets:
                 if wanted is None or target in wanted:
                     members.append({**row, "platform": target, "account_group": name,
-                                    "account_ref": row.get("account_ref") or name,
-                                    "account_id": row.get("connector_account_id") or row.get("account_ref") or name,
-                                    "platform_account_id": row.get("platform_account_id") or row.get("account_ref") or name,
-                                    "identity_required": bool(row.get("platform_account_id")),
+                                    "account_id": row.get("connector_account_id") or row["account_ref"],
+                                    "identity_required": True,
                                     "connector": "media-publisher" if spec.connector == "browser" else "official"})
-        if not codes:
-            members.extend({**row, "connector":"media-publisher", "identity_required": False} for row in _browser_accounts(name)
-                           if wanted is None or row["platform"] in wanted)
-        groups.append({"name":name,"members":members})
-    return {"groups":groups}
+        groups.append({"name": name, "members": members})
+    if requested is not None and not groups:
+        raise PublishAccountGroupError(f"D1 中找不到启用的账号组“{requested}”")
+    return {"groups": groups}
 
 
 def accounts_for_targets(account_group: str, targets: list[dict]) -> list[dict]:
@@ -176,7 +174,7 @@ def accounts_for_targets(account_group: str, targets: list[dict]) -> list[dict]:
         if not matches:
             matches = [{"platform":target["platform"], "account_group":account_group,"account_ref":account_group,
                         "account_key":target.get("account_key"), "connector":resolve_platform(target["platform"]).connector,
-                        "error":"Publisher 中未找到对应的启用账号"}]
+                        "error":"D1 中未找到对应的启用账号"}]
         for member in matches:
             key = (member["platform"],member["account_ref"],member.get("account_key"),member.get("platform_account_id"))
             selected[key] = member
