@@ -8,7 +8,7 @@ from ._constants import (
     MEDIA_PUBLISHER_CODE_PLATFORMS,
     MEDIA_PUBLISHER_PLATFORM_CODES,
 )
-from .concurrency import BROWSER_PUBLISH_LOCK, publication_lock
+from .concurrency import browser_lock_key, publication_lock
 from .publisher_cli import query_publisher_accounts
 
 
@@ -16,7 +16,7 @@ def probe_browser_accounts(account_refs: list[str], *, publish_target: str) -> l
     """每次打开指定目标的真实发布页，不保存登录状态缓存。"""
     rows = []
     for group in account_refs:
-        with publication_lock(BROWSER_PUBLISH_LOCK):
+        with publication_lock(browser_lock_key(group, publish_target)):
             payload = query_publisher_accounts(group, publish_target=publish_target)
         rows.extend(payload if isinstance(payload, list) else payload["accounts"])
     return rows

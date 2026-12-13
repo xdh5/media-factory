@@ -177,7 +177,7 @@ def save_publication_results(records: list[dict], requests: list[dict], results:
     return {"records": committed}
 
 
-def iter_prepared_publications(prepared: dict, progress=None, ready=None, receipt_received=None):
+def iter_prepared_publications(prepared: dict, progress=None, ready=None, receipt_received=None, request_progress=None):
     """统一执行查重、发送和回执保存；后台及自动任务只消费同一份执行结果。"""
     from .batches import execute_publications
     validate_prepared_publications(prepared)
@@ -188,18 +188,22 @@ def iter_prepared_publications(prepared: dict, progress=None, ready=None, receip
         check_finance_copy(prepared["publications"][index]["targets"][0], prepared["records"][index])
         return bool(check_publications([prepared["records"][index]])["pending"])
 
-    for index, result in execute_publications(prepared["publications"], progress, ready, pending):
+    def save(index, result):
         # 后台先持久化平台原始回执，再尝试入库，保存失败时仍可核实实际发送情况。
         if receipt_received:
             receipt_received(index, result)
         saved = []
         if result["published"]:
-            if progress:
+            if request_progress:
+                request_progress(index, "正在保存平台回执")
+            elif progress:
                 progress(f"第{index + 1}份清单已取得平台回执，正在保存记录")
             saved = save_publication_results(
                 [prepared["records"][index]], [prepared["publications"][index]], [{"request_index": 0, "result": result}],
             )["records"]
-        yield index, result, saved
+        return saved
+
+    yield from execute_publications(prepared["publications"], progress, ready, pending, save, request_progress)
 
 
 def execute_prepared_publications(prepared: dict, progress=None) -> dict:

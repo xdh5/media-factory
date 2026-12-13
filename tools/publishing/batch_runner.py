@@ -2,10 +2,11 @@
 
 import json
 import os
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 import sys
 import time
+from threading import Lock
 from .batch_jobs import account_batch_lock, write_batch
 from .publications import iter_prepared_publications
 
@@ -15,12 +16,23 @@ def run_batch(path: Path) -> None:
     os.environ["MEDIA_PUBLISHER_INTERACTION_PATH"] = str(path.with_suffix(".interaction.json"))
     request = data["request"]
     started = time.monotonic()
+    state_lock = Lock()
+    active = data["active_requests"] = {}
+
+    @contextmanager
+    def update():
+        with state_lock:
+            yield
+            write_batch(path, data)
 
     def progress(message):
-        data["progress"] = message
-        if data.get("all_accounts_ready"):
-            data["current_request"] = min(len(data["completed_requests"]) + 1, len(request["publications"]))
-        write_batch(path,data)
+        with update():
+            data["progress"] = message
+
+    def request_progress(index, message):
+        with update():
+            active[index + 1] = message
+            data.update(current_request=index + 1, progress=message)
 
     try:
         with ExitStack() as locks:
@@ -30,21 +42,25 @@ def run_batch(path: Path) -> None:
             def ready():
                 data["all_accounts_ready"] = True
             def received(index, result):
-                data["current_request"] = index + 1
-                data["results"].append({"request_index": index, "result": result})
-                data["published_count"] += sum(row["publish_mode"] == "immediate" for row in result["published"])
-                data["scheduled_count"] += sum(row["publish_mode"] == "scheduled" for row in result["published"])
-                write_batch(path, data)
+                with update():
+                    data["results"].append({"request_index": index, "result": result})
+                    data["published_count"] += sum(row["publish_mode"] == "immediate" for row in result["published"])
+                    data["scheduled_count"] += sum(row["publish_mode"] == "scheduled" for row in result["published"])
 
-            for index, result, saved in iter_prepared_publications(request, progress, ready, received):
-                if result.get("skipped"):
-                    data["skipped_count"] += 1
-                data["saved_records"].extend(saved)
-                data["saved_count"] = len(data["saved_records"])
-                if result["failed"]:
-                    data["error"] = {"message":"部分内容发布失败","details":result["failed"]}
-                data["completed_requests"].append(index)
-                write_batch(path,data)
+            for index, result, saved in iter_prepared_publications(request, progress, ready, received, request_progress):
+                with update():
+                    active.pop(index + 1)
+                    current = next(reversed(active), None)
+                    data.update(current_request=current, progress=active.get(current))
+                    if result.get("skipped"):
+                        data["skipped_count"] += 1
+                    data["saved_records"].extend(saved)
+                    data["saved_count"] = len(data["saved_records"])
+                    if result["failed"]:
+                        if data["error"] is None:
+                            data["error"] = {"message": "部分内容发布失败", "details": []}
+                        data["error"]["details"].extend(result["failed"])
+                    data["completed_requests"].append(index)
             data.update(status="failed" if data["error"] else "succeeded",progress=None)
     except Exception as error:
         details = getattr(error,"details",{})
@@ -53,6 +69,8 @@ def run_batch(path: Path) -> None:
         if details.get("all_accounts_ready") is False:
             data["all_accounts_ready"] = False
     finally:
+        active.clear()
+        data["current_request"] = None
         data["duration_seconds"] = round(time.monotonic()-started,3)
         write_batch(path,data)
 

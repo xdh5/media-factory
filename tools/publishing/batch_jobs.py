@@ -88,7 +88,7 @@ def read_batch(job_path: str) -> dict:
 def batch_summary(data: dict) -> dict:
     interaction = Path(data["job_path"]).with_suffix(".interaction.json")
     summary = {key: data.get(key) for key in (
-        "job_id", "job_path", "status", "current_request", "completed_requests", "scheduled_count",
+        "job_id", "job_path", "status", "current_request", "active_requests", "completed_requests", "scheduled_count",
         "published_count", "skipped_count", "saved_count", "progress", "error", "updated_at", "all_accounts_ready", "duration_seconds",
     )}
     if data["status"] in ACTIVE_STATUSES and interaction.is_file():

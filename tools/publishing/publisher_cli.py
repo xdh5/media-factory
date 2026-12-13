@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-import re
+import tempfile
 import shutil
 import subprocess
 import sys
@@ -70,35 +70,6 @@ def _last_json(text: str):
     return None
 
 
-def _latest_publisher_log() -> Path | None:
-    log_dir = media_publisher_root() / "logs"
-    if not log_dir.is_dir():
-        return None
-    files = [item for item in log_dir.glob("*.log") if item.is_file()]
-    return max(files, key=lambda item: item.stat().st_mtime) if files else None
-
-
-def _last_log_json(text: str):
-    chunks = []
-    current = []
-    prefix = re.compile(r"^\[[^\]]+\] \[(?:LOG|INFO|WARN|ERROR|DEBUG)\] ?")
-    for line in str(text or "").splitlines():
-        if prefix.match(line):
-            if current:
-                chunks.append("\n".join(current).strip())
-            current = [prefix.sub("", line)]
-        elif current:
-            current.append(line)
-    if current:
-        chunks.append("\n".join(current).strip())
-    for chunk in reversed(chunks):
-        try:
-            return json.loads(chunk)
-        except json.JSONDecodeError:
-            continue
-    return None
-
-
 def _query_official_accounts(account_group: str) -> dict | list:
     """通过 Publisher 的 Python 包查询官方账号，自动任务无需启动 Electron。"""
     matrix_dir = media_publisher_root()
@@ -147,34 +118,27 @@ def query_publisher_accounts(account_group: str, *, publish_target: str | None =
     env.pop("ELECTRON_RUN_AS_NODE", None)
     env["MEDIA_PUBLISHER_PARENT_PID"] = str(os.getpid())
     env.setdefault("MEDIA_PUBLISHER_PYTHON", sys.executable)
-    log_path = _latest_publisher_log()
-    log_offset = log_path.stat().st_size if log_path else 0
-    try:
-        result = subprocess.run(
-            [*prefix, *arguments],
-            cwd=cwd,
-            env=env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=MEDIA_PUBLISHER_TIMEOUT_SECONDS,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        raise MediaPublisherCommandError(f"运行 media-publisher CLI 失败：{exc}") from exc
-    payload = _last_json(result.stdout)
-    if payload is None:
-        payload = _last_json(result.stderr)
-    latest_log = _latest_publisher_log()
-    if payload is None and latest_log:
+    if publish_target:
+        env["MEDIA_PUBLISHER_RUNTIME_PLATFORM"] = publish_target
+    with tempfile.TemporaryDirectory(prefix="publisher-accounts-") as directory:
+        result_path = Path(directory) / "accounts.json"
+        env["MEDIA_PUBLISHER_RESULT_PATH"] = str(result_path)
         try:
-            with latest_log.open("r", encoding="utf-8", errors="replace") as stream:
-                if latest_log == log_path:
-                    stream.seek(log_offset)
-                payload = _last_log_json(stream.read())
-        except OSError:
-            payload = None
+            result = subprocess.run(
+                [*prefix, *arguments],
+                cwd=cwd,
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=MEDIA_PUBLISHER_TIMEOUT_SECONDS,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise MediaPublisherCommandError(f"运行 media-publisher CLI 失败：{exc}") from exc
+        payload = (json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file()
+                   else _last_json(result.stdout) or _last_json(result.stderr))
     if result.returncode != 0:
         message = payload.get("message") if isinstance(payload, dict) else ""
         raise MediaPublisherCommandError(

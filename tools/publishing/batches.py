@@ -2,7 +2,7 @@
 
 from .publisher import prepare_requests, publish_request
 from .batch_jobs import launch_batch, read_batch, batch_summary
-from .concurrency import publication_lock_keys, publication_slot
+from .concurrency import publication_lock_keys, publication_slot, run_by_platform
 from .publications import validate_prepared_publications
 
 
@@ -19,7 +19,8 @@ def start_batch(prepared: dict) -> dict:
     return {**result,"all_accounts_ready":None,"notice":"发布任务已创建，后台先检查全部目标账号，通过后开始发布"}
 
 
-def execute_publications(publications: list[dict], progress=None, ready=None, before_publish=None):
+def execute_publications(publications: list[dict], progress=None, ready=None, before_publish=None,
+                         after_publish=None, request_progress=None):
     """后台任务和自动任务共用执行入口，全部账号通过后才发送第一条。"""
     if progress:
         progress("正在检查本次全部目标账号")
@@ -28,16 +29,28 @@ def execute_publications(publications: list[dict], progress=None, ready=None, be
         ready()
     if progress:
         progress("**全部账号已登录，开始发布**")
-    for index, plan in enumerate(plans):
-        if progress:
-            progress(f"正在处理第{index + 1}/{len(plans)}份发布清单")
+    def send(index):
+        plan = plans[index]
+
+        def report(message):
+            if request_progress:
+                request_progress(index, message)
+            elif progress:
+                progress(f"第{index + 1}/{len(plans)}项：{message}")
+
+        report(f"正在处理 {plan['targets'][0]['platform']}")
         keys = {key for account in plan["accounts"] for key in publication_lock_keys(account)}
-        # 调用方保存本条回执后才释放锁，避免另一任务在回执入库前重复发送。
         with publication_slot(tuple(keys)):
             if before_publish is not None and not before_publish(index):
-                yield index, {"status": "skipped", "published": [], "failed": [], "skipped": True}
+                result = {"status": "skipped", "published": [], "failed": [], "skipped": True}
             else:
-                yield index, publish_request(plan, progress)
+                result = publish_request(plan, report)
+            # 回执落盘和入库完成后才释放账号锁。
+            saved = after_publish(index, result) if after_publish else []
+            return index, result, saved
+
+    platforms = [plan["targets"][0]["platform"] for plan in plans]
+    yield from run_by_platform(platforms, send)
 
 
 def batch_status(job_path: str, detailed: bool = False) -> dict:

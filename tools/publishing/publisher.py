@@ -76,7 +76,7 @@ def publish_request(plan: dict, progress=None) -> dict:
                 continue
             # 同一头条账号可同时发视频、文章和微头条，路由键包含发布目标。
             route_key = f"{platform}:{account_key}"
-            routes[route_key] = {**account, "account_group": account["account_ref"]}
+            routes[route_key] = {**account, "account_group": account["account_ref"], "runtime_platform": platform}
             targets.append({**raw, "account_key": route_key})
     execution = {key: value for key, value in request.items() if key not in {"targets", "platforms", "items", "accounts"}}
     return publish_batch({**execution, "targets": targets}, progress, account_routes=routes)
