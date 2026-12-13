@@ -20,7 +20,7 @@ COPY integrations/media-analysis/src/ integrations/media-analysis/src/
 COPY tools/cloudflare/ tools/cloudflare/
 COPY tools/video/ tools/video/
 COPY tools/publishing/ tools/publishing/
-COPY tools/task_runner.py tools/
+COPY tools/task_runner.py tools/production_outputs.py tools/
 COPY workflows/ workflows/
 COPY .github/scripts/ .github/scripts/
 ENV MEDIA_PUBLISHER_DIR=/workspace/integrations/media-publisher \
