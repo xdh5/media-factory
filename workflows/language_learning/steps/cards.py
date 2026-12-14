@@ -19,7 +19,13 @@ from workflows.language_learning.steps.files import safe_filename
 CARD_CANVAS_SIZE = (1080, 1920)
 SUBJECT_FRAME_ORIGIN = (335, 716)
 SUBJECT_FRAME_SIZE = (410, 268)
-CARD_TEXT_LAYOUT = {'topic': (540, 581, 54), 'teaching': (540, 1046, 43), 'target': (540, 1139, 88), 'pronunciation': (540, 1249, 47)}
+CARD_TEXT_LAYOUT = {
+    "topic": (540, 581, 54),
+    "teaching": (540, 1046, 43),
+    "target": (540, 1139, 88),
+    "pronunciation": (540, 1249, 47),
+    "chinese": (540, 1333, 48),
+}
 
 _CARD_DECORATION_LAYOUT = {'zh': {'icon_box': (347, 212, 92, 92), 'nickname_position': (465, 258), 'nickname_font_size': 40, 'flag_box': (428, 386, 224, 137)}, 'ko': {'icon_box': (408, 181, 108, 94), 'nickname_position': (513, 230), 'nickname_font_size': 40, 'flag_box': (434, 377, 211, 136)}}
 
@@ -156,6 +162,8 @@ def _compose_cards_with_subjects(
         _draw(draw, teaching_text, layout["teaching"], language)
         _draw(draw, word["target"], layout["target"], language)
         _draw(draw, f"[{word['pronunciation']}]", layout["pronunciation"], language)
+        if language == "ko" and teaching != "zh":
+            _draw(draw, word["chinese"], layout["chinese"], "zh")
         try:
             name = f"{safe_filename(word['english'])}.png"
         except Exception as exc:
