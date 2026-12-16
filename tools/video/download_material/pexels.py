@@ -104,6 +104,16 @@ def _search_pexels(query: str, orientation: str, limit: int, api_key: str, targe
     return results
 
 
+def search_pexels(query: str, *, orientation: str = "landscape", limit: int = 15,
+                  target_size: str = "1920x1080") -> list[dict]:
+    """按关键词检索视频，保留供选片和署名使用的素材信息。"""
+    load_dotenv()
+    key = os.getenv("PEXELS_API_KEY")
+    if not key:
+        raise PexelsRequestError("缺少 PEXELS_API_KEY，无法为缺图镜头搜索实拍素材")
+    return _search_pexels(query, orientation, limit, key, target_size)
+
+
 def download_pexels(query: str, output_dir: str | Path, *, count: int = 1,
                     orientation: str = "landscape", target_size: str = "1920x1080") -> list[str]:
     """按关键词下载 Pexels 视频，返回本地文件路径列表。
@@ -118,7 +128,6 @@ def download_pexels(query: str, output_dir: str | Path, *, count: int = 1,
     Returns:
         实际下载的视频文件绝对路径列表，数量受搜索结果限制。
     """
-    load_dotenv()
     if not 1 <= count <= 40:
         raise ValueError("count 必须为 1～40")
     if orientation not in {"landscape", "portrait", "square"}:
@@ -126,6 +135,6 @@ def download_pexels(query: str, output_dir: str | Path, *, count: int = 1,
     width, height = map(int, target_size.lower().split("x"))
     if width <= 0 or height <= 0:
         raise ValueError("target_size 的宽高必须大于 0")
-    candidates = _search_pexels(query, orientation, count, os.environ["PEXELS_API_KEY"], target_size)
+    candidates = search_pexels(query, orientation=orientation, limit=count, target_size=target_size)
     return [download_material(row["download_url"], Path(output_dir) / f"pexels-{row['id']}.mp4")
             for row in candidates[:count]]

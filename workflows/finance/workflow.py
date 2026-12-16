@@ -1,4 +1,4 @@
-"""财经图片视频的统一生产工作流。"""
+"""财经图片与实拍视频的统一生产工作流。"""
 
 import asyncio
 import json
@@ -10,7 +10,7 @@ from tools.task_runner import submit_task as runner_submit_task
 from .steps import drafts
 from .steps.source import prepare_source_draft
 from .steps.storyboard import prepare_storyboard
-from .steps.materials import prepare_image_materials
+from .steps.materials import prepare_shot_materials
 from .steps.compose import _finish_video_and_commit_source_usage
 from .steps.delivery import upload_finance_assets_to_r2
 from .infrastructure.storyboard_images import restore_storyboard_images
@@ -37,14 +37,12 @@ def _submit_production(state_path: Path, state: dict, production_source: str) ->
         if progress:
             progress("从 R2 下载定稿分镜图片")
         restored = restore_storyboard_images(draft["source_aweme_id"], draft["storyboard"], image_root)
-        shot_count = len([row for row in draft["storyboard"].splitlines() if row.strip()])
-        shot_ids = [f"shot-{i:03d}" for i in range(1, shot_count + 1)]
         if progress:
             progress("准备配音和分镜时间轴")
         current["stage"] = "preparing"
         save_state(state_path, current)
         prepare_storyboard(current["draft_path"], tts_config=config["tts_config"])
-        materials = prepare_image_materials(current["draft_path"], [restored[shot_id] for shot_id in shot_ids])
+        materials = prepare_shot_materials(current["draft_path"], restored, progress)
         current.update({"material_manifest_path": materials["manifest_path"], "stage": "rendering"})
         save_state(state_path, current)
         result = _finish_video_and_commit_source_usage(current["draft_path"],
@@ -115,7 +113,7 @@ async def _wait_phase(workflow_id: str) -> dict:
 
 async def run(publish_date: str, content_part: int = 1, *,
               production_source: str = "local_mcp", aweme_id: str = "") -> ProductionResult:
-    """读取已定稿内容与分镜图片，完成视频制作和远端交付。
+    """读取定稿与分镜，优先使用已有图片，缺图时下载 Pexels 视频并完成合成与交付。
 
     Args:
         publish_date: 北京时间计划日期，格式为 YYYY-MM-DD。

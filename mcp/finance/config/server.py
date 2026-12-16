@@ -8,6 +8,6 @@ SERVER_INSTRUCTIONS = """先用 finance_get_config 读生产配置。整理稿�
 正文完成后由宿主按写作上下文的review_instructions单独执行口播顺稿检查，发现问题直接修改并重新通读；通过后再生成配套内容和入库。检查说明留在创作记录。
 预先给稿件生图时，用 finance_manage_storyboard_images(aweme_id) 领取图片任务和参考图；生成后以 image_paths 提交同一工具，上传 R2 并登记。GitHub Runner 直接下载远端图片。
 定稿入库后用 finance_manage_cover 领取封面任务，宿主参考样图分别生成含文字的4:3横版、3:4竖版和16:9宽屏封面，验字后以 image_paths 同时提交 landscape、portrait、widescreen 三版上传 R2。生产直接下载已登记封面，不代码叠字。
-制作前确认北京时间计划发布日期，确保定稿、三版封面和全部分镜图片已经登记。调用 finance_start_production(publish_date, content_part) 一次启动完整生产，同一日期和分片重复启动复用正在执行的任务。
-工作流读取定稿并从 R2 下载分镜图片，自动完成配音、图片运镜、字幕、长短视频合成与 R2 上传。用 finance_get_task(workflow_id=...) 查询直到 stage=completed，无需调用续跑工具。缺少分镜图片时生产失败，由宿主先生成并登记后重新启动；MCP 和工作流不调用生图模型。
+用户要求制作视频时，确认北京时间计划发布日期、定稿及对应封面。调用 finance_start_production(publish_date, content_part, aweme_id)，同一日期和分片复用已有任务。整理稿必须指定原作品编号，只制作长视频。自动领取原创稿时省略 aweme_id。
+工作流逐镜优先使用 R2 分镜图，缺图时用该镜搜索词下载 Pexels 实拍视频，按配音时长合成并上传 R2。用 finance_get_task(workflow_id=...) 查询直到 stage=completed。MCP 和工作流不调用生图模型。
 后台任务用 finance_get_task 查询生产 workflow_id，直至完成。宿主负责内容判断、生成和翻译，MCP 负责校验、专用语音和媒体处理。"""

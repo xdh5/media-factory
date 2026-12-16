@@ -4,7 +4,8 @@ import hashlib
 from pathlib import Path
 
 from tools.cloudflare.database.client import _request
-from tools.cloudflare.r2_files import download_file, upload_file
+from requests import HTTPError
+from tools.cloudflare.r2_files import R2FilesError, download_file, upload_file
 
 
 def storyboard_hash(storyboard: str) -> str:
@@ -40,7 +41,14 @@ def restore_storyboard_images(aweme_id: str, storyboard: str, image_root: Path) 
     for row in result["records"]:
         for shot_id, asset in row["images"].items():
             target = image_root / f"{shot_id}{Path(asset['key']).suffix}"
-            download_file(asset["key"], target)
+            try:
+                download_file(asset["key"], target)
+            except R2FilesError as error:
+                cause = error.__cause__
+                if isinstance(cause, HTTPError) and cause.response.status_code == 404:
+                    print(f"[分镜图缺失] {shot_id} 使用 Pexels 视频", flush=True)
+                    continue
+                raise
             images[shot_id] = str(target)
     if images:
         print(f"[分镜图下载] 稿件 {aweme_id}：已从 R2 下载 {len(images)} 张", flush=True)

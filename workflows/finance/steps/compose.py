@@ -152,15 +152,14 @@ def finish_finance_video(
     content_part = int(draft.get("content_part") or 1)
     run_id = str(draft["run_id"])
     article = str(draft["article"])
-    metadata = {
-        "title": str(draft["title"]),
-        "short_title": str(draft["short_title"]),
-        "micro_summary": str(draft.get("micro_summary") or ""),
-        **{key: draft[key] for key in ("youtube_short_selection", "youtube_description", "youtube_hashtags")},
-        "hashtags": list(draft["hashtags"]),
-        "cover_lines": draft["cover_lines"],
-        "cover_highlights": draft["cover_highlights"],
-    }
+    rewrite = draft.get("source_kind") == "rewrite"
+    metadata = {"title": draft["title"], "short_title": draft["short_title"]}
+    if rewrite:
+        metadata["source_kind"] = "rewrite"
+    else:
+        metadata.update({key: draft[key] for key in ("youtube_short_selection", "youtube_description",
+                                                     "youtube_hashtags", "hashtags", "cover_lines", "cover_highlights")})
+        metadata["micro_summary"] = str(draft.get("micro_summary") or "")
     cache_root = Path(draft["cache_dir"]).resolve()
     output_root = Path(draft["output_dir"]).resolve()
     cache_root.mkdir(parents=True, exist_ok=True)
@@ -185,7 +184,8 @@ def finish_finance_video(
     )
     cover = restore_cover_image(draft["cover_images"]["landscape"], output_root / "cover.png")
     portrait_cover = restore_cover_image(draft["cover_images"]["portrait"], output_root / "cover-portrait.png")
-    widescreen_cover = restore_cover_image(draft["cover_images"]["widescreen"], output_root / "cover-widescreen.png")
+    if not rewrite:
+        widescreen_cover = restore_cover_image(draft["cover_images"]["widescreen"], output_root / "cover-widescreen.png")
 
     forced = set(force_shot_ids or [])
     unknown_forced = forced.difference(shot["id"] for shot in shots)
@@ -194,16 +194,14 @@ def finish_finance_video(
     segment_dir = cache_root / "segments"
     segment_dir.mkdir(parents=True, exist_ok=True)
     first_shot = shots[0]
-    first_segment = segment_dir / f"{first_shot['id']}.mp4"
-    first_shot["cache_hit"], opening_sfx = _render_first_shot_cached(
-        settings["intro"],
-        settings["intro_sfx_path"],
-        shots,
-        first_shot,
-        first_segment,
-        force=first_shot["id"] in forced,
-    )
-    first_shot["segment_path"] = str(first_segment)
+    opening_sfx = []
+    if "image_path" in first_shot:
+        first_segment = segment_dir / f"{first_shot['id']}.mp4"
+        first_shot["cache_hit"], opening_sfx = _render_first_shot_cached(
+            settings["intro"], settings["intro_sfx_path"], shots, first_shot,
+            first_segment, force=first_shot["id"] in forced,
+        )
+        first_shot["segment_path"] = str(first_segment)
     video_shots = [
         {
             "id": shot["id"],
@@ -219,10 +217,11 @@ def finish_finance_video(
     extra_ass_paths = _hook_layer(
         video_shots, settings, metadata, str(draft.get("source_hook") or ""), cache_root
     )
+    filename = f"finance-{draft['source_aweme_id']}" if rewrite else safe_filename(metadata["title"])
     try:
         final_result = compose_finance_video(
             _with_display_text(video_shots),
-            output_root / f"{safe_filename(metadata['title'])}.mp4",
+            output_root / f"{filename}.mp4",
             cache_root / "shot-cache",
             size=VIDEO_SIZE,
             tts_path=tts_path,
@@ -255,15 +254,15 @@ def finish_finance_video(
             "content_kind": content_kind,
             "content_part": content_part,
             "title": metadata["title"],
-            "hashtags": " ".join(f"#{str(tag).lstrip('#')}" for tag in metadata["hashtags"]),
+            "hashtags": " ".join(f"#{str(tag).lstrip('#')}" for tag in metadata.get("hashtags", [])),
             "source": "local_mcp",
             "local_path": str(final_path),
             "r2_url": None,
             "r2_expires_at": None,
         }])
 
-    topics = " ".join(f"#{tag.lstrip('#')}" for tag in metadata["hashtags"])
-    publish_copy = f"{metadata['short_title']} {topics}"
+    topics = " ".join(f"#{tag.lstrip('#')}" for tag in metadata.get("hashtags", []))
+    publish_copy = f"{metadata['short_title']} {topics}".rstrip()
     title_path = output_root / "title.txt"
     short_title_path = output_root / "short-title.txt"
     publish_copy_path = output_root / "publish-copy.txt"
@@ -278,7 +277,7 @@ def finish_finance_video(
         "status": "produced",
         "line": MCP_ID,
         "content_kind": content_kind,
-        "intro_image_path": str(first_shot["image_path"]),
+        "intro_image_path": first_shot.get("image_path"),
         "topic": record["topic"],
         "run_id": run_id,
         "content_part": content_part,
@@ -286,14 +285,12 @@ def finish_finance_video(
         **metadata,
         "cover_path": cover["output_path"],
         "portrait_cover_path": portrait_cover["output_path"],
-        "widescreen_cover_path": widescreen_cover["output_path"],
         "video_path": str(final_path),
         "cache_dir": str(cache_root),
         "output_dir": str(output_root),
         "title_path": str(title_path),
         "short_title_path": str(short_title_path),
         "publish_copy": publish_copy,
-        "youtube_title": f"{metadata['title']} {topics}",
         "publish_copy_path": str(publish_copy_path),
         "source_hook": str(draft.get("source_hook") or "").strip(),
         "source_hook_path": str(source_hook_path),
@@ -309,8 +306,11 @@ def finish_finance_video(
         "topic_commit": topic_commit,
         "shots": shots,
     }
-    manifest.update(prepare_toutiao_assets(manifest))
-    manifest.update(produce_youtube_short(manifest))
+    if not rewrite:
+        manifest["widescreen_cover_path"] = widescreen_cover["output_path"]
+        manifest["youtube_title"] = f"{metadata['title']} {topics}"
+        manifest.update(prepare_toutiao_assets(manifest))
+        manifest.update(produce_youtube_short(manifest))
     manifest_path = cache_root / "manifest.json"
     manifest["manifest_path"] = str(manifest_path)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

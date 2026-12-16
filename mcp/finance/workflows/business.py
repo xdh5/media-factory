@@ -43,9 +43,9 @@ def finance_manage_drafts(action: str = "list", missing_only: bool = True,
     raise WorkflowStepError("稿件操作必须为 list 或携带 records 的 save、create")
 
 
-def finance_start_production(publish_date: str, content_part: int = 1) -> dict:
-    """领取定稿和 R2 分镜图片，自动完成配音、合成及 R2 交付；用 workflow_id 查询整条生产结果。"""
-    return _production.finance_start_production(publish_date, content_part)
+def finance_start_production(publish_date: str, content_part: int = 1, aweme_id: str = "") -> dict:
+    """制作财经视频。整理稿指定原作品 aweme_id，留空自动领取原创稿。缺图镜头按搜索词下载 Pexels 视频。"""
+    return _production.finance_start_production(publish_date, content_part, aweme_id=aweme_id)
 
 
 def finance_manage_cover(aweme_id: str, image_paths: dict[str, str] | None = None) -> dict:

@@ -182,7 +182,7 @@ async function reserveDouyinResearchScript(request, env) {
      JOIN finance_editorial_drafts e ON e.aweme_id = c.aweme_id AND e.source_transcript = c.transcript_corrected
      AND json_extract(e.content_json, '$.storyboard') IS NOT NULL
      AND COALESCE(json_extract(e.content_json, '$.storyboard_status'), 'ready') != 'pending'
-     AND COALESCE(json_extract(e.content_json, '$.source_kind'), '') != 'rewrite'
+     AND (? != '' OR COALESCE(json_extract(e.content_json, '$.source_kind'), '') != 'rewrite')
      WHERE (? = '' OR c.aweme_id = ?)
      AND EXISTS (
        SELECT 1 FROM douyin_research_discoveries d
@@ -200,7 +200,7 @@ async function reserveDouyinResearchScript(request, env) {
      )
      ORDER BY RANDOM()
      LIMIT 20`,
-  ).bind(awemeId, awemeId, collectionCode, workflow).all();
+  ).bind(awemeId, awemeId, awemeId, collectionCode, workflow).all();
 
   for (const candidate of candidates.results || []) {
     const reservationToken = crypto.randomUUID();

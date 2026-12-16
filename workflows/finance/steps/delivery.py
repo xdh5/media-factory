@@ -68,9 +68,10 @@ def upload_finance_assets_to_r2(manifest_path: str | Path) -> dict:
     portrait_cover = uploaded_assets["portrait_cover_path"]
     manifest["portrait_cover_url"] = portrait_cover["url"]
     manifest["portrait_cover_r2_key"] = portrait_cover["key"]
-    widescreen_cover = uploaded_assets["widescreen_cover_path"]
-    manifest["widescreen_cover_url"] = widescreen_cover["url"]
-    manifest["widescreen_cover_r2_key"] = widescreen_cover["key"]
+    if "widescreen_cover_path" in uploaded_assets:
+        widescreen_cover = uploaded_assets["widescreen_cover_path"]
+        manifest["widescreen_cover_url"] = widescreen_cover["url"]
+        manifest["widescreen_cover_r2_key"] = widescreen_cover["key"]
     manifest["r2_uploaded"] = True
     # 成片记录固定写在 local_mcp 这一条上。GitHub 运行器销毁后本地路径会失效，发布端靠 r2_url 拉回。
     production_outputs = commit_production_outputs([{
@@ -99,7 +100,7 @@ def upload_finance_assets_to_r2(manifest_path: str | Path) -> dict:
         "video_url": video["url"],
         "cover_url": cover["url"],
         "portrait_cover_url": portrait_cover["url"],
-        "widescreen_cover_url": widescreen_cover["url"],
+        **({"widescreen_cover_url": manifest["widescreen_cover_url"]} if "widescreen_cover_url" in manifest else {}),
         "uploaded": [*uploaded_assets.values(), remote],
         "production_outputs": production_outputs,
     }

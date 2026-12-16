@@ -24,7 +24,7 @@
 
 ## 整理稿
 
-按 `rewrite-finance-copy` 执行。用原作品标识保存 `source_kind="rewrite"` 的正文、长短标题和文字分镜，每镜提供画面描述与搜索词。封面只登记 3:4 和 4:3。整理稿不进入依赖分镜图片的视频生产队列，也不生成头条号文章或微头条。查询整理稿使用 `finance_manage_drafts(action="list", missing_only=false)`。
+按 `rewrite-finance-copy` 执行。用原作品标识保存 `source_kind="rewrite"` 的正文、长短标题和文字分镜，每镜提供画面描述与搜索词。封面只登记 3:4 和 4:3。查询整理稿使用 `finance_manage_drafts(action="list", missing_only=false)`。制作长视频时调用 `finance_start_production(publish_date, content_part, aweme_id)` 指定整理稿，跳过短视频、头条号文章和微头条。自动选稿仍只领取原创稿。两类稿件均优先用分镜图片，缺图镜头按关键词下载 Pexels 视频。
 
 ## 作者风格
 
