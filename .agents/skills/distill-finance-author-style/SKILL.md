@@ -14,4 +14,4 @@ description: 按作者主页和作品数量准备样本，提炼风格档案、�
 5. 从原始发布标签提炼选择、组合和排序规律，不从正文补造标签，不把一个平台的规律直接当成其他平台证据。
 6. 使用媒体分析 MCP 的 `analysis_save_author_style` 校验并保存结果；再使用抖音研究 MCP 的 `analysis_save_author_style_to_database`，将返回的作者主页、风格档案、报告、Skill 和样本清单保存到 Cloudflare D1。只有用户要求用于后续写作时才设为默认作者；作者原文与生成档案不写入 Git。
 
-不声称读过未返回的样本，不把转写当作已校听稿。需要同时写稿时，按 `collect-finance-copy` 继续。
+不声称读过未返回的样本，不把转写当作已校听稿。需要同时写稿时，按 `write-finance-copy` 继续。
