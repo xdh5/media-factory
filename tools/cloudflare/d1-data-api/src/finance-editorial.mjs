@@ -8,7 +8,20 @@ function editorialRecord(record, source) {
   if (!source.includes(draft.db_source_hook) || !hookText(draft.article).startsWith(hookText(draft.source_hook))) {
     throw new Error('定稿黄金钩子必须与原稿和正文开头对应');
   }
-  if (draft.article.split(/\r?\n/).some(line => line.trim().length > 60)) throw new Error('定稿正文每行不能超过60字');
+  if (draft.storyboard_status !== 'pending') {
+    const rows = (draft.storyboard || '').split(/\r?\n/).filter(row => row.trim());
+    const paragraphs = draft.article.split(/\r?\n/).filter(row => row.trim());
+    const legacy = rows.every(row => row.split('|').length === 2);
+    if (legacy && rows.length !== paragraphs.length) throw new Error('旧版分镜与台词数量不一致');
+    const narration = rows.map((row, index) => {
+      const fields = row.split('|').map(field => field.trim());
+      if (fields.length !== (legacy ? 2 : 3) || fields.some(field => !field)) throw new Error('分镜须包含台词、画面描述和搜索关键词');
+      const text = legacy ? paragraphs[index].trim() : fields[0];
+      if ([...text].length > 60) throw new Error('每镜台词不能超过60字');
+      return text;
+    });
+    if (bare(narration.join('')) !== bare(draft.article)) throw new Error('分镜台词须按顺序完整保留正文');
+  }
   if (draft.title.length < 12 || draft.title.length > 26 || draft.short_title.length < 6 || draft.short_title.length > 16) throw new Error('定稿标题长度不符合要求');
   if (!Array.isArray(draft.hashtags) || new Set(draft.hashtags).size !== 4 || draft.hashtags.length !== 4) throw new Error('定稿必须有四个不同标签');
   if (!Array.isArray(draft.cover_lines) || draft.cover_lines.length < 1 || draft.cover_lines.length > 3 || bare(draft.cover_lines.join('')) !== bare(draft.title)) throw new Error('封面断行必须与标题一致');

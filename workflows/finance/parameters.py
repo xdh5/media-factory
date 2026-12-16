@@ -38,8 +38,8 @@ AUTOMATION_DAILY_OUTPUT_COUNT = 1
 # 正文在两类必做改动（品牌替换、连载指涉改写）之外允许措辞级改写。
 # 原稿入库前已补标点并修正错别字，制作时视为文字和标点正确。
 # 但大结构与信息量必须与原稿一致；
-# 正文每行对应一个分镜，字幕显示层按词边界换行。
-ARTICLE_MAX_LINE_LENGTH = 60
+# 单镜配音长度，正文自然段不限长。
+SHOT_MAX_NARRATION_LENGTH = 60
 
 # 财经生产参数由 workflow 统一维护。
 DEFAULT_PRODUCTION_CONFIG = {

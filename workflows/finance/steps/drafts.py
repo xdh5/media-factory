@@ -5,7 +5,6 @@ from workflows.finance.errors.exceptions import AgentOutputFormatError, DraftNot
 import json, re
 from pathlib import Path
 from workflows.finance.parameters import (
-    ARTICLE_MAX_LINE_LENGTH,
     AUTOMATION_DAILY_OUTPUT_COUNT,
     normalize_publish_date,
     CONTENT_KIND,
@@ -20,6 +19,7 @@ from workflows.finance.parameters import (
 )
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from tools.cloudflare.database.production_records import list_production_outputs
+from workflows.finance.steps.storyboard_script import read_storyboard_script
 from copy import deepcopy
 from workflows.finance.infrastructure.scripts import reserve_source_script
 from tools.cloudflare.database.topic_history import list_recent_topics as get_topic
@@ -138,17 +138,7 @@ def save_draft(
         raise WorkflowStepError("source_hook 不能为空")
     if not re.sub(r"\s+", "", normalized_article).startswith(re.sub(r"\s+", "", normalized_source_hook)):
         raise WorkflowStepError("正文必须以定稿黄金钩子开头")
-    long_lines = [
-        (index, len(line.strip()))
-        for index, line in enumerate(normalized_article.splitlines(), 1)
-        if len(line.strip()) > ARTICLE_MAX_LINE_LENGTH
-    ]
-    if long_lines:
-        raise WorkflowStepError(
-            f"每个镜头的台词不得超过{ARTICLE_MAX_LINE_LENGTH}字，请按语义换行；"
-            "第一镜完整呈现黄金钩子",
-            {"long_lines": long_lines},
-        )
+    read_storyboard_script(normalized_article, storyboard)
     serial_hits = [
         {"line": index, "match": match.group(0)}
         for index, line in enumerate(normalized_article.splitlines(), 1)

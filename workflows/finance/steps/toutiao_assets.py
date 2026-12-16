@@ -17,7 +17,11 @@ def prepare_toutiao_assets(manifest: dict) -> dict:
         selected = json.loads(plan_path.read_text(encoding="utf-8"))["image_indices"]
     else:
         selected = [random.randrange(len(shots) * part // 3, len(shots) * (part + 1) // 3) for part in range(3)]
-    illustrations = {}
+    # 文章段落和镜头独立排版，按镜头在全文中的相对位置插图。
+    layout = [{"text": text, "image": None} for text in paragraphs]
+    while len(layout) < len(selected):
+        layout.append({"text": "", "image": None})
+    previous = -1
     fields = {}
     for number, index in enumerate(selected, 1):
         destination = output / f"article-illustration-{number}.png"
@@ -27,10 +31,12 @@ def prepare_toutiao_assets(manifest: dict) -> dict:
         elif not destination.is_file():
             subprocess.run(["ffmpeg", "-y", "-ss", str(shots[index]["audio_start"]), "-i", manifest["video_path"],
                             "-frames:v", "1", str(destination)], check=True, capture_output=True)
-        illustrations[index] = destination.name
+        position = index * len(layout) // len(shots)
+        previous = min(max(previous + 1, position), len(layout) - len(selected) + number - 1)
+        layout[previous]["image"] = destination.name
         fields[f"article_image_{number}_path"] = str(destination)
     payload = {"title": manifest["title"], "image_indices": selected,
-               "paragraphs": [{"text": text, "image": illustrations.get(index)} for index, text in enumerate(paragraphs)],
+               "paragraphs": layout,
                "cover": "cover.png"}
     plan_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     article = output / "article.txt"

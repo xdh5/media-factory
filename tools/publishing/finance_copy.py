@@ -52,7 +52,7 @@ def _final_fields(directory: Path, manifest: dict, platform: str) -> dict:
         article = json.loads(copy)
         paragraphs = article["paragraphs"]
         if (article["title"] != title
-                or [p["text"] for p in paragraphs] != [s.strip() for s in manifest["article"].splitlines() if s.strip()]
+                or [p["text"] for p in paragraphs if p["text"] != ""] != [s.strip() for s in manifest["article"].splitlines() if s.strip()]
                 or [p["image"] for p in paragraphs if p.get("image")] != _ILLUSTRATIONS):
             raise ValueError("头条文章标题、段落或插图与定稿不一致")
         return {"article_path": str(path.resolve())}

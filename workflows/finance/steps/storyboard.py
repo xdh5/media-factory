@@ -3,6 +3,7 @@
 from __future__ import annotations
 import re, json
 from pathlib import Path
+from workflows.finance.steps.storyboard_script import read_storyboard_script
 from workflows.finance.parameters import (
     MCP_ID,
     STORYBOARD_CONTEXT_FILE_NAME,
@@ -103,9 +104,9 @@ def _tts_config(config: dict) -> tuple[str, str]:
     return voice, rate
 
 
-def compose_tts(article: str, cache_root: Path, tts_config: dict) -> dict:
+def compose_tts(narration: list[str], cache_root: Path, tts_config: dict) -> dict:
     voice, rate = _tts_config(tts_config)
-    script = [{"text": line_text, "voice": voice} for line_text in (line.strip() for line in article.splitlines()) if line_text]
+    script = [{"text": line_text, "voice": voice} for line_text in narration]
     if not script:
         raise WorkflowStepError("定稿正文没有可配音的台词")
     if voice.startswith('azure:'):
@@ -124,13 +125,13 @@ def compose_tts(article: str, cache_root: Path, tts_config: dict) -> dict:
 
 
 def parse_storyboard(value: str, timeline: list[dict]) -> list[dict]:
-    """按定稿行顺序关联画面、关键词和配音时间轴。"""
+    """按分镜顺序关联画面、关键词和配音时间轴。"""
     rows = [row.strip() for row in value.splitlines() if row.strip()]
     if len(rows) != len(timeline):
-        raise AgentOutputFormatError("分镜行数必须与定稿正文行数一致")
+        raise AgentOutputFormatError("分镜数量必须与配音时间轴段数一致")
     shots = []
     for row, line in zip(rows, timeline):
-        description, keywords = (field.strip() for field in row.split("|", 1))
+        description, keywords = (field.strip() for field in row.rsplit("|", 2)[-2:])
         selected = [line]
         line_ids = [line["id"]]
         start, end = selected[0]["start"], selected[-1]["end"]
@@ -149,7 +150,8 @@ def parse_storyboard(value: str, timeline: list[dict]) -> list[dict]:
 def prepare_storyboard(draft_path: str | Path, *, tts_config: dict) -> dict:
     resolved_draft, draft = load_draft(draft_path, "财经稿件")
     cache_root = Path(draft["cache_dir"]).resolve()
-    tts_result = compose_tts(str(draft["article"]), cache_root, tts_config)
+    shots = read_storyboard_script(draft["article"], draft["storyboard"])
+    tts_result = compose_tts([text for text, _, _ in shots], cache_root, tts_config)
     context_path = cache_root / STORYBOARD_CONTEXT_FILE_NAME
     context = {
         "status": "prepared",
