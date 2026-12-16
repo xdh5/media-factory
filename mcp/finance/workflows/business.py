@@ -8,7 +8,6 @@ from media_factory_mcp.finance.resources.reference_image import (
     image_generation_reference,
 )
 from PIL import Image
-from workflows.finance.steps.storyboard_script import read_storyboard_script
 
 import workflows.finance.workflow as _production
 from tools.cloudflare.r2_files import upload_file
@@ -34,7 +33,7 @@ def finance_get_config() -> dict:
 
 def finance_manage_drafts(action: str = "list", missing_only: bool = True,
                            records: list[dict] | None = None) -> dict:
-    """正文按自然段保存，分镜每行填写台词|画面描述|搜索关键词，待分镜稿标记 storyboard_status=pending 并暂不填写短视频选段。action 为 list、save 或 create；不占用、不修改已使用稿件。"""
+    """读取、保存或新增宿主原创定稿。action 为 list、save 或 create；不占用、不修改已使用稿件。"""
     if action == "list":
         return {**e.finance_list_editorial_drafts(missing_only), **a.finance_get_topics()}
     if action == "save" and records is not None:
@@ -87,9 +86,7 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
     """按未使用稿件准备生图清单；传入逐镜 image_paths 则上传 R2 并入库，供 GitHub Runner 下载使用。"""
     source = next(row for row in list_editorial_drafts(False)["records"] if row["aweme_id"] == aweme_id)
     editorial = source["editorial"]
-    if editorial.get("storyboard_status") == "pending":
-        raise WorkflowStepError("请先完成分镜，再领取图片任务")
-    rows = read_storyboard_script(editorial["article"], editorial["storyboard"])
+    rows = [row for row in editorial["storyboard"].splitlines() if row.strip()]
     if image_paths is not None:
         if len(image_paths) != len(rows):
             raise WorkflowStepError(f"本稿需要 {len(rows)} 张分镜图片")
@@ -97,11 +94,12 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
                                       {f"shot-{i:03d}": path for i, path in enumerate(image_paths, 1)})
     image_root = Path("cache") / "finance" / "storyboard-images" / aweme_id / storyboard_hash(editorial["storyboard"])
     image_root.mkdir(parents=True, exist_ok=True)
+    narration = [row for row in editorial["article"].splitlines() if row.strip()]
     return {"aweme_id": aweme_id, "image_generation_reference": image_generation_reference(),
             "image_requests": [
-                {"id": f"shot-{i:03d}", "description": description, "narration": text,
+                {"id": f"shot-{i:03d}", "description": row.split("|", 1)[0], "narration": text,
                  "output_path": str(image_root / f"shot-{i:03d}.png")}
-                for i, (text, description, _) in enumerate(rows, 1)]}
+                for i, (row, text) in enumerate(zip(rows, narration), 1)]}
 
 
 

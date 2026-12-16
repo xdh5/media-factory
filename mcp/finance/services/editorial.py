@@ -2,7 +2,7 @@
 
 import hashlib
 
-from workflows.finance.steps.storyboard_script import read_storyboard_script
+from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.steps.drafts import bare_text, validate_metadata, _cover_lines, _cover_highlights, _SERIAL_REFERENCE_PATTERN
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
@@ -19,6 +19,10 @@ def validate_article(editorial: dict) -> dict:
     article = str(editorial.get("article") or "").strip()
     if not bare_text(article).startswith(bare_text(processed_hook)):
         raise WorkflowStepError("正文必须以定稿黄金钩子开头")
+    long_lines = [(index, len(line.strip())) for index, line in enumerate(article.splitlines(), 1) if len(line.strip()) > ARTICLE_MAX_LINE_LENGTH]
+    if long_lines:
+        detail = "、".join(f"第{index}行 {size}字" for index, size in long_lines)
+        raise WorkflowStepError(f"正文存在超过 {ARTICLE_MAX_LINE_LENGTH} 字的行：{detail}", {"long_lines": long_lines})
     return {"article": article, "source_hook": processed_hook, "replacements": editorial.get("replacements") or []}
 
 
@@ -43,13 +47,13 @@ def validate_editorial(source_text: str, editorial: dict) -> dict:
         editorial.get("title") or "", editorial.get("short_title") or "", editorial.get("hashtags") or [],
     )
     visual = validate_cover(metadata["title"], editorial)
-    pending = editorial.get("storyboard_status") == "pending"
-    storyboard = None if pending else str(editorial.get("storyboard") or "").strip()
-    shots = [] if storyboard is None else read_storyboard_script(article["article"], storyboard)
+    storyboard = str(editorial.get("storyboard") or "").strip()
+    shots = [row for row in storyboard.splitlines() if row.strip()]
+    narration = [row for row in article["article"].splitlines() if row.strip()]
     selection = editorial.get('youtube_short_selection')
     if selection is not None:
-        if not 1 <= selection['start_line'] <= selection['end_line'] <= len(shots):
-            raise WorkflowStepError('YouTube切片行号须位于分镜范围内')
+        if not 1 <= selection['start_line'] <= selection['end_line'] <= len(narration):
+            raise WorkflowStepError('YouTube切片行号须位于正文范围内')
         title_lines = selection['title_lines']
         if len(title_lines) not in (1, 2) or ''.join(title_lines) != metadata['title']:
             raise WorkflowStepError('YouTube切片标题须将完整标题拆成一至两行')
@@ -58,6 +62,8 @@ def validate_editorial(source_text: str, editorial: dict) -> dict:
             raise WorkflowStepError('YouTube标签须为10个不带井号和空格的不重复词')
         if not editorial['youtube_description'].strip():
             raise WorkflowStepError('YouTube长视频说明不能为空')
+    if editorial.get("storyboard_status") != "pending" and (len(shots) != len(narration) or any(len(row.split("|")) != 2 for row in shots)):
+        raise WorkflowStepError("storyboard 须与正文逐行对应，格式为：画面描述|搜索关键词")
     topic = str(editorial.get("topic") or "").strip()
     if not topic:
         raise WorkflowStepError("定稿 topic 不能为空")

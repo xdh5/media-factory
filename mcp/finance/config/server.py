@@ -1,10 +1,10 @@
 """财经 MCP 服务名称和使用说明。"""
 
 SERVER_NAME = "media-factory-finance"
-SERVER_INSTRUCTIONS = """先用 finance_get_config 读生产配置。根据用户意图选择技能。只要稿件时交付自然分段的正文。库存用 finance_get_inventory 查询。
-原创使用 write-finance-copy。按指定主题或四平台热点选题，核对近14天发布记录。用媒体分析 MCP 的 news_search 按热榜原标题检索报道。用 finance_manage_author_styles 的 write 读取 D1 作者档案和正文要求，缺少档案先蒸馏。按 editorial-write 原创，单独按 review_instructions 顺稿。新增原创稿使用 finance_manage_drafts 的 create。
-整理已有原稿使用 rewrite-finance-copy。直接按 editorial-rewrite 清理单人独白，不套用原创选题、作者蒸馏或原创顺稿步骤。已有来源稿按原 aweme_id 使用 finance_manage_drafts 的 save。
-完整预制按 editorial-finalize 独立制作分镜、发布文案和图片。MCP 只存取和校验，不调用生成模型。
+SERVER_INSTRUCTIONS = """先用 finance_get_config 读生产配置。预制稿统一按write-finance-copy技能从四平台热点中自主择优选题，任一平台的合适热点均可入选，无需四平台共同上榜；完成近14天实际发布去重，再读取蒸馏作者档案，按editorial-write原创写作。作者名单使用Factory抖音研究MCP，作品采集和四平台热点使用独立媒体分析MCP；库存用 finance_get_inventory 查询。
+作者风格由独立媒体分析MCP准备蒸馏，抖音研究MCP将档案、报告、写作技能和默认作者设置保存到 Cloudflare D1。财经写作前用finance_manage_author_styles的write读取 D1 指定或默认作者，按写作技能和档案生成正文与标签；没有档案先蒸馏。MCP只存取和校验，不调用生成模型。
+新闻检索把热榜title原文交给媒体分析MCP的news_search，按返回步骤取资料；完成检索仍没有对应报道或材料不足时，换下一个符合频道定位且通过去重的热点。用户指定主题时保留主题并说明缺少的资料。
+正文完成后由宿主按写作上下文的review_instructions单独执行口播顺稿检查，发现问题直接修改并重新通读；通过后再生成配套内容和入库。检查说明留在创作记录。
 预先给稿件生图时，用 finance_manage_storyboard_images(aweme_id) 领取图片任务和参考图；生成后以 image_paths 提交同一工具，上传 R2 并登记。GitHub Runner 直接下载远端图片。
 定稿入库后用 finance_manage_cover 领取封面任务，宿主参考样图分别生成含文字的4:3横版、3:4竖版和16:9宽屏封面，验字后以 image_paths 同时提交 landscape、portrait、widescreen 三版上传 R2。生产直接下载已登记封面，不代码叠字。
 制作前确认北京时间计划发布日期，确保定稿、三版封面和全部分镜图片已经登记。调用 finance_start_production(publish_date, content_part) 一次启动完整生产，同一日期和分片重复启动复用正在执行的任务。
