@@ -1,6 +1,6 @@
 ---
 name: rewrite-finance-copy
-description: 财经原稿整理。用户要求整理已有口播稿、清理广告和引流内容、保留原文或处理库存独白稿时使用。需要按主题原创时使用 write-finance-copy。
+description: 财经原稿整理。从作者库各账号的最新抖音作品中去重选稿，或整理用户指定的原稿。清理广告和引流内容，保留原文。
 ---
 
 # 财经原稿整理
@@ -9,9 +9,12 @@ description: 财经原稿整理。用户要求整理已有口播稿、清理广�
 
 先调用 `finance_get_config` 读取生产配置，再阅读[口播稿整理要求](../../../mcp/finance/prompts/editorial-rewrite.md)。
 
-优先使用用户指定的可用原稿。需要从库存选稿时，调用 `finance_manage_drafts(action="list", missing_only=true)`，读取未使用稿件的 `transcript_corrected`，保留对应的 `aweme_id`。已有待分镜正文时直接沿用定稿。按北京时间核对近 14 天实际发布记录，排除重复选题。
+用户直接指定原稿时沿用原稿。自动选稿只从抖音研究 MCP 的 D1 作者名单获取最新作品，不从财经稿件库存选稿，不按默认风格作者筛选。
 
-只处理可直接使用的单人独白。遇到访谈或多人对话，库存选稿时继续找下一篇。指定稿件不适用或没有可用原稿时说明原因，不自行换题或转为原创。
+1. 调用 `analysis_list_rewrite_sources`。工具实时读取每位作者最近的视频，按发布时间从新到旧合并，排除重复作品 ID 和已登记作品。检查 `author_count` 和 `failures`，单独说明未能读取的账号。候选不足时扩大 `per_author`，跳过本轮已排除的作品。
+2. 用发布 MCP 的 `publishing_list_publications(business_line="finance")` 核对北京时间近 14 天各平台实际发布的作品，排除相同作品和重复选题。对本轮跨账号重复发布、同稿换标题的候选只保留最新一条。根据内容判断，不能只比标题。
+3. 从最新的合适候选开始，用媒体分析 MCP 的 `analysis_download_video(share_text=work_url)` 下载，再用 `analysis_transcribe_video(media_path=video_path)` 转写。每个任务用 `analysis_get_task` 跟进到完成。校对识别错误和标点，保留原始转写及校对全文。根据全文复核重复情况，排除访谈、问答和多人对话，再整理入选的单人独白。多篇选稿还要对照本轮已选全文。
+4. 保留入选作品的候选对象、作者、作品链接、发布时间和去重依据，不混入口播正文。没有合适原稿时说明原因，不转为原创。
 
 ## 整理与交付
 
@@ -21,4 +24,6 @@ description: 财经原稿整理。用户要求整理已有口播稿、清理广�
 
 完整预制还需生成并登记 4:3、3:4、16:9 三版封面及全部分镜图片。封面与分镜保持人物形象一致，逐张检查后上传。用户要求暂不保存时只展示结果。
 
-已有来源的稿件使用 `finance_manage_drafts(action="save", records=[{"aweme_id": 原标识, "editorial": 完整定稿}])` 保存。`db_source_hook` 取原稿中的连续原文，`source_hook` 取清理后的正文开头。没有对应来源记录时，交付已完成的内容并说明无法按原稿入库，不虚构标识或以原创稿入库。
+需要入库时，先用抖音研究 MCP 的 `analysis_save_rewrite_source` 提交入选的 `candidate`、`transcript_raw` 和 `transcript_corrected`。只登记入选作品。若返回 `duplicate_count` 非零，跳过重复作品，不覆盖旧稿。用户要求仅展示时不登记。
+
+来源登记成功后或用户指定已有来源时，使用 `finance_manage_drafts(action="save", records=[{"aweme_id": 原标识, "editorial": 完整定稿}])` 保存，再登记图片。`db_source_hook` 取校对全文中的连续原文，`source_hook` 取清理后的正文开头。没有对应来源记录时不虚构标识或以原创稿入库。
