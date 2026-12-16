@@ -20,10 +20,15 @@ description: 财经原稿整理。从作者库各账号的最新抖音作品中�
 
 按整理提示词清理推广内容，保留原稿的措辞、人物、事实归属和自然段。核对正文是否遗漏有效内容或残留推广。无需检索热点、读取作者风格或执行原创顺稿检查。
 
-只要稿件时交付正文。需要完整预制时，按完整句意将定稿分行，每行最多 60 字，不改动台词。按[口播分镜](../../../mcp/finance/prompts/editorial-storyboard.md)为每个非空行设计画面，按[发布文案定稿](../../../mcp/finance/prompts/editorial-metadata.md)的字段要求生成配套文案和短视频选段。整理稿直接根据正文生成标签，不读取原创作者档案。
+只要稿件时交付正文。完整预制交付以下内容。
 
-完整预制还需生成并登记 4:3、3:4、16:9 三版封面及全部分镜图片。封面与分镜保持人物形象一致，逐张检查后上传。用户要求暂不保存时只展示结果。
+1. 口播正文。按完整句意分行，每行最多 60 字，不改动台词。
+2. 长标题 `title`（12～26 字）和短标题 `short_title`（6～16 字）。长标题突出正文的核心问题，短标题概括人物处境或矛盾。
+3. [文字分镜](../../../mcp/finance/prompts/editorial-storyboard.md)。每个非空行对应一条 `画面描述|搜索关键词`，搜索关键词用 2～5 个英文单词。只交付文字，不生成或上传分镜图。
+4. [两张封面](../../../mcp/finance/prompts/rewrite-cover-image.md)。定稿保存后调用 `finance_manage_cover`，只生成、检查并提交 3:4 竖版（portrait）和 4:3 横版（landscape）。
+
+不生成标签、摘要、YouTube 文案、短视频选段、头条号文章或微头条。两张封面登记后结束，不启动视频制作。用户要求暂不保存时只展示结果，不入库、不上传。
 
 需要入库时，先用抖音研究 MCP 的 `analysis_save_rewrite_source` 提交入选的 `candidate`、`transcript_raw` 和 `transcript_corrected`。只登记入选作品。若返回 `duplicate_count` 非零，跳过重复作品，不覆盖旧稿。用户要求仅展示时不登记。
 
-来源登记成功后或用户指定已有来源时，使用 `finance_manage_drafts(action="save", records=[{"aweme_id": 原标识, "editorial": 完整定稿}])` 保存，再登记图片。`db_source_hook` 取校对全文中的连续原文，`source_hook` 取清理后的正文开头。没有对应来源记录时不虚构标识或以原创稿入库。
+来源登记成功后或用户指定已有来源时，使用 `finance_manage_drafts(action="save", records=[{"aweme_id": 原标识, "editorial": 完整定稿}])` 保存，再登记封面。定稿填写 `source_kind="rewrite"`、`article`、`title`、`short_title`、`storyboard` 和两个来源字段。`db_source_hook` 取校对全文中的连续原文，`source_hook` 取清理后的正文开头。没有对应来源记录时不虚构标识或以原创稿入库。

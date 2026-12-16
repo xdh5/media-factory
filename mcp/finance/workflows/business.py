@@ -33,7 +33,7 @@ def finance_get_config() -> dict:
 
 def finance_manage_drafts(action: str = "list", missing_only: bool = True,
                            records: list[dict] | None = None) -> dict:
-    """读取、保存或新增宿主原创定稿。action 为 list、save 或 create；不占用、不修改已使用稿件。"""
+    """list 读取稿件，create 新增原创稿，save 保存已有来源。整理稿在 editorial 填写 source_kind="rewrite"，配套文案只需长短标题。"""
     if action == "list":
         return {**e.finance_list_editorial_drafts(missing_only), **a.finance_get_topics()}
     if action == "save" and records is not None:
@@ -49,22 +49,25 @@ def finance_start_production(publish_date: str, content_part: int = 1) -> dict:
 
 
 def finance_manage_cover(aweme_id: str, image_paths: dict[str, str] | None = None) -> dict:
-    """领取三种比例封面任务；提交landscape、portrait、widescreen成图后上传R2并登记。"""
+    """领取并登记封面。整理稿提交 landscape、portrait，原创稿另需 widescreen。"""
     source = next(row for row in list_editorial_drafts(False)["records"] if row["aweme_id"] == aweme_id)
     editorial = source["editorial"]
-    ratios = {"landscape": (4, 3), "portrait": (3, 4), "widescreen": (16, 9)}
+    rewrite = editorial.get("source_kind") == "rewrite"
+    ratios = {"landscape": (4, 3), "portrait": (3, 4)}
+    if not rewrite:
+        ratios["widescreen"] = (16, 9)
     if image_paths is None:
         return {"aweme_id": aweme_id, "topic": editorial["topic"], "article": editorial["article"],
                 "title": editorial["title"], "short_title": editorial["short_title"],
-                "highlighted_words": editorial["cover_highlights"],
+                "highlighted_words": editorial.get("cover_highlights", []),
                 "reference_image_paths": [str(Path('mcp/finance/resources') / name)
                                           for name in ("cover-style-reference.png", "storyboard-style-reference.png")],
-                "instructions": (Path('mcp/finance/prompts/cover-image.md')).read_text(encoding="utf-8"),
+                "instructions": (Path("mcp/finance/prompts") / ("rewrite-cover-image.md" if rewrite else "cover-image.md")).read_text(encoding="utf-8"),
                 "image_requests": [{"id": orientation, "aspect_ratio": f"{width}:{height}",
                                     "output_path": str(Path("cache") / "finance" / "covers" / aweme_id / f"cover-{orientation}.png")}
                                    for orientation, (width, height) in ratios.items()]}
     if set(image_paths) != set(ratios):
-        raise WorkflowStepError("请同时提交landscape（4:3）、portrait（3:4）、widescreen（16:9）三张封面")
+        raise WorkflowStepError("请同时提交封面：" + "、".join(ratios))
     for orientation, (expected_width, expected_height) in ratios.items():
         with Image.open(image_paths[orientation]) as picture:
             width, height = picture.size
@@ -86,6 +89,8 @@ def finance_manage_storyboard_images(aweme_id: str, image_paths: list[str] | Non
     """按未使用稿件准备生图清单；传入逐镜 image_paths 则上传 R2 并入库，供 GitHub Runner 下载使用。"""
     source = next(row for row in list_editorial_drafts(False)["records"] if row["aweme_id"] == aweme_id)
     editorial = source["editorial"]
+    if editorial.get("source_kind") == "rewrite":
+        raise WorkflowStepError("整理稿仅交付画面描述和搜索关键词，无需分镜图片")
     rows = [row for row in editorial["storyboard"].splitlines() if row.strip()]
     if image_paths is not None:
         if len(image_paths) != len(rows):

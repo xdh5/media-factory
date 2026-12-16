@@ -31,11 +31,9 @@ def bare_text(text: str) -> str:
     return re.sub(r"[\s\W_]+", "", str(text or ""))
 
 
-def validate_metadata(title: str, short_title: str, hashtags: list[str]) -> dict:
-    """归一化长短标题和四个标签，校验各字段的格式。"""
-    if not isinstance(hashtags, list) or len(hashtags) != 4:
-        raise AgentOutputFormatError("hashtags 必须包含四个标签")
-    fields = [str(field).strip().lstrip("#") for field in (title, short_title, *hashtags)]
+def validate_titles(title: str, short_title: str) -> dict:
+    """校验两类稿件共用的长短标题。"""
+    fields = [str(field).strip().lstrip("#") for field in (title, short_title)]
     if any(not field or "|" in field or len(field.splitlines()) != 1 for field in fields):
         raise AgentOutputFormatError("长标题、短标题和标签必须为不含竖线的单行文字")
     # 在字数校验前去掉模型偶尔生成的尾部句末标点，避免标题标点单独占行。
@@ -45,9 +43,20 @@ def validate_metadata(title: str, short_title: str, hashtags: list[str]) -> dict
         raise AgentOutputFormatError("中文长标题必须为 12～26 个字符")
     if not 6 <= len(fields[1]) <= 16:
         raise AgentOutputFormatError("中文短标题必须为 6～16 个字符")
-    if len(set(fields[2:])) != 4:
+    return {"title": fields[0], "short_title": fields[1]}
+
+
+def validate_metadata(title: str, short_title: str, hashtags: list[str]) -> dict:
+    """校验原创稿的长短标题和四个标签。"""
+    if not isinstance(hashtags, list) or len(hashtags) != 4:
+        raise AgentOutputFormatError("hashtags 必须包含四个标签")
+    titles = validate_titles(title, short_title)
+    tags = [str(tag).strip().lstrip("#") for tag in hashtags]
+    if any(not tag or "|" in tag or len(tag.splitlines()) != 1 for tag in tags):
+        raise AgentOutputFormatError("标签必须为不含竖线的单行文字")
+    if len(set(tags)) != 4:
         raise AgentOutputFormatError("四个标签必须互不重复")
-    return {"title": fields[0], "short_title": fields[1], "hashtags": fields[2:]}
+    return {**titles, "hashtags": tags}
 
 
 # 每篇文章独立成篇，连载和前文指涉由宿主按本篇语境处理。

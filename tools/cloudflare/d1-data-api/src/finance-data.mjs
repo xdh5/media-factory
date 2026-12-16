@@ -143,7 +143,11 @@ async function getDouyinResearchScriptStats(request, env) {
        COUNT(DISTINCT CASE WHEN u.status = 'reserved' THEN c.aweme_id END) AS reserved_count
      FROM douyin_research_contents c
      JOIN douyin_research_discoveries d ON d.aweme_id = c.aweme_id AND d.collection_code = ?
-     LEFT JOIN douyin_research_script_usage u ON u.aweme_id = c.aweme_id AND u.workflow = ?`,
+     LEFT JOIN douyin_research_script_usage u ON u.aweme_id = c.aweme_id AND u.workflow = ?
+     WHERE NOT EXISTS (
+       SELECT 1 FROM finance_editorial_drafts e WHERE e.aweme_id = c.aweme_id
+       AND e.source_transcript = c.transcript_corrected AND json_extract(e.content_json, '$.source_kind') = 'rewrite'
+     )`,
   ).bind(collectionCode, workflow).first();
   const totalCount = Number(stats?.total_count || 0);
   const usedCount = Number(stats?.used_count || 0);
@@ -178,6 +182,7 @@ async function reserveDouyinResearchScript(request, env) {
      JOIN finance_editorial_drafts e ON e.aweme_id = c.aweme_id AND e.source_transcript = c.transcript_corrected
      AND json_extract(e.content_json, '$.storyboard') IS NOT NULL
      AND COALESCE(json_extract(e.content_json, '$.storyboard_status'), 'ready') != 'pending'
+     AND COALESCE(json_extract(e.content_json, '$.source_kind'), '') != 'rewrite'
      WHERE (? = '' OR c.aweme_id = ?)
      AND EXISTS (
        SELECT 1 FROM douyin_research_discoveries d

@@ -4,7 +4,7 @@ import hashlib
 
 from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
-from workflows.finance.steps.drafts import bare_text, validate_metadata, _cover_lines, _cover_highlights, _SERIAL_REFERENCE_PATTERN
+from workflows.finance.steps.drafts import bare_text, validate_metadata, validate_titles, _cover_lines, _cover_highlights, _SERIAL_REFERENCE_PATTERN
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from media_factory_mcp.finance.infrastructure.collection import write_editorial_drafts
 
@@ -43,10 +43,17 @@ def validate_editorial(source_text: str, editorial: dict) -> dict:
     article = validate_article(editorial)
     if _SERIAL_REFERENCE_PATTERN.search(article["article"]):
         raise WorkflowStepError("定稿正文不能包含连载指涉")
-    metadata = validate_metadata(
-        editorial.get("title") or "", editorial.get("short_title") or "", editorial.get("hashtags") or [],
-    )
-    visual = validate_cover(metadata["title"], editorial)
+    rewrite = editorial.get("source_kind") == "rewrite"
+    title, short_title = editorial.get("title") or "", editorial.get("short_title") or ""
+    if rewrite:
+        metadata = validate_titles(title, short_title)
+        editorial = {key: value for key, value in editorial.items()
+                     if not key.startswith(("youtube_", "toutiao_"))
+                     and key not in {"hashtags", "micro_summary", "cover_lines", "cover_highlights", "storyboard_status"}}
+        visual = {}
+    else:
+        metadata = validate_metadata(title, short_title, editorial.get("hashtags") or [])
+        visual = validate_cover(metadata["title"], editorial)
     storyboard = str(editorial.get("storyboard") or "").strip()
     shots = [row for row in storyboard.splitlines() if row.strip()]
     narration = [row for row in article["article"].splitlines() if row.strip()]
@@ -62,9 +69,11 @@ def validate_editorial(source_text: str, editorial: dict) -> dict:
             raise WorkflowStepError('YouTube标签须为10个不带井号和空格的不重复词')
         if not editorial['youtube_description'].strip():
             raise WorkflowStepError('YouTube长视频说明不能为空')
+    if rewrite and any(not all(field.strip() for field in row.split("|")) for row in shots):
+        raise WorkflowStepError("整理稿的画面描述和搜索关键词不能为空")
     if editorial.get("storyboard_status") != "pending" and (len(shots) != len(narration) or any(len(row.split("|")) != 2 for row in shots)):
         raise WorkflowStepError("storyboard 须与正文逐行对应，格式为：画面描述|搜索关键词")
-    topic = str(editorial.get("topic") or "").strip()
+    topic = str(editorial.get("topic") or (metadata["title"] if rewrite else "")).strip()
     if not topic:
         raise WorkflowStepError("定稿 topic 不能为空")
     return {**editorial, **article, **metadata, **visual, "topic": topic, "storyboard": storyboard, "db_source_hook": original_hook}

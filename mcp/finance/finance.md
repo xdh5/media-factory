@@ -8,7 +8,7 @@
 | --- | --- |
 | finance_get_config | 生产配置 |
 | finance_manage_drafts | 读取、保存未使用稿件，或用 create 新增宿主原创定稿 |
-| finance_manage_cover | 三版封面任务和登记 |
+| finance_manage_cover | 原创稿三版、整理稿两版封面任务和登记 |
 | finance_manage_storyboard_images | 分镜生图任务和登记 |
 | finance_start_production | 配音、合成与交付 |
 | finance_get_task / finance_get_inventory | 任务进度与库存 |
@@ -21,6 +21,10 @@
 新增原创稿使用 `finance_manage_drafts(action="create", records=[{"editorial": 完整定稿}])`。宿主提供正文、分镜、配音、发布文案和创作记录，服务按正文生成 `original-` 前缀标识，来源记为宿主原创，作品链接留空；保存不占用稿件。后续封面、分镜图片登记和 GitHub 生产复用现有入口，不需要抖音采集回执。
 
 
+
+## 整理稿
+
+按 `rewrite-finance-copy` 执行。用原作品标识保存 `source_kind="rewrite"` 的正文、长短标题和文字分镜，每镜提供画面描述与搜索词。封面只登记 3:4 和 4:3。整理稿不进入依赖分镜图片的视频生产队列，也不生成头条号文章或微头条。查询整理稿使用 `finance_manage_drafts(action="list", missing_only=false)`。
 
 ## 作者风格
 

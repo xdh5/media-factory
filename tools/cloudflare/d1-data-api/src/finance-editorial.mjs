@@ -10,6 +10,15 @@ function editorialRecord(record, source) {
   }
   if (draft.article.split(/\r?\n/).some(line => line.trim().length > 60)) throw new Error('定稿正文每行不能超过60字');
   if (draft.title.length < 12 || draft.title.length > 26 || draft.short_title.length < 6 || draft.short_title.length > 16) throw new Error('定稿标题长度不符合要求');
+  if (draft.source_kind === 'rewrite') {
+    if (!/^\d+$/.test(record.aweme_id)) throw new Error('整理稿必须使用抖音作品标识');
+    const shots = (draft.storyboard || '').split(/\r?\n/).filter(row => row.trim());
+    if (shots.length !== draft.article.split(/\r?\n/).filter(row => row.trim()).length ||
+        shots.some(row => row.split('|').length !== 2 || row.split('|').some(field => !field.trim()))) {
+      throw new Error('整理稿每行正文须对应一条画面描述和搜索关键词');
+    }
+    return JSON.stringify(draft);
+  }
   if (!Array.isArray(draft.hashtags) || new Set(draft.hashtags).size !== 4 || draft.hashtags.length !== 4) throw new Error('定稿必须有四个不同标签');
   if (!Array.isArray(draft.cover_lines) || draft.cover_lines.length < 1 || draft.cover_lines.length > 3 || bare(draft.cover_lines.join('')) !== bare(draft.title)) throw new Error('封面断行必须与标题一致');
   if (!Array.isArray(draft.cover_highlights) || !draft.cover_highlights.length || draft.cover_highlights.some(word => !word || !draft.title.includes(word))) throw new Error('封面重点词必须来自标题');
