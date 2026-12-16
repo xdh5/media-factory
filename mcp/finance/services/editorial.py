@@ -1,10 +1,11 @@
 """财经原稿内容校验与宿主定稿保存。"""
 
 import hashlib
+import re
 
 from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
-from workflows.finance.steps.drafts import bare_text, validate_metadata, validate_titles, _cover_lines, _cover_highlights, _SERIAL_REFERENCE_PATTERN
+from workflows.finance.steps.drafts import bare_text, validate_metadata, _cover_lines, _cover_highlights, _SERIAL_REFERENCE_PATTERN
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from media_factory_mcp.finance.infrastructure.collection import write_editorial_drafts
 
@@ -34,7 +35,7 @@ def validate_cover(title: str, editorial: dict) -> dict:
     return {"cover_lines": lines, "cover_highlights": highlights}
 
 
-def validate_editorial(source_text: str, editorial: dict) -> dict:
+def validate_editorial(source_text: str, editorial: dict, caption: str = "") -> dict:
     """检查正文、黄金钩子、标题标签及封面定稿。"""
     if not isinstance(editorial, dict):
         raise WorkflowStepError("正常稿件必须提供 editorial 定稿对象")
@@ -46,7 +47,14 @@ def validate_editorial(source_text: str, editorial: dict) -> dict:
     rewrite = editorial.get("source_kind") == "rewrite"
     title, short_title = editorial.get("title") or "", editorial.get("short_title") or ""
     if rewrite:
-        metadata = validate_titles(title, short_title)
+        original_title = re.sub(r"(?:#[^#\s]+\s*)+$", "", caption).strip()
+        if not original_title or original_title == "无文案":
+            raise WorkflowStepError("原作品没有可用标题")
+        if title and title != original_title:
+            raise WorkflowStepError("整理稿须沿用原作品标题")
+        if short_title not in original_title or not min(6, len(original_title)) <= len(short_title) <= 16:
+            raise WorkflowStepError("短标题须从原标题连续截取 6～16 字，不足 6 字时沿用全题")
+        metadata = {"title": original_title, "short_title": short_title}
         editorial = {key: value for key, value in editorial.items()
                      if not key.startswith(("youtube_", "toutiao_"))
                      and key not in {"hashtags", "micro_summary", "cover_lines", "cover_highlights", "storyboard_status"}}
@@ -87,7 +95,8 @@ def save_editorial_drafts(records: list[dict]) -> dict:
         source = sources.get(str(record["aweme_id"]))
         if source is None:
             raise WorkflowStepError("只能定稿未使用的财经稿件")
-        validated.append({"aweme_id": record["aweme_id"], "editorial": validate_editorial(source["transcript_corrected"], record["editorial"])})
+        content = validate_editorial(source["transcript_corrected"], record["editorial"], source["caption"])
+        validated.append({"aweme_id": record["aweme_id"], "editorial": content})
     return write_editorial_drafts(validated)
 
 
