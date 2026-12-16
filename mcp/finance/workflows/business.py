@@ -57,11 +57,12 @@ def finance_manage_cover(aweme_id: str, image_paths: dict[str, str] | None = Non
     if not rewrite:
         ratios["widescreen"] = (16, 9)
     if image_paths is None:
+        references = (("rewrite-cover-style-reference.png",) if rewrite else
+                      ("cover-style-reference.png", "storyboard-style-reference.png"))
         return {"aweme_id": aweme_id, "topic": editorial["topic"], "article": editorial["article"],
                 "title": editorial["title"], "short_title": editorial["short_title"],
                 "highlighted_words": editorial.get("cover_highlights", []),
-                "reference_image_paths": [str(Path('mcp/finance/resources') / name)
-                                          for name in ("cover-style-reference.png", "storyboard-style-reference.png")],
+                "reference_image_paths": [str(Path("mcp/finance/resources") / name) for name in references],
                 "instructions": (Path("mcp/finance/prompts") / ("rewrite-cover-image.md" if rewrite else "cover-image.md")).read_text(encoding="utf-8"),
                 "image_requests": [{"id": orientation, "aspect_ratio": f"{width}:{height}",
                                     "output_path": str(Path("cache") / "finance" / "covers" / aweme_id / f"cover-{orientation}.png")}
