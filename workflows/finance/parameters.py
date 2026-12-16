@@ -25,6 +25,8 @@ STORYBOARD_TEXT_FILE_NAME = "storyboard.txt"
 TOPIC_DEDUPLICATION_DAYS = 30
 VIDEO_SIZE = "1920x1080"
 VIDEO_RADIO = "16:9"
+# 仅用于 Pexels 实拍镜头，0 保留原画面，1 使用完整磨砂效果。
+PEXELS_FROST_OPACITY = 0.05
 # 缩放变化 10%，平移使用 12% 放大的完整裁切余量。
 IMAGE_MOTION_EFFECTS = (
     {"name": "缓慢放大", "zoom_from": 1.00, "zoom_to": 1.10},

@@ -10,7 +10,7 @@ from tools.video.download_material import download_material
 from tools.video.download_material.pexels import search_pexels
 from tools.video.image_to_video._constants import SHOT_CODEC, SHOT_CRF, SHOT_FPS, SHOT_PRESET
 from workflows.finance.errors.exceptions import WorkflowStepError
-from workflows.finance.parameters import VIDEO_SIZE
+from workflows.finance.parameters import PEXELS_FROST_OPACITY, VIDEO_SIZE
 
 
 def _prepare_clip(directory: Path, shot: dict, video: dict) -> dict:
@@ -20,11 +20,17 @@ def _prepare_clip(directory: Path, shot: dict, video: dict) -> dict:
     width, height = VIDEO_SIZE.split("x")
     # 按配音时间轴的起止帧取差，避免逐镜取整在长视频中累积偏差。
     frames = max(1, round(shot["audio_end"] * SHOT_FPS) - round(shot["audio_start"] * SHOT_FPS))
-    clip = directory / f"{shot['id']}-{video['id']}-{frames}-{VIDEO_SIZE}.mp4"
+    filters = (f"fps={SHOT_FPS},scale={width}:{height}:force_original_aspect_ratio=increase,"
+               f"crop={width}:{height},setsar=1,format=yuv420p")
+    if PEXELS_FROST_OPACITY:
+        # 仅混入少量磨砂画面，保留原片的清晰度和色彩。
+        filters += (",split[original][effect];[effect]eq=contrast=0.85:saturation=0.78,"
+                    "drawbox=x=0:y=0:w=iw:h=ih:color=white@0.18:t=fill,gblur=sigma=0.55[frost];"
+                    f"[frost][original]blend=all_mode=normal:all_opacity={PEXELS_FROST_OPACITY}")
+    filter_id = hashlib.sha256(filters.encode()).hexdigest()[:12]
+    clip = directory / f"{shot['id']}-{video['id']}-{frames}-{VIDEO_SIZE}-{filter_id}.mp4"
     if not clip.is_file():
         temporary = clip.with_suffix(".part.mp4")
-        filters = (f"fps={SHOT_FPS},scale={width}:{height}:force_original_aspect_ratio=increase,"
-                   f"crop={width}:{height},setsar=1,format=yuv420p")
         subprocess.run([
             "ffmpeg", "-nostdin", "-v", "error", "-y", "-stream_loop", "-1", "-i", str(source),
             "-an", "-vf", filters, "-frames:v", str(frames), "-c:v", SHOT_CODEC,
