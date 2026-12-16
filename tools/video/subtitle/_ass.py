@@ -52,9 +52,15 @@ def _rounded_background(text: str, style: dict, width: int, height: int) -> str:
              f'l {w} {h-r} b {w} {h-r+k} {w-r+k} {h} {w-r} {h} '
              f'l {r} {h} b {r-k} {h} 0 {h-r+k} 0 {h-r} '
              f'l 0 {r} b 0 {r-k} {r-k} 0 {r} 0')
-    x, y = style['pos'] or (width // 2, height - style['margin_vertical'])
+    if style['alignment'] == 5:
+        x, y = style['pos'] or (width // 2, height // 2)
+        anchor = 5
+    else:
+        x, y = style['pos'] or (width // 2, height - style['margin_vertical'])
+        y += 14
+        anchor = 2
     color = style['outline_color']
-    return (rf'{{\an2\pos({x},{y+14})\p1\bord0\shad0\fscx100\fscy100'
+    return (rf'{{\an{anchor}\pos({x},{y})\p1\bord0\shad0\fscx100\fscy100'
             rf'\1c&H{color[4:]}&\1a&H{color[2:4]}&}}{shape}')
 
 

@@ -276,10 +276,12 @@ def _hook_layer(
     source_hook: str,
     cache_root: Path,
 ) -> list[str]:
-    """黄金钩子：第一个镜头的前 N 行字幕改放到钩子位置，并生成居中标题图层。"""
+    """首镜保留片头字幕位置，按黄金钩子时长生成标题图层。"""
     if not video_shots:
         return []
     all_rows = video_shots[0].get("subtitle_lines") or []
+    for row in all_rows:
+        row["position"] = settings["hook_subtitle_position"]
     hook_lines = settings["hook_lines"]
     if hook_lines is None:
         hook_lines = _auto_hook_lines(all_rows, source_hook)
@@ -287,9 +289,6 @@ def _hook_layer(
         return []
     hook_rows = all_rows[:hook_lines]
     hook_end = 0.0
-    for row in hook_rows:
-        if isinstance(row, dict):
-            row["position"] = settings["hook_subtitle_position"]
     if hook_rows:
         hook_end = float(hook_rows[-1]["end"])
     if hook_end <= 0:

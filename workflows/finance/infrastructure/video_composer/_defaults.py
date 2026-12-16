@@ -7,17 +7,16 @@
 
 from __future__ import annotations
 
-# 字幕：karaoke 预设（白字黑边，逐字从左到右扫过金黄色），统一底部居中。
+# 正文字幕居中，逐字从左到右扫过金黄色。
 DEFAULT_SUBTITLE_STYLE = {
     "preset": "karaoke", "highlight_color": "#FFD54A", "font_size": 100,
     "canvas_width_ratio": 0.97, "letter_spacing": 6,
     "word_wrap_after": 18, "word_wrap_line_length": 15,
 }
 
-DEFAULT_SUBTITLE_POSITION = {"alignment": 2, "margin_vertical_ratio": 0.1}
+DEFAULT_SUBTITLE_POSITION = {"alignment": 5, "margin_vertical_ratio": 0}
 
-# 片头钩子：首个镜头的前 N 行（数据库原稿的黄金钩子）在底部逐行显示，
-# 同一时间段用稿件标题居中做覆盖标题；读完钩子后正文回到 DEFAULT_SUBTITLE_POSITION。
+# 首镜字幕保留在底部，标题只在黄金钩子期间显示。
 DEFAULT_HOOK_LINES = 3
 DEFAULT_HOOK_SUBTITLE_POSITION = {"alignment": 2, "margin_vertical_ratio": 0.1}
 # 钩子标题：SourceHanSansSC-Heavy.otf，字号 165，黑色描边 7px。
