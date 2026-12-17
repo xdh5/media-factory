@@ -61,8 +61,13 @@ def _final_fields(directory: Path, manifest: dict, platform: str) -> dict:
             raise ValueError("微头条摘要与定稿不一致")
         return {"text": copy}
 
-    tags = manifest["hashtags"]
-    _check_topics(manifest["publish_copy"], manifest["short_title"], " ", tags, 4)
+    if manifest.get("source_kind") == "rewrite" and platform in {"douyin", "kuaishou", "wechat_channels"}:
+        if not manifest["short_title"].strip() or manifest["publish_copy"] != manifest["short_title"]:
+            raise ValueError("财经整理稿发布文案须与定稿短标题一致")
+        tags = []
+    else:
+        tags = manifest["hashtags"]
+        _check_topics(manifest["publish_copy"], manifest["short_title"], " ", tags, 4)
     if platform in {"youtube", "bilibili"}:
         _check_topics(copy, manifest["youtube_description"].rstrip(), "\n\n", manifest["youtube_hashtags"], 10)
         if platform == "youtube":

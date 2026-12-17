@@ -58,7 +58,7 @@ jobs:
         run: python -m github_actions weekly_plan --week-start "$INPUT_WEEK_START" --publish-dates "$INPUT_PUBLISH_DATES"
 
   produce-day:
-    name: 生产财经及语言并预约发布 ${{ matrix.publish_date }}
+    name: 生产财经视频、制作并预约发布语言视频 ${{ matrix.publish_date }}
     needs: [plan, runner-image]
     strategy:
       matrix:
@@ -99,22 +99,9 @@ jobs:
             test -n "${!name}" || { echo "缺少 GitHub 配置：$name" >&2; exit 1; }
           done
 
-      - name: 检查财经YouTube账号
-        id: finance-accounts
-        run: python -m github_actions finance_youtube_account_check --publish-date "${{ matrix.publish_date }}"
-
       - name: 每天生产一篇财经视频
-        id: finance-production
-        if: ${{ !cancelled() && steps.finance-accounts.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
         run: python -m github_actions finance_produce_day --publish-date "${{ matrix.publish_date }}"
-
-      - name: 发布财经YouTube长视频
-        if: ${{ !cancelled() && steps.finance-production.outcome == 'success' }}
-        run: python -m github_actions finance_youtube_publish_day --publish-date "${{ matrix.publish_date }}" --variant long
-
-      - name: 发布财经YouTube Shorts
-        if: ${{ !cancelled() && steps.finance-production.outcome == 'success' }}
-        run: python -m github_actions finance_youtube_publish_day --publish-date "${{ matrix.publish_date }}" --variant short
 
       - name: 检查语言发布账号
         id: language-accounts
