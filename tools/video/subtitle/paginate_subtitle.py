@@ -29,11 +29,12 @@ _PAIR_SYMBOLS = set(_PAIRS) | set(_PAIRS.values())
 
 def _clean_edges(text: str) -> str:
     while text and (text[0].isspace() or (
-        unicodedata.category(text[0]).startswith('P') and text[0] not in _PAIR_SYMBOLS
+        (unicodedata.category(text[0]).startswith('P') or text[0] in '~～') and text[0] not in _PAIR_SYMBOLS
     )):
         text = text[1:]
     while text and (text[-1].isspace() or (
-        unicodedata.category(text[-1]).startswith('P') and text[-1] not in _PAIR_SYMBOLS
+        (unicodedata.category(text[-1]).startswith('P') or text[-1] in '~～') and text[-1] not in _PAIR_SYMBOLS
+        and not (text[-1] in '%％‰‱' and len(text) > 1 and text[-2].isdigit())
     )):
         text = text[:-1]
     return text
@@ -91,55 +92,32 @@ def _sentence_spans(text: str, punctuation: list[int]) -> list[tuple[int, int]]:
     return spans
 
 
-def _valid_pages(text: str, parts: list[str], punctuation: list[int], locked: set[int], max_characters: int) -> bool:
-    if (not isinstance(parts, list) or not all(isinstance(part, str) and
-            0 < len(_clean_edges(part)) <= max_characters for part in parts)
-            or "".join(parts) != text):
-        return False
-    offset = 0
-    breaks = set()
-    for part in parts[:-1]:
-        offset += len(part)
-        breaks.add(offset)
-    required_breaks = {end for _, end in _sentence_spans(text, punctuation)[:-1]}
-    return not breaks & locked and required_breaks <= breaks
-
-
-def validate_subtitle_pages(
-    lines: list[str], pages: dict, *, max_characters: int = DEFAULT_SUBTITLE_PAGE_LENGTH,
-) -> None:
-    """宿主按正文非空行号提交语义分屏，保留原文和标点。"""
-    if not isinstance(pages, dict):
-        raise InvalidParameterError("subtitle_pages", "字幕分屏须为按正文行号索引的对象")
-    if max_characters < 1:
-        raise InvalidParameterError("max_characters", "每屏最大字符数须大于零")
-    for index, line in enumerate(lines, 1):
-        text, punctuation, locked = _subtitle_text_and_boundaries(line.strip(), max_characters)
-        if not _valid_pages(text, pages.get(str(index), [text]), punctuation, locked, max_characters):
-            raise InvalidParameterError(
-                "subtitle_pages",
-                f"正文第{index}行请重新填写字幕分屏。按分隔标点换屏，"
-                f"超长成对内容只去掉两边的符号，每屏最多{max_characters}字符",
-            )
+def time_subtitle_pages(parts: list[str], start: float, end: float) -> list[dict]:
+    """按定稿分页分配时间，只处理显示用的页首和页尾。"""
+    pages = []
+    total = sum(map(len, parts))
+    cursor = 0
+    for part in parts:
+        left = cursor
+        cursor += len(part)
+        displayed = _clean_edges(part)
+        if displayed:
+            pages.append({"text": displayed, "start": start + (end - start) * left / total,
+                          "end": start + (end - start) * cursor / total})
+    return pages
 
 
 def paginate_subtitle(
     text: str, start: float, end: float, parts: list[str] | None = None, *,
     max_characters: int = DEFAULT_SUBTITLE_PAGE_LENGTH,
 ) -> list[dict]:
-    """按定稿语义分屏分配时间，未标注的旧稿按标点和词边界拆分。"""
+    """给定分页时直接计时，省略分页时按标点和词边界拆分。"""
+    if parts is not None:
+        return time_subtitle_pages(parts, start, end)
     if max_characters < 1:
         raise InvalidParameterError("max_characters", "每屏最大字符数须大于零")
     pages = []
     text, punctuation, locked = _subtitle_text_and_boundaries(text, max_characters)
-    if parts and _valid_pages(text, parts, punctuation, locked, max_characters):
-        cursor = 0
-        for part in parts:
-            left = cursor
-            cursor += len(part)
-            pages.append({"text": _clean_edges(part), "start": start + (end - start) * left / len(text),
-                          "end": start + (end - start) * cursor / len(text)})
-        return pages
     for left, right in _sentence_spans(text, punctuation):
         value = text[left:right]
         boundaries = {0, len(value)}

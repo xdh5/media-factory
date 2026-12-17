@@ -2,9 +2,8 @@
 
 import re
 
-from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH, SUBTITLE_PAGE_LENGTH
+from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
-from tools.video.subtitle import InvalidParameterError, validate_subtitle_pages
 from workflows.finance.steps.drafts import bare_text, validate_publication_hashtags, _SERIAL_REFERENCE_PATTERN
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from media_factory_mcp.finance.infrastructure.collection import write_editorial_drafts
@@ -54,10 +53,6 @@ def validate_editorial(source_text: str, editorial: dict, caption: str = "", pre
     unchanged = previous and previous.get("article") == article["article"] and previous.get("storyboard")
     if unchanged and "subtitle_pages" in previous:
         editorial.setdefault("subtitle_pages", previous["subtitle_pages"])
-    try:
-        validate_subtitle_pages(narration, editorial.get("subtitle_pages", {}), max_characters=SUBTITLE_PAGE_LENGTH)
-    except InvalidParameterError as error:
-        raise WorkflowStepError(error.message) from error
     if len(shots) != len(narration) or any(len(row.split("|")) != 2 or
             not all(field.strip() for field in row.split("|")) for row in shots):
         raise WorkflowStepError("每行正文须对应一条画面描述和搜索关键词")

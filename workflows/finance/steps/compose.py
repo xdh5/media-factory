@@ -145,9 +145,12 @@ def finish_finance_video(
         for shot in shots
     ]
     filename = f"finance-{draft['source_aweme_id']}"
+    captioned_shots = _with_display_text(video_shots, draft.get("subtitle_pages"))
+    longest_page = max((len(page["text"]) for shot in captioned_shots for page in shot["subtitle_lines"]), default=1)
+    subtitle_style = {**settings["subtitle_style"], "word_wrap_after": max(SUBTITLE_PAGE_LENGTH, longest_page)}
     try:
         final_result = compose_finance_video(
-            _with_display_text(video_shots, draft.get("subtitle_pages")),
+            captioned_shots,
             output_root / f"{filename}.mp4",
             cache_root / "shot-cache",
             size=VIDEO_SIZE,
@@ -159,7 +162,7 @@ def finish_finance_video(
             force_shot_ids=[shot_id for shot_id in forced if shot_id != first_shot["id"]],
             opening_sfx=opening_sfx,
             subtitle_position=settings["subtitle_position"],
-            subtitle_style=settings["subtitle_style"],
+            subtitle_style=subtitle_style,
             progress=progress,
         )
     except Exception as extra:

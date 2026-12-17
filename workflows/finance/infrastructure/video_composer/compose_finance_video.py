@@ -52,7 +52,7 @@ def _subtitle_cues(shots: list[dict], shot_results: list[dict]) -> list[dict]:
         duration = float(result.get("duration") or 0)
         language = str(source.get("subtitle_language") or "zh")
         lines = source.get("subtitle_lines")
-        if isinstance(lines, list) and lines:
+        if isinstance(lines, list):
             for item in lines:
                 if not isinstance(item, dict):
                     continue
