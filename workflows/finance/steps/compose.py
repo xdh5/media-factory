@@ -16,15 +16,6 @@ from workflows.finance.infrastructure.video_composer import (
     safe_filename,
 )
 from workflows.finance.infrastructure.video_composer._defaults import (
-    DEFAULT_HOOK_SUBTITLE_POSITION,
-    DEFAULT_HOOK_TITLE_DARK_OUTLINE,
-    DEFAULT_HOOK_TITLE_FIRST_LINE_COLOR,
-    DEFAULT_HOOK_TITLE_LIGHT_OUTLINE,
-    DEFAULT_HOOK_TITLE_LINE_HEIGHT,
-    DEFAULT_HOOK_TITLE_OTHER_LINE_COLOR,
-    DEFAULT_HOOK_TITLE_POSITION,
-    DEFAULT_HOOK_TITLE_SINGLE_COLOR,
-    DEFAULT_HOOK_TITLE_STYLE,
     DEFAULT_SUBTITLE_POSITION,
     DEFAULT_SUBTITLE_STYLE,
 )
@@ -41,22 +32,12 @@ from workflows.finance.steps.drafts import load_draft, save_source_usage
 from workflows.finance.steps.materials import _apply_material, _load_saved_storyboard
 from workflows.finance.steps.storyboard import load_prepared_tts, parse_storyboard
 from workflows.finance.steps.video_effects import (
-    _hook_layer,
-    _hook_title_lines_override,
     _render_first_shot_cached,
     _with_display_text,
 )
 
 from .toutiao_assets import prepare_toutiao_assets
 from .youtube_short import produce_youtube_short
-
-
-def _positive_int(value, field: str) -> int:
-    if value is None:
-        return 0
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise WorkflowStepError(f"production_config.{field} 必须是非负整数")
-    return value
 
 
 def _production_config(config: dict) -> dict:
@@ -79,32 +60,6 @@ def _production_config(config: dict) -> dict:
         raise WorkflowStepError("production_config.subtitle_position 必须是对象")
     if not isinstance(subtitle_style, dict):
         raise WorkflowStepError("production_config.subtitle_style 必须是对象")
-    # 黄金钩子展示：钩子行数（第一个镜头的前 N 行）、钩子行位置、
-    # 钩子期间居中显示的标题（文本/样式/位置均可配置）。
-    # hook_lines 不传 = 按稿件黄金钩子自动识别行数；传 0 = 关闭钩子展示。
-    raw_hook_lines = config.get("hook_lines")
-    hook_lines = None if raw_hook_lines is None else _positive_int(raw_hook_lines, "hook_lines")
-    hook_subtitle_position = config.get("hook_subtitle_position") or dict(DEFAULT_HOOK_SUBTITLE_POSITION)
-    hook_title_style = config.get("hook_title_style") or dict(DEFAULT_HOOK_TITLE_STYLE)
-    hook_title_position = config.get("hook_title_position") or dict(DEFAULT_HOOK_TITLE_POSITION)
-    if not isinstance(hook_subtitle_position, dict):
-        raise WorkflowStepError("production_config.hook_subtitle_position 必须是对象")
-    if hook_title_style is not None and not isinstance(hook_title_style, dict):
-        raise WorkflowStepError("production_config.hook_title_style 必须是对象")
-    if not isinstance(hook_title_position, dict):
-        raise WorkflowStepError("production_config.hook_title_position 必须是对象")
-    # 标题配色：单行红字黑边；多行按标点断行，第一行字幕黄黑边，其余行红字白边。
-    hook_title_single_color = str(config.get("hook_title_single_color") or DEFAULT_HOOK_TITLE_SINGLE_COLOR).strip()
-    hook_title_first_line_color = str(config.get("hook_title_first_line_color") or DEFAULT_HOOK_TITLE_FIRST_LINE_COLOR).strip()
-    hook_title_other_line_color = str(config.get("hook_title_other_line_color") or DEFAULT_HOOK_TITLE_OTHER_LINE_COLOR).strip()
-    hook_title_dark_outline = str(config.get("hook_title_dark_outline") or DEFAULT_HOOK_TITLE_DARK_OUTLINE).strip()
-    hook_title_light_outline = str(config.get("hook_title_light_outline") or DEFAULT_HOOK_TITLE_LIGHT_OUTLINE).strip()
-    try:
-        hook_title_line_height = float(
-            config.get("hook_title_line_height") or DEFAULT_HOOK_TITLE_LINE_HEIGHT
-        )
-    except (TypeError, ValueError) as exc:
-        raise WorkflowStepError("production_config.hook_title_line_height 必须是数字") from exc
     bgm_gain = config["bgm_gain"]
     try:
         bgm_gain = float(bgm_gain)
@@ -118,20 +73,6 @@ def _production_config(config: dict) -> dict:
         "shot_stickers": tuple(str(item) for item in stickers),
         "subtitle_position": subtitle_position,
         "subtitle_style": subtitle_style,
-        "hook_lines": hook_lines,
-        "hook_subtitle_position": hook_subtitle_position,
-        "hook_title_text": str(config.get("hook_title_text") or "").strip(),
-        # 优先使用宿主给出的标题换行，
-        # 不传时只按句读断行，超宽保留完整词句并缩小字号。
-        "hook_title_lines": _hook_title_lines_override(config.get("hook_title_lines")),
-        "hook_title_style": hook_title_style,
-        "hook_title_position": hook_title_position,
-        "hook_title_single_color": hook_title_single_color,
-        "hook_title_first_line_color": hook_title_first_line_color,
-        "hook_title_other_line_color": hook_title_other_line_color,
-        "hook_title_dark_outline": hook_title_dark_outline,
-        "hook_title_light_outline": hook_title_light_outline,
-        "hook_title_line_height": hook_title_line_height,
     }
 
 
@@ -215,9 +156,6 @@ def finish_finance_video(
         }
         for shot in shots
     ]
-    extra_ass_paths = _hook_layer(
-        video_shots, settings, metadata, str(draft.get("source_hook") or ""), cache_root
-    )
     filename = f"finance-{draft['source_aweme_id']}" if rewrite else safe_filename(metadata["title"])
     try:
         final_result = compose_finance_video(
@@ -234,7 +172,6 @@ def finish_finance_video(
             opening_sfx=opening_sfx,
             subtitle_position=settings["subtitle_position"],
             subtitle_style=settings["subtitle_style"],
-            extra_ass_paths=extra_ass_paths,
             progress=progress,
         )
     except Exception as extra:
