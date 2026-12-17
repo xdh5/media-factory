@@ -24,7 +24,6 @@ _PAIRS.update({
     '﹁': '﹂', '﹃': '﹄', '﹇': '﹈',
 })
 _PAIR_SYMBOLS = set(_PAIRS) | set(_PAIRS.values())
-_COMMAS = {'，', ','}
 
 
 def _clean_edges(text: str) -> str:
@@ -66,12 +65,17 @@ def _subtitle_boundaries(text: str) -> tuple[list[int], set[int]]:
 
 
 def _sentence_spans(text: str, punctuation: list[int]) -> list[tuple[int, int]]:
+    """连续标点合并为一个断点，标点保留在前一段原文中。"""
     spans = []
     start = 0
+    positions = set(punctuation)
     for index in punctuation:
-        spans.append((start, index))
-        start = index + 1
-    spans.append((start, len(text)))
+        end = index + 1
+        if end not in positions and _clean_edges(text[start:end]):
+            spans.append((start, end))
+            start = end
+    if _clean_edges(text[start:]):
+        spans.append((start, len(text)))
     return spans
 
 
@@ -85,10 +89,8 @@ def _valid_pages(text: str, parts: list[str], punctuation: list[int], locked: se
     for part in parts[:-1]:
         offset += len(part)
         breaks.add(offset)
-    return not breaks & locked and all(
-        index + 1 in breaks for index in punctuation if text[index] in _COMMAS
-        and _clean_edges(text[:index]) and _clean_edges(text[index + 1:])
-    )
+    required_breaks = {end for _, end in _sentence_spans(text, punctuation)[:-1]}
+    return not breaks & locked and required_breaks <= breaks
 
 
 def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
@@ -99,7 +101,7 @@ def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
         text = line.strip()
         punctuation, locked = _subtitle_boundaries(text)
         if not _valid_pages(text, pages.get(str(index), [text]), punctuation, locked):
-            raise WorkflowStepError(f"正文第{index}行请重新填写字幕分屏。正文逗号后换屏，成对符号须在同一屏，每屏最多15字符，拼接后须与原文一致")
+            raise WorkflowStepError(f"正文第{index}行请重新填写字幕分屏。正文分隔标点后换屏，顿号和成对符号内的标点除外，每屏最多15字符，拼接后须与原文一致")
 
 
 def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | None = None) -> list[dict]:
@@ -123,7 +125,7 @@ def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | No
             boundaries.add(offset)
         cursor = 0
         while cursor < len(value):
-            remaining = len(value) - cursor
+            remaining = len(_clean_edges(value[cursor:]))
             if remaining <= SUBTITLE_PAGE_LENGTH:
                 cut = len(value)
             else:
