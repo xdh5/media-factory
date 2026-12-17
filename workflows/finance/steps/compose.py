@@ -91,7 +91,9 @@ def finish_finance_video(
     content_part = int(draft.get("content_part") or 1)
     run_id = str(draft["run_id"])
     article = str(draft["article"])
-    metadata = {"title": draft["title"], "short_title": draft["short_title"], "source_kind": "rewrite"}
+    metadata = {"title": draft["title"], "short_title": draft["short_title"],
+                "source_kind": "rewrite", "hashtags": draft["hashtags"]}
+    hashtags = " ".join(f"#{tag}" for tag in metadata["hashtags"])
     cache_root = Path(draft["cache_dir"]).resolve()
     output_root = Path(draft["output_dir"]).resolve()
     cache_root.mkdir(parents=True, exist_ok=True)
@@ -178,14 +180,14 @@ def finish_finance_video(
             "content_kind": content_kind,
             "content_part": content_part,
             "title": metadata["title"],
-            "hashtags": "",
+            "hashtags": hashtags,
             "source": "local_mcp",
             "local_path": str(final_path),
             "r2_url": None,
             "r2_expires_at": None,
         }])
 
-    publish_copy = metadata["short_title"]
+    publish_copy = f"{metadata['short_title']} {hashtags}"
     title_path = output_root / "title.txt"
     short_title_path = output_root / "short-title.txt"
     publish_copy_path = output_root / "publish-copy.txt"

@@ -33,6 +33,7 @@ def _submit_production(state_path: Path, state: dict, production_source: str) ->
         draft = json.loads(Path(current["draft_path"]).read_text(encoding="utf-8"))
         if draft.get("source_kind") != "rewrite":
             raise WorkflowStepError("财经视频只使用整理稿")
+        drafts.validate_publication_hashtags(draft.get("hashtags"))
         if progress:
             progress("准备配音和分镜时间轴")
         current["stage"] = "preparing"

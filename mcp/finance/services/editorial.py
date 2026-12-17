@@ -5,7 +5,7 @@ import re
 from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.steps.subtitle_pages import validate_subtitle_pages
-from workflows.finance.steps.drafts import bare_text, _SERIAL_REFERENCE_PATTERN
+from workflows.finance.steps.drafts import bare_text, validate_publication_hashtags, _SERIAL_REFERENCE_PATTERN
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from media_factory_mcp.finance.infrastructure.collection import write_editorial_drafts
 
@@ -61,7 +61,8 @@ def validate_editorial(source_text: str, editorial: dict, caption: str = "", pre
     return {**article, **metadata, "source_kind": "rewrite", "topic": original_title,
             "storyboard": storyboard, "db_source_hook": original_hook,
             "subtitle_pages": editorial.get("subtitle_pages", {}),
-            "cover_images": editorial.get("cover_images", {})}
+            "cover_images": editorial.get("cover_images", {}),
+            "hashtags": validate_publication_hashtags(editorial.get("hashtags"))}
 
 
 def save_editorial_drafts(records: list[dict]) -> dict:

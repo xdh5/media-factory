@@ -25,7 +25,7 @@ description: 在抖音、快手和视频号发布或预约指定日期的财经�
 
 - record 使用生产记录原有的 business_line=finance、run_id、content_part 和完整标题。
 - 调用 publishing_prepare_publications 时只传媒体、发布设置和必要的账号及记录信息。禁止在 parameters 或 assets 中指定标题、短标题、描述、标签、文章路径或摘要。禁止自行拼接或改写文案。
-- 三个平台的描述逐字使用 publish-copy.txt。整理稿使用短标题。视频号短标题取清单的 short_title。
+- 三个平台的描述逐字使用 publish-copy.txt，内容为短标题及四个带井号的话题。视频号短标题单独取清单的 short_title。
 - MCP 在准备时核对定稿文件和 manifest.json，提交和后台执行前再次核对实际参数。缺文件或内容不一致时停止并报告差异，修复定稿后重新准备。禁止用标题、口播稿或临时摘要代替。
 
 ## 平台要求

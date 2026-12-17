@@ -34,6 +34,15 @@ _SERIAL_REFERENCE_PATTERN = re.compile(
 )
 
 
+def validate_publication_hashtags(value: object) -> list[str]:
+    """校验财经视频的四个发布话题，内部保存时不带井号。"""
+    if not isinstance(value, list) or len(value) != 4 or any(
+        not isinstance(tag, str) or not re.fullmatch(r"[^#\s]+", tag) for tag in value
+    ) or len(set(value)) != 4:
+        raise WorkflowStepError("定稿 hashtags 须包含四个不同的话题，话题不带井号或空白")
+    return value
+
+
 def load_draft(path: str | Path, label: str) -> tuple[Path, dict]:
     resolved = Path(path).resolve()
     if not resolved.is_file():

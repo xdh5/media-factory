@@ -69,7 +69,7 @@ def upload_finance_assets_to_r2(manifest_path: str | Path) -> dict:
         "content_kind": "finance",
         "content_part": content_part,
         "title": str(manifest.get("title") or "").strip(),
-        "hashtags": "",
+        "hashtags": " ".join(f"#{tag}" for tag in manifest.get("hashtags", [])),
         "source": "local_mcp",
         "local_path": str(video_path),
         "r2_url": video["url"],
