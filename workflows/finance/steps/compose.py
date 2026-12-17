@@ -72,7 +72,7 @@ def _production_config(config: dict) -> dict:
     subtitle_position = config.get("subtitle_position") or dict(DEFAULT_SUBTITLE_POSITION)
     subtitle_style = config.get("subtitle_style") or dict(DEFAULT_SUBTITLE_STYLE)
     subtitle_style = {**subtitle_style, "max_lines": 1, "word_wrap_after": SUBTITLE_PAGE_LENGTH,
-                      "word_wrap_line_length": SUBTITLE_PAGE_LENGTH, "font_size": 130, "letter_spacing": 6,
+                      "word_wrap_line_length": SUBTITLE_PAGE_LENGTH, "font_size": 130, "letter_spacing": 10,
                       "border_style": 1, "outline": 5, "outline_color": "#000000",
                       "shadow": 0}
     if not isinstance(subtitle_position, dict):
