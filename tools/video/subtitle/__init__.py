@@ -8,6 +8,7 @@ from ._constants import (
 )
 from ._errors import InvalidParameterError, SubtitlesError, UnsupportedSubtitleLanguageError
 from .generate_subtitles import generate_subtitles
+from .paginate_subtitle import paginate_subtitle, validate_subtitle_pages
 from ._schema import (
     GENERATE_SUBTITLES_INPUT_SCHEMA,
     GENERATE_SUBTITLES_OUTPUT_SCHEMA,
@@ -18,6 +19,8 @@ from ._schema import (
 
 __all__ = [
     "generate_subtitles",
+    "paginate_subtitle",
+    "validate_subtitle_pages",
     "SubtitlesError",
     "InvalidParameterError",
     "UnsupportedSubtitleLanguageError",

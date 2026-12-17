@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 from pathlib import Path
-from workflows.finance.parameters import MCP_ID
+from workflows.finance.parameters import MCP_ID, SUBTITLE_PAGE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.steps.storyboard import display_subtitle_text
-from workflows.finance.steps.subtitle_pages import paginate_subtitle
+from tools.video.subtitle import paginate_subtitle
 import hashlib, json, random
 from workflows.finance.infrastructure.generate_intro._constants import SFX_ALERT_GAIN, SFX_SHUTTER_GAIN, SFX_SHUTTER_PATH
 from tools.video.image_to_video import ShotToolError
@@ -29,7 +29,7 @@ def _with_display_text(shots: list[dict], subtitle_pages: dict | None = None) ->
                 row = dict(line)
                 cleaned.extend({**row, **page} for page in paginate_subtitle(
                     str(row.get("text") or ""), float(row["start"]), float(row["end"]),
-                    (subtitle_pages or {}).get(str(index))))
+                    (subtitle_pages or {}).get(str(index)), max_characters=SUBTITLE_PAGE_LENGTH))
             item["subtitle_lines"] = cleaned
         prepared.append(item)
     return prepared

@@ -7,8 +7,9 @@ import unicodedata
 import jieba
 from fontTools.unicodedata.Mirrored import MIRRORED
 
-from workflows.finance.errors.exceptions import WorkflowStepError
-from workflows.finance.parameters import SUBTITLE_PAGE_LENGTH
+from ._errors import InvalidParameterError
+
+DEFAULT_SUBTITLE_PAGE_LENGTH = 15
 
 
 # 使用 Unicode 镜像表中的括号配对，再补充引号和竖排形式。
@@ -63,10 +64,10 @@ def _scan_subtitle(text: str) -> tuple[list[int], list[tuple[int, int]]]:
     return punctuation, pairs
 
 
-def _subtitle_text_and_boundaries(text: str) -> tuple[str, list[int], set[int]]:
+def _subtitle_text_and_boundaries(text: str, max_characters: int) -> tuple[str, list[int], set[int]]:
     """只从字幕中去掉超长成对内容的外侧符号。"""
     punctuation, pairs = _scan_subtitle(text)
-    removed = {edge for left, right in pairs if right - left + 1 > SUBTITLE_PAGE_LENGTH
+    removed = {edge for left, right in pairs if right - left + 1 > max_characters
                for edge in (left, right)}
     if removed:
         text = ''.join(char for i, char in enumerate(text) if i not in removed)
@@ -90,9 +91,9 @@ def _sentence_spans(text: str, punctuation: list[int]) -> list[tuple[int, int]]:
     return spans
 
 
-def _valid_pages(text: str, parts: list[str], punctuation: list[int], locked: set[int]) -> bool:
+def _valid_pages(text: str, parts: list[str], punctuation: list[int], locked: set[int], max_characters: int) -> bool:
     if (not isinstance(parts, list) or not all(isinstance(part, str) and
-            0 < len(_clean_edges(part)) <= SUBTITLE_PAGE_LENGTH for part in parts)
+            0 < len(_clean_edges(part)) <= max_characters for part in parts)
             or "".join(parts) != text):
         return False
     offset = 0
@@ -104,21 +105,34 @@ def _valid_pages(text: str, parts: list[str], punctuation: list[int], locked: se
     return not breaks & locked and required_breaks <= breaks
 
 
-def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
+def validate_subtitle_pages(
+    lines: list[str], pages: dict, *, max_characters: int = DEFAULT_SUBTITLE_PAGE_LENGTH,
+) -> None:
     """宿主按正文非空行号提交语义分屏，保留原文和标点。"""
     if not isinstance(pages, dict):
-        raise WorkflowStepError("subtitle_pages 须为按正文行号索引的对象")
+        raise InvalidParameterError("subtitle_pages", "字幕分屏须为按正文行号索引的对象")
+    if max_characters < 1:
+        raise InvalidParameterError("max_characters", "每屏最大字符数须大于零")
     for index, line in enumerate(lines, 1):
-        text, punctuation, locked = _subtitle_text_and_boundaries(line.strip())
-        if not _valid_pages(text, pages.get(str(index), [text]), punctuation, locked):
-            raise WorkflowStepError(f"正文第{index}行请重新填写字幕分屏。按分隔标点换屏，超长成对内容只去掉两边的符号，每屏最多15字符")
+        text, punctuation, locked = _subtitle_text_and_boundaries(line.strip(), max_characters)
+        if not _valid_pages(text, pages.get(str(index), [text]), punctuation, locked, max_characters):
+            raise InvalidParameterError(
+                "subtitle_pages",
+                f"正文第{index}行请重新填写字幕分屏。按分隔标点换屏，"
+                f"超长成对内容只去掉两边的符号，每屏最多{max_characters}字符",
+            )
 
 
-def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | None = None) -> list[dict]:
+def paginate_subtitle(
+    text: str, start: float, end: float, parts: list[str] | None = None, *,
+    max_characters: int = DEFAULT_SUBTITLE_PAGE_LENGTH,
+) -> list[dict]:
     """按定稿语义分屏分配时间，未标注的旧稿按标点和词边界拆分。"""
+    if max_characters < 1:
+        raise InvalidParameterError("max_characters", "每屏最大字符数须大于零")
     pages = []
-    text, punctuation, locked = _subtitle_text_and_boundaries(text)
-    if parts and _valid_pages(text, parts, punctuation, locked):
+    text, punctuation, locked = _subtitle_text_and_boundaries(text, max_characters)
+    if parts and _valid_pages(text, parts, punctuation, locked, max_characters):
         cursor = 0
         for part in parts:
             left = cursor
@@ -136,16 +150,16 @@ def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | No
         cursor = 0
         while cursor < len(value):
             remaining = len(_clean_edges(value[cursor:]))
-            if remaining <= SUBTITLE_PAGE_LENGTH:
+            if remaining <= max_characters:
                 cut = len(value)
             else:
-                target = remaining / math.ceil(remaining / SUBTITLE_PAGE_LENGTH)
-                candidates = [point for point in boundaries if cursor < point <= cursor + SUBTITLE_PAGE_LENGTH
+                target = remaining / math.ceil(remaining / max_characters)
+                candidates = [point for point in boundaries if cursor < point <= cursor + max_characters
                               and left + point not in locked and _clean_edges(value[cursor:point])]
                 if candidates:
                     cut = min(candidates, key=lambda point: abs(point - cursor - target))
                 else:
-                    cut = min(cursor + SUBTITLE_PAGE_LENGTH, len(value))
+                    cut = min(cursor + max_characters, len(value))
                     while cut > cursor and left + cut in locked:
                         cut -= 1
             displayed = _clean_edges(value[cursor:cut])
