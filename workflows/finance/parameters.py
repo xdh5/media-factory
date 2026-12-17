@@ -48,13 +48,13 @@ SUBTITLE_PAGE_LENGTH = 15
 DEFAULT_PRODUCTION_CONFIG = {
     "tts_config": {
         "voice": "fish:bc9e47fd83a04010ad6617ed54b92ee3",
-        "rate": "+10%",
+        "rate": "+0%",
     },
     "production_config": {
-        "bgm_path": "tools/video/static/bgm/easy-lemon-kevin-macleod.mp3",
+        "bgm_path": "tools/video/static/bgm/nothing_to_fare.mp3",
         "bgm_gain": 0.168,
         "intro": "slide_in_shutter",
-        "shot_stickers": ["rec"],
+        "shot_stickers": ["brand_footer"],
     },
 }
 

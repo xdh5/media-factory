@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from .stickers import generate_rec_sticker
+from .stickers import generate_brand_footer
 from tools.video.subtitle import generate_subtitles
 
 from ._compose_shots import compose_shots, _hash_file
@@ -100,15 +100,16 @@ def subtitle_plain_text(text) -> str:
     return str(text).strip()
 
 
-def _sticker_overlays(names: list[str] | tuple[str, ...] | None, cache_root: Path, height: int) -> list[dict]:
+def _sticker_overlays(names: list[str] | tuple[str, ...] | None, cache_root: Path,
+                      width: int, height: int, tts_path: str | Path) -> list[dict]:
     overlays: list[dict] = []
-    for index, name in enumerate(names or ()):
+    for name in names or ():
         sticker = str(name or "").strip()
         if not sticker:
             continue
-        if sticker != "rec":
+        if sticker != "brand_footer":
             raise InvalidParameterError("stickers", f"财经工作流不支持贴纸 {sticker!r}")
-        overlays.append(generate_rec_sticker(cache_root / f"sticker-{index:02d}-{sticker}.mov", height))
+        overlays.append(generate_brand_footer(cache_root, width, height, tts_path))
     return overlays
 
 
@@ -155,7 +156,7 @@ def compose_finance_video(
     compose_seconds = time.monotonic() - started
     width, height = parse_size(size)
     cues = _subtitle_cues(shots, composed["shots"])
-    overlays = _sticker_overlays(stickers, cache_root, height)
+    overlays = _sticker_overlays(stickers, cache_root, width, height, tts_path)
     ass_path = None
     fontsdir = None
     if cues:
