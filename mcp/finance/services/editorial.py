@@ -43,8 +43,9 @@ def validate_editorial(source_text: str, editorial: dict, caption: str = "", pre
         raise WorkflowStepError("原作品没有可用标题")
     if title and title != original_title:
         raise WorkflowStepError("整理稿须沿用原作品标题")
-    if short_title not in original_title or not min(6, len(original_title)) <= len(short_title) <= 16:
-        raise WorkflowStepError("短标题须从原标题连续截取 6～16 字，不足 6 字时沿用全题")
+    if not isinstance(short_title, str) or not re.fullmatch(r"[^\r\n|]{6,16}", short_title.strip()):
+        raise WorkflowStepError("短标题须用一行 6～16 个字符概括原标题")
+    short_title = short_title.strip()
     metadata = {"title": original_title, "short_title": short_title}
     storyboard = str(editorial.get("storyboard") or "").strip()
     shots = [row for row in storyboard.splitlines() if row.strip()]

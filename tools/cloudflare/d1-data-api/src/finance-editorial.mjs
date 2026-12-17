@@ -12,10 +12,9 @@ function editorialRecord(record, source, caption) {
   if (!/^\d+$/.test(record.aweme_id)) throw new Error('整理稿必须使用抖音作品标识');
   const title = caption.replace(/(?:#[^#\s]+\s*)+$/u, '').trim();
   if (title === '无文案' || draft.title !== title) throw new Error('整理稿须沿用原作品标题');
-  const length = [...title].length;
-  const shortLength = [...draft.short_title].length;
-  if (!title.includes(draft.short_title) || shortLength < Math.min(6, length) || shortLength > 16) {
-    throw new Error('短标题须从原标题连续截取 6～16 字，不足 6 字时沿用全题');
+  const shortLength = [...draft.short_title.trim()].length;
+  if (/[\r\n|]/.test(draft.short_title.trim()) || shortLength < 6 || shortLength > 16) {
+    throw new Error('短标题须用一行 6～16 个字符概括原标题');
   }
   const shots = (draft.storyboard || '').split(/\r?\n/).filter(row => row.trim());
   if (shots.length !== draft.article.split(/\r?\n/).filter(row => row.trim()).length ||
