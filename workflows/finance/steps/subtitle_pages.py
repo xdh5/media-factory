@@ -38,30 +38,41 @@ def _clean_edges(text: str) -> str:
     return text
 
 
-def _subtitle_boundaries(text: str) -> tuple[list[int], set[int]]:
-    """返回正文标点位置和不可分页的位置。"""
+def _scan_subtitle(text: str) -> tuple[list[int], list[tuple[int, int]]]:
+    """识别正文标点和成对符号的起止位置。"""
     protected = {index for match in re.finditer(
         r'https?://\S+|[A-Za-z0-9]+(?:[.:/@_-][A-Za-z0-9]+)+|\d{1,3}(?:,\d{3})+(?!\d)', text
     ) for index in range(match.start(), match.end())}
     stack = []
     punctuation = []
-    locked = set()
+    pairs = []
     for index, char in enumerate(text):
-        if stack:
-            locked.add(index)
         if index in protected or (
             char in {"'", '’', '＇'} and 0 < index < len(text) - 1
             and text[index - 1].isascii() and text[index - 1].isalnum()
             and text[index + 1].isascii() and text[index + 1].isalnum()
         ):
             continue
-        if stack and char == stack[-1]:
-            stack.pop()
+        if stack and char == stack[-1][0]:
+            _, left = stack.pop()
+            pairs.append((left, index))
         elif char in _PAIRS and _PAIRS[char] in text[index + 1:]:
-            stack.append(_PAIRS[char])
+            stack.append((_PAIRS[char], index))
         elif not stack and unicodedata.category(char).startswith('P') and char != '、':
             punctuation.append(index)
-    return punctuation, locked
+    return punctuation, pairs
+
+
+def _subtitle_text_and_boundaries(text: str) -> tuple[str, list[int], set[int]]:
+    """只从字幕中去掉超长成对内容的外侧符号。"""
+    punctuation, pairs = _scan_subtitle(text)
+    removed = {edge for left, right in pairs if right - left + 1 > SUBTITLE_PAGE_LENGTH
+               for edge in (left, right)}
+    if removed:
+        text = ''.join(char for i, char in enumerate(text) if i not in removed)
+        punctuation, pairs = _scan_subtitle(text)
+    locked = {index for left, right in pairs for index in range(left + 1, right + 1)}
+    return text, punctuation, locked
 
 
 def _sentence_spans(text: str, punctuation: list[int]) -> list[tuple[int, int]]:
@@ -98,16 +109,15 @@ def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
     if not isinstance(pages, dict):
         raise WorkflowStepError("subtitle_pages 须为按正文行号索引的对象")
     for index, line in enumerate(lines, 1):
-        text = line.strip()
-        punctuation, locked = _subtitle_boundaries(text)
+        text, punctuation, locked = _subtitle_text_and_boundaries(line.strip())
         if not _valid_pages(text, pages.get(str(index), [text]), punctuation, locked):
-            raise WorkflowStepError(f"正文第{index}行请重新填写字幕分屏。正文分隔标点后换屏，顿号和成对符号内的标点除外，每屏最多15字符，拼接后须与原文一致")
+            raise WorkflowStepError(f"正文第{index}行请重新填写字幕分屏。按分隔标点换屏，超长成对内容只去掉两边的符号，每屏最多15字符")
 
 
 def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | None = None) -> list[dict]:
     """按定稿语义分屏分配时间，未标注的旧稿按标点和词边界拆分。"""
     pages = []
-    punctuation, locked = _subtitle_boundaries(text)
+    text, punctuation, locked = _subtitle_text_and_boundaries(text)
     if parts and _valid_pages(text, parts, punctuation, locked):
         cursor = 0
         for part in parts:
@@ -138,8 +148,6 @@ def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | No
                     cut = min(cursor + SUBTITLE_PAGE_LENGTH, len(value))
                     while cut > cursor and left + cut in locked:
                         cut -= 1
-                    if cut == cursor:
-                        raise WorkflowStepError("一组引号、书名号或括号内的文字超过15字符，请先核对原稿和字幕分屏")
             displayed = _clean_edges(value[cursor:cut])
             if displayed:
                 pages.append({'text': displayed, 'start': start + (end - start) * (left + cursor) / len(text),
