@@ -10,30 +10,67 @@ from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.parameters import SUBTITLE_PAGE_LENGTH
 
 
+_PAIRS = {'“': '”', '‘': '’', '「': '」', '『': '』', '（': '）', '(': ')', '《': '》', '〈': '〉', '"': '"'}
+_PAIR_SYMBOLS = set(_PAIRS) | set(_PAIRS.values())
+_COMMAS = {'，', ','}
+
+
 def _clean_edges(text: str) -> str:
-    while text and (text[0].isspace() or unicodedata.category(text[0]).startswith('P')):
+    while text and (text[0].isspace() or (
+        unicodedata.category(text[0]).startswith('P') and text[0] not in _PAIR_SYMBOLS
+    )):
         text = text[1:]
-    while text and (text[-1].isspace() or unicodedata.category(text[-1]).startswith('P')):
+    while text and (text[-1].isspace() or (
+        unicodedata.category(text[-1]).startswith('P') and text[-1] not in _PAIR_SYMBOLS
+    )):
         text = text[:-1]
     return text
 
 
-def _sentence_spans(text: str) -> list[tuple[int, int]]:
-    pairs = {'“': '”', '‘': '’', '「': '」', '『': '』', '（': '）', '(': ')', '《': '》', '【': '】', '"': '"'}
-    protected = {index for match in re.finditer(r'https?://\S+|[A-Za-z0-9]+(?:[.:/@_-][A-Za-z0-9]+)+', text) for index in range(match.start(), match.end())}
+def _subtitle_boundaries(text: str) -> tuple[list[int], set[int]]:
+    """返回正文标点位置和不可分页的位置。"""
+    protected = {index for match in re.finditer(
+        r'https?://\S+|[A-Za-z0-9]+(?:[.:/@_-][A-Za-z0-9]+)+|\d{1,3}(?:,\d{3})+(?!\d)', text
+    ) for index in range(match.start(), match.end())}
     stack = []
-    spans = []
-    start = 0
+    punctuation = []
+    locked = set()
     for index, char in enumerate(text):
+        if stack:
+            locked.add(index)
         if stack and char == stack[-1]:
             stack.pop()
-        elif char in pairs and pairs[char] in text[index + 1:]:
-            stack.append(pairs[char])
+        elif char in _PAIRS and _PAIRS[char] in text[index + 1:]:
+            stack.append(_PAIRS[char])
         elif not stack and index not in protected and unicodedata.category(char).startswith('P') and char != '、':
-            spans.append((start, index))
-            start = index + 1
+            punctuation.append(index)
+    return punctuation, locked
+
+
+def _sentence_spans(text: str, punctuation: list[int]) -> list[tuple[int, int]]:
+    spans = []
+    start = 0
+    for index in punctuation:
+        spans.append((start, index))
+        start = index + 1
     spans.append((start, len(text)))
     return spans
+
+
+def _valid_pages(text: str, parts: list[str], punctuation: list[int], locked: set[int]) -> bool:
+    if (not isinstance(parts, list) or not all(isinstance(part, str) and
+            0 < len(_clean_edges(part)) <= SUBTITLE_PAGE_LENGTH for part in parts)
+            or "".join(parts) != text):
+        return False
+    offset = 0
+    breaks = set()
+    for part in parts[:-1]:
+        offset += len(part)
+        breaks.add(offset)
+    return not breaks & locked and all(
+        index + 1 in breaks for index in punctuation if text[index] in _COMMAS
+        and _clean_edges(text[:index]) and _clean_edges(text[index + 1:])
+    )
 
 
 def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
@@ -42,20 +79,17 @@ def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
         raise WorkflowStepError("subtitle_pages 须为按正文行号索引的对象")
     for index, line in enumerate(lines, 1):
         text = line.strip().replace("【", "").replace("】", "")
-        parts = pages.get(str(index))
-        if parts is None and len(_clean_edges(text)) <= SUBTITLE_PAGE_LENGTH:
-            continue
-        if (not isinstance(parts, list) or not all(isinstance(p, str) and
-                0 < len(_clean_edges(p)) <= SUBTITLE_PAGE_LENGTH for p in parts)
-                or "".join(parts) != text):
-            raise WorkflowStepError(f"正文第{index}行请按语义填写 subtitle_pages，每屏最多15字，拼接后须与原文一致")
+        punctuation, locked = _subtitle_boundaries(text)
+        if not _valid_pages(text, pages.get(str(index), [text]), punctuation, locked):
+            raise WorkflowStepError(f"正文第{index}行请重新填写字幕分屏。正文逗号后换屏，成对符号须在同一屏，每屏最多15字符，拼接后须与原文一致")
 
 
 def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | None = None) -> list[dict]:
     """按定稿语义分屏分配时间，未标注的旧稿按标点和词边界拆分。"""
     text = text.replace('【', '').replace('】', '')
     pages = []
-    if parts:
+    punctuation, locked = _subtitle_boundaries(text)
+    if parts and _valid_pages(text, parts, punctuation, locked):
         cursor = 0
         for part in parts:
             left = cursor
@@ -63,7 +97,7 @@ def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | No
             pages.append({"text": _clean_edges(part), "start": start + (end - start) * left / len(text),
                           "end": start + (end - start) * cursor / len(text)})
         return pages
-    for left, right in _sentence_spans(text):
+    for left, right in _sentence_spans(text, punctuation):
         value = text[left:right]
         boundaries = {0, len(value)}
         offset = 0
@@ -77,8 +111,16 @@ def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | No
                 cut = len(value)
             else:
                 target = remaining / math.ceil(remaining / SUBTITLE_PAGE_LENGTH)
-                candidates = [point for point in boundaries if cursor < point <= cursor + SUBTITLE_PAGE_LENGTH and _clean_edges(value[cursor:point])]
-                cut = min(candidates, key=lambda point: abs(point - cursor - target)) if candidates else cursor + SUBTITLE_PAGE_LENGTH
+                candidates = [point for point in boundaries if cursor < point <= cursor + SUBTITLE_PAGE_LENGTH
+                              and left + point not in locked and _clean_edges(value[cursor:point])]
+                if candidates:
+                    cut = min(candidates, key=lambda point: abs(point - cursor - target))
+                else:
+                    cut = min(cursor + SUBTITLE_PAGE_LENGTH, len(value))
+                    while cut > cursor and left + cut in locked:
+                        cut -= 1
+                    if cut == cursor:
+                        raise WorkflowStepError("一组引号、书名号或括号内的文字超过15字符，请先核对原稿和字幕分屏")
             displayed = _clean_edges(value[cursor:cut])
             if displayed:
                 pages.append({'text': displayed, 'start': start + (end - start) * (left + cursor) / len(text),
