@@ -95,24 +95,32 @@ def generate_brand_footer(directory: Path, width: int, height: int, tts_path: st
                   fill="white", width=round(4 * scale))
     draw.text((width / 2, middle), "大鹅说", font=brand, anchor="mm",
               fill="white", stroke_width=round(2 * scale))
-    strip_path = directory / "brand-strip.png"
-    strip.save(strip_path)
 
     # 每帧取一段单声道样本，用近邻放大保留颗粒。音量增益仅用于绘制波形。
     samples = round(width * 0.39 / 3)
     wave_height = round(36 * scale)
+    wave_width = samples * 3
+    baseline_left = (width - wave_width) // 2
+    baseline_top = wave_height * 3 // 2
+    decoration = Image.new("RGBA", (width, footer_height))
+    decoration.paste(strip, (0, footer_height - strip_height))
+    ImageDraw.Draw(decoration).rectangle(
+        (baseline_left, baseline_top, baseline_left + wave_width - 1, baseline_top + 1),
+        fill=(255, 255, 255, 191),
+    )
+    decoration_path = directory / "brand-footer-decoration.png"
+    decoration.save(decoration_path)
+
     destination = directory / "brand-footer.mov"
     filters = (
         f"[0:a]aformat=channel_layouts=mono,aresample={samples * 3 * 30},volume=0.8,"
         f"showwaves=s={samples}x{wave_height}:mode=point:n=3:colors=white:draw=full,"
         f"format=rgba,scale=iw*3:ih*3:flags=neighbor,"
-        f"pad={width}:{footer_height}:(ow-iw)/2:0:color=black@0,"
-        f"drawbox=x=(iw-{samples * 3})/2:y={wave_height * 3 // 2}:w={samples * 3}:h=2:"
-        "color=white@0.75:t=fill:replace=1[wave];"
-        "[wave][1:v]overlay=0:H-h:format=rgb,format=argb[out]"
+        f"pad={width}:{footer_height}:(ow-iw)/2:0:color=black@0[wave];"
+        "[wave][1:v]overlay=format=rgb,format=argb[out]"
     )
     subprocess.run([
-        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(tts_path), "-i", str(strip_path),
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(tts_path), "-i", str(decoration_path),
         "-filter_complex", filters, "-map", "[out]", "-an", "-c:v", "qtrle", str(destination),
     ], check=True)
     return {"output_path": str(destination), "x": 0, "y": height - footer_height, "loop": False}
