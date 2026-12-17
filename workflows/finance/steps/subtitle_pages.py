@@ -5,17 +5,24 @@ import re
 import unicodedata
 
 import jieba
+from fontTools.unicodedata.Mirrored import MIRRORED
 
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.parameters import SUBTITLE_PAGE_LENGTH
 
 
+# 使用 Unicode 镜像表中的括号配对，再补充引号和竖排形式。
 _PAIRS = {
-    '“': '”', '‘': '’', '「': '」', '『': '』', '"': '"',
-    '《': '》', '〈': '〉',
-    '（': '）', '(': ')', '{': '}', '｛': '｝',
-    '[': ']', '［': '］', '〔': '〕', '〖': '〗', '〘': '〙', '〚': '〛',
+    chr(left): chr(right)
+    for left, right in MIRRORED.items()
+    if unicodedata.category(chr(left)) == 'Ps' and unicodedata.category(chr(right)) == 'Pe'
 }
+_PAIRS.update({
+    '“': '”', '‘': '’', '«': '»', '‹': '›', '„': '“', '‚': '‘', '〝': '〞',
+    '"': '"', "'": "'", '＂': '＂', '＇': '＇',
+    '︵': '︶', '︷': '︸', '︹': '︺', '︻': '︼', '︽': '︾', '︿': '﹀',
+    '﹁': '﹂', '﹃': '﹄', '﹇': '﹈',
+})
 _PAIR_SYMBOLS = set(_PAIRS) | set(_PAIRS.values())
 _COMMAS = {'，', ','}
 
@@ -43,11 +50,17 @@ def _subtitle_boundaries(text: str) -> tuple[list[int], set[int]]:
     for index, char in enumerate(text):
         if stack:
             locked.add(index)
+        if index in protected or (
+            char in {"'", '’', '＇'} and 0 < index < len(text) - 1
+            and text[index - 1].isascii() and text[index - 1].isalnum()
+            and text[index + 1].isascii() and text[index + 1].isalnum()
+        ):
+            continue
         if stack and char == stack[-1]:
             stack.pop()
         elif char in _PAIRS and _PAIRS[char] in text[index + 1:]:
             stack.append(_PAIRS[char])
-        elif not stack and index not in protected and unicodedata.category(char).startswith('P') and char != '、':
+        elif not stack and unicodedata.category(char).startswith('P') and char != '、':
             punctuation.append(index)
     return punctuation, locked
 
@@ -83,7 +96,7 @@ def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
     if not isinstance(pages, dict):
         raise WorkflowStepError("subtitle_pages 须为按正文行号索引的对象")
     for index, line in enumerate(lines, 1):
-        text = line.strip().replace("【", "").replace("】", "")
+        text = line.strip()
         punctuation, locked = _subtitle_boundaries(text)
         if not _valid_pages(text, pages.get(str(index), [text]), punctuation, locked):
             raise WorkflowStepError(f"正文第{index}行请重新填写字幕分屏。正文逗号后换屏，成对符号须在同一屏，每屏最多15字符，拼接后须与原文一致")
@@ -91,7 +104,6 @@ def validate_subtitle_pages(lines: list[str], pages: dict) -> None:
 
 def paginate_subtitle(text: str, start: float, end: float, parts: list[str] | None = None) -> list[dict]:
     """按定稿语义分屏分配时间，未标注的旧稿按标点和词边界拆分。"""
-    text = text.replace('【', '').replace('】', '')
     pages = []
     punctuation, locked = _subtitle_boundaries(text)
     if parts and _valid_pages(text, parts, punctuation, locked):

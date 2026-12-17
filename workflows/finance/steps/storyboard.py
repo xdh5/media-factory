@@ -22,8 +22,8 @@ def _without_emphasis_marks(text: str) -> str:
 
 
 def display_subtitle_text(text: str) -> str:
-    """去掉重点括号和句尾标点，保留句子中间的标点。"""
-    cleaned = _without_emphasis_marks(text)
+    """去掉普通句尾标点，保留成对符号。"""
+    cleaned = str(text or "").strip()
     return _TRAILING_PUNCTUATION.sub("", cleaned).rstrip()
 
 
