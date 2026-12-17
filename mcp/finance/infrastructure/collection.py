@@ -40,26 +40,6 @@ def get_source_script_stats(
     return payload
 
 
-def list_saved_shot_images() -> list[dict]:
-    """返回已入库的财经镜头图。"""
-    payload = _request("GET", "/v1/finance-generated-images")
-    if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
-        raise DatabaseRequestError("财经镜头图接口缺少 records 数组")
-    return payload["records"]
-
-
-def save_shot_images(records: list[dict]) -> dict:
-    """把生成好的财经镜头图写入图库。"""
-    payload = _request(
-        "POST",
-        "/v1/finance-generated-images/commit",
-        body={"records": records},
-    )
-    if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
-        raise DatabaseRequestError("财经镜头图写入接口缺少 records 数组")
-    return payload
-
-
 def list_used_editorial_drafts(run_ids: list[str]) -> list[dict]:
     """按生产批次读取已使用的财经定稿。"""
     payload = _request(

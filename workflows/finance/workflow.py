@@ -13,7 +13,6 @@ from .steps.storyboard import prepare_storyboard
 from .steps.materials import prepare_shot_materials
 from .steps.compose import _finish_video_and_commit_source_usage
 from .steps.delivery import upload_finance_assets_to_r2
-from .infrastructure.storyboard_images import restore_storyboard_images
 from .infrastructure.tasks import state_path_for, read_state, save_state, get_production
 from .infrastructure.reservations import _release_on_failure, _return_failed_source, _renew_source
 from .parameters import normalize_publish_date
@@ -32,17 +31,14 @@ def _submit_production(state_path: Path, state: dict, production_source: str) ->
     def work(progress=None):
         current = read_state(state["workflow_id"])
         draft = json.loads(Path(current["draft_path"]).read_text(encoding="utf-8"))
-        image_root = state_path.parent / "generated-images"
-        image_root.mkdir(parents=True, exist_ok=True)
-        if progress:
-            progress("从 R2 下载定稿分镜图片")
-        restored = restore_storyboard_images(draft["source_aweme_id"], draft["storyboard"], image_root)
+        if draft.get("source_kind") != "rewrite":
+            raise WorkflowStepError("财经视频只使用整理稿")
         if progress:
             progress("准备配音和分镜时间轴")
         current["stage"] = "preparing"
         save_state(state_path, current)
         prepare_storyboard(current["draft_path"], tts_config=config["tts_config"])
-        materials = prepare_shot_materials(current["draft_path"], restored, progress)
+        materials = prepare_shot_materials(current["draft_path"], progress)
         current.update({"material_manifest_path": materials["manifest_path"], "stage": "rendering"})
         save_state(state_path, current)
         result = _finish_video_and_commit_source_usage(current["draft_path"],
@@ -113,13 +109,13 @@ async def _wait_phase(workflow_id: str) -> dict:
 
 async def run(publish_date: str, content_part: int = 1, *,
               production_source: str = "local_mcp", aweme_id: str = "") -> ProductionResult:
-    """读取定稿与分镜，优先使用已有图片，缺图时下载 Pexels 视频并完成合成与交付。
+    """读取定稿与分镜，按搜索词下载 Pexels 视频并完成合成与交付。
 
     Args:
         publish_date: 北京时间计划日期，格式为 YYYY-MM-DD。
         content_part: 同一天第几条内容，从 1 开始。
         production_source: 生产来源，local_mcp 或 github_workflow。
-        aweme_id: 指定原稿作品编号，留空时领取可用稿件。
+        aweme_id: 指定原稿作品编号，留空时领取已备齐两张封面的整理稿。
 
     Returns:
         制作结果、远端资产地址和已登记的成片记录。

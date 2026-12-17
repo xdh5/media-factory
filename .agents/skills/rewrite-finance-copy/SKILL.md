@@ -22,7 +22,7 @@ description: 财经原稿整理。从作者库各账号的最新抖音作品中�
 
 ## 整理与交付
 
-按整理提示词清理推广内容，保留原稿的措辞、人物、事实归属和自然段。核对正文是否遗漏有效内容或残留推广。无需检索热点、读取作者风格或执行原创顺稿检查。
+按整理提示词清理推广内容，保留原稿的措辞、人物、事实归属和自然段。核对正文是否遗漏有效内容或残留推广。
 
 只要稿件时交付正文。完整预制交付以下内容。
 
@@ -31,7 +31,7 @@ description: 财经原稿整理。从作者库各账号的最新抖音作品中�
 3. [文字分镜与字幕分屏](../../../mcp/finance/prompts/editorial-storyboard.md)。每个非空行对应一条 `画面描述|搜索关键词`，搜索关键词用 2～5 个英文单词。超过 15 字的台词由宿主按语义拆屏，另存到定稿的 `subtitle_pages`，不增加镜头。只交付文字，不生成或上传分镜图。
 4. [两张封面](../../../mcp/finance/prompts/rewrite-cover-image.md)。定稿保存后调用 `finance_manage_cover`，查看并使用任务返回的[写实摄影样图](../../../mcp/finance/resources/rewrite-cover-style-reference.png)。中上部用白色超大字展示短标题，下方用金黄色大字展示完整原标题。只生成、检查并提交 3:4 竖版（portrait）和 4:3 横版（landscape）。
 
-不生成标签、摘要、YouTube 文案、短视频选段、头条号文章或微头条。预制在两张封面登记后结束。用户另行要求制作长视频时，用原作品编号调用 `finance_start_production`，缺图镜头由工作流按搜索词下载 Pexels 实拍视频。用户要求暂不保存时只展示结果，不入库、不上传。
+不生成标签、摘要、YouTube 文案、短视频选段、头条号文章或微头条。预制在两张封面登记后结束。用户另行要求制作长视频时，用原作品编号调用 `finance_start_production`，工作流逐镜按搜索词下载 Pexels 实拍视频。用户要求暂不保存时只展示结果，不入库、不上传。
 
 需要入库时，先用抖音研究 MCP 的 `analysis_save_rewrite_source` 提交入选的 `candidate`、`transcript_raw` 和 `transcript_corrected`。只登记入选作品。若返回 `duplicate_count` 非零，跳过重复作品，不覆盖旧稿。用户要求仅展示时不登记。
 

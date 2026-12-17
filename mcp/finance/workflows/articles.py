@@ -3,10 +3,9 @@ from __future__ import annotations
 
 from media_factory_mcp.finance.infrastructure.collection import get_source_script_stats
 from tools.cloudflare.database.production_records import list_production_outputs
-from workflows.finance.steps.drafts import finance_get_automation_plan
+from workflows.finance.steps.drafts import finance_get_automation_plan as finance_get_automation_plan
 from tools.cloudflare.database.topic_history import list_recent_topics as get_topic
 from workflows.finance.parameters import MCP_ID, SOURCE_COLLECTION_CODE, SOURCE_RESERVATION_MINUTES, TOPIC_DEDUPLICATION_DAYS
-from workflows.finance.steps.drafts import save_draft
 from .common import _map_error
 
 

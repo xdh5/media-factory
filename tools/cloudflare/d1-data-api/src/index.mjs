@@ -3,11 +3,11 @@ import { handleDashboard } from "./dashboard.mjs";
 import { handleAuthorStyles } from './finance-author-styles.mjs';
 import { cleanupExpiredScriptReservations, releaseScriptReservation, renewScriptReservation } from './finance-script-reservations.mjs';
 import { listPublicationRecords, deletePublicationRecords, listPublishingAccountGroups, commitPublicationRecords, listProductionOutputs, deleteProductionOutputs, commitProductionOutputs } from "./publication-records.mjs";
-import { listFinanceGeneratedImages, commitFinanceGeneratedImages, listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch } from "./finance-data.mjs";
+import { listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch } from "./finance-data.mjs";
 import { validateWordEntries, commitLanguageLearningPack, claimLanguageLearningPack, releaseLanguageLearningPack, listRecentWords, validateAndRecordWords, listLanguageLearningPackTopics } from "./language-learning-data.mjs";
 
 import { listFinanceEditorialDrafts, commitFinanceEditorialDrafts, listUsedFinanceEditorialDrafts } from "./finance-editorial.mjs";
-import { listStoryboardImages, saveStoryboardImages, bindStoryboardImages, cleanupStoryboardImages, savePublicationTargets } from "./finance-storyboard-images.mjs";
+import { cleanupStoryboardImages, savePublicationTargets } from "./finance-storyboard-images.mjs";
 
 const ACTIVE_STATUSES = ["reserved", "completed", "published", "used"];
 function isAuthorized(request, env) {
@@ -295,9 +295,6 @@ export default {
     try {
       const authorStyles = await handleAuthorStyles(request, env, url);
       if (authorStyles) return authorStyles;
-      if (url.pathname === "/v1/finance-storyboard-images" && request.method === "GET") return await listStoryboardImages(request, env);
-      if (url.pathname === "/v1/finance-storyboard-images" && request.method === "POST") return await saveStoryboardImages(request, env);
-      if (url.pathname === "/v1/finance-storyboard-images/bind" && request.method === "POST") return await bindStoryboardImages(request, env);
       if (url.pathname === "/v1/finance-storyboard-images/cleanup" && request.method === "POST") return await cleanupStoryboardImages(request, env);
       if (url.pathname === "/v1/production-publication-targets" && request.method === "POST") return await savePublicationTargets(request, env);
       if (request.method === "GET" && url.pathname === "/v1/topics") return await listTopics(request, env);
@@ -309,8 +306,6 @@ export default {
       if (request.method === "POST" && url.pathname === "/v1/language-learning-packs/commit") return await commitLanguageLearningPack(request, env);
       if (request.method === "POST" && url.pathname === "/v1/language-learning-packs/claim") return await claimLanguageLearningPack(request, env);
       if (request.method === "POST" && url.pathname === "/v1/language-learning-packs/release") return await releaseLanguageLearningPack(request, env);
-      if (request.method === "GET" && url.pathname === "/v1/finance-generated-images") return await listFinanceGeneratedImages(request, env);
-      if (request.method === "POST" && url.pathname === "/v1/finance-generated-images/commit") return await commitFinanceGeneratedImages(request, env);
       if (request.method === "GET" && url.pathname === "/v1/scenario-quiz-questions") return await listScenarioQuizQuestions(request, env);
       if (request.method === "POST" && url.pathname === "/v1/scenario-quiz-questions/commit") return await commitScenarioQuizQuestion(request, env);
       if (request.method === "GET" && url.pathname === "/v1/publication-records") return await listPublicationRecords(request, env);

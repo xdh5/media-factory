@@ -3,14 +3,15 @@
 import json
 
 from workflows.finance.parameters import CONTENT_KIND, DRAFT_FILE_NAME, MCP_ID, production_dirs
-from .drafts import list_editorial_drafts
+from workflows.finance.errors.exceptions import WorkflowStepError
 
 
 def prepare_source_draft(state: dict, date: str, content_part: int) -> dict:
     """直接使用领取稿件的定稿，保存制作所需的目录和占用信息。"""
     source, reservation = state["source"], state["reservation"]
-    editorial = next(row["editorial"] for row in list_editorial_drafts(False)["records"]
-                     if row["aweme_id"] == source["aweme_id"])
+    editorial = source["editorial"]
+    if editorial.get("source_kind") != "rewrite":
+        raise WorkflowStepError("财经视频只使用整理稿")
     run_id = state["run_id"]
     cache_root, output_root = production_dirs(run_id, content_part)
     cache_root.mkdir(parents=True, exist_ok=True)

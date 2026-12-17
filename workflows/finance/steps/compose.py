@@ -13,7 +13,6 @@ from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.infrastructure.scripts import mark_source_script_used
 from workflows.finance.infrastructure.video_composer import (
     compose_finance_video,
-    safe_filename,
 )
 from workflows.finance.infrastructure.video_composer._defaults import (
     DEFAULT_SUBTITLE_POSITION,
@@ -36,8 +35,6 @@ from workflows.finance.steps.video_effects import (
     _with_display_text,
 )
 
-from .toutiao_assets import prepare_toutiao_assets
-from .youtube_short import produce_youtube_short
 
 
 def _production_config(config: dict) -> dict:
@@ -94,14 +91,7 @@ def finish_finance_video(
     content_part = int(draft.get("content_part") or 1)
     run_id = str(draft["run_id"])
     article = str(draft["article"])
-    rewrite = draft.get("source_kind") == "rewrite"
-    metadata = {"title": draft["title"], "short_title": draft["short_title"]}
-    if rewrite:
-        metadata["source_kind"] = "rewrite"
-    else:
-        metadata.update({key: draft[key] for key in ("youtube_short_selection", "youtube_description",
-                                                     "youtube_hashtags", "hashtags", "cover_lines", "cover_highlights")})
-        metadata["micro_summary"] = str(draft.get("micro_summary") or "")
+    metadata = {"title": draft["title"], "short_title": draft["short_title"], "source_kind": "rewrite"}
     cache_root = Path(draft["cache_dir"]).resolve()
     output_root = Path(draft["output_dir"]).resolve()
     cache_root.mkdir(parents=True, exist_ok=True)
@@ -126,8 +116,6 @@ def finish_finance_video(
     )
     cover = restore_cover_image(draft["cover_images"]["landscape"], output_root / "cover.png")
     portrait_cover = restore_cover_image(draft["cover_images"]["portrait"], output_root / "cover-portrait.png")
-    if not rewrite:
-        widescreen_cover = restore_cover_image(draft["cover_images"]["widescreen"], output_root / "cover-widescreen.png")
 
     forced = set(force_shot_ids or [])
     unknown_forced = forced.difference(shot["id"] for shot in shots)
@@ -137,7 +125,7 @@ def finish_finance_video(
     segment_dir.mkdir(parents=True, exist_ok=True)
     first_shot = shots[0]
     opening_sfx = []
-    if "image_path" in first_shot or settings["intro"] == "slide_in_shutter":
+    if settings["intro"] == "slide_in_shutter":
         first_segment = segment_dir / f"{first_shot['id']}.mp4"
         first_shot["cache_hit"], opening_sfx = _render_first_shot_cached(
             settings["intro"], settings["intro_sfx_path"], shots, first_shot,
@@ -150,13 +138,11 @@ def finish_finance_video(
             "subtitle": shot["subtitle"],
             "subtitle_lines": shot.get("subtitle_lines") or [],
             "segment_path": shot.get("segment_path"),
-            "image_path": shot.get("image_path"),
-            "motion": shot.get("motion"),
             "duration": shot["duration"],
         }
         for shot in shots
     ]
-    filename = f"finance-{draft['source_aweme_id']}" if rewrite else safe_filename(metadata["title"])
+    filename = f"finance-{draft['source_aweme_id']}"
     try:
         final_result = compose_finance_video(
             _with_display_text(video_shots, draft.get("subtitle_pages")),
@@ -192,15 +178,14 @@ def finish_finance_video(
             "content_kind": content_kind,
             "content_part": content_part,
             "title": metadata["title"],
-            "hashtags": " ".join(f"#{str(tag).lstrip('#')}" for tag in metadata.get("hashtags", [])),
+            "hashtags": "",
             "source": "local_mcp",
             "local_path": str(final_path),
             "r2_url": None,
             "r2_expires_at": None,
         }])
 
-    topics = " ".join(f"#{tag.lstrip('#')}" for tag in metadata.get("hashtags", []))
-    publish_copy = f"{metadata['short_title']} {topics}".rstrip()
+    publish_copy = metadata["short_title"]
     title_path = output_root / "title.txt"
     short_title_path = output_root / "short-title.txt"
     publish_copy_path = output_root / "publish-copy.txt"
@@ -215,7 +200,6 @@ def finish_finance_video(
         "status": "produced",
         "line": MCP_ID,
         "content_kind": content_kind,
-        "intro_image_path": first_shot.get("image_path"),
         "topic": record["topic"],
         "run_id": run_id,
         "content_part": content_part,
@@ -244,11 +228,6 @@ def finish_finance_video(
         "topic_commit": topic_commit,
         "shots": shots,
     }
-    if not rewrite:
-        manifest["widescreen_cover_path"] = widescreen_cover["output_path"]
-        manifest["youtube_title"] = f"{metadata['title']} {topics}"
-        manifest.update(prepare_toutiao_assets(manifest))
-        manifest.update(produce_youtube_short(manifest))
     manifest_path = cache_root / "manifest.json"
     manifest["manifest_path"] = str(manifest_path)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

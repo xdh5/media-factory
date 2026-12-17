@@ -27,20 +27,9 @@ VIDEO_SIZE = "1920x1080"
 VIDEO_RADIO = "16:9"
 # 仅用于 Pexels 实拍镜头，0 保留原画面，1 使用完整磨砂效果。
 PEXELS_FROST_OPACITY = 0.05
-# 缩放变化 10%，平移使用 12% 放大的完整裁切余量。
-IMAGE_MOTION_EFFECTS = (
-    {"name": "缓慢放大", "zoom_from": 1.00, "zoom_to": 1.10},
-    {"name": "缓慢缩小", "zoom_from": 1.10, "zoom_to": 1.00},
-    {"name": "从上向下", "zoom_from": 1.12, "zoom_to": 1.12, "pan_from_y": 0.0, "pan_to_y": 1.0},
-    {"name": "从下向上", "zoom_from": 1.12, "zoom_to": 1.12, "pan_from_y": 1.0, "pan_to_y": 0.0},
-)
 CONTENT_KIND = "finance"
 AUTOMATION_DAILY_OUTPUT_COUNT = 1
 
-# 正文在两类必做改动（品牌替换、连载指涉改写）之外允许措辞级改写。
-# 原稿入库前已补标点并修正错别字，制作时视为文字和标点正确。
-# 但大结构与信息量必须与原稿一致；
-# 正文每行对应一个分镜，字幕显示层按词边界换行。
 ARTICLE_MAX_LINE_LENGTH = 60
 SUBTITLE_PAGE_LENGTH = 15
 

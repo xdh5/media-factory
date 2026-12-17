@@ -1,47 +1,6 @@
 import { cleanupExpiredScriptReservations } from './finance-script-reservations.mjs';
 import { jsonResponse, errorResponse, requiredText, positiveInteger, optionalText } from "./api-common.mjs";
 
-async function listFinanceGeneratedImages(request, env) {
-  const result = await env.DB.prepare(
-    "SELECT id, caption, image_path FROM finance_generated_images ORDER BY id",
-  ).all();
-  return jsonResponse({ records: result.results || [] });
-}
-
-async function commitFinanceGeneratedImages(request, env) {
-  const body = await request.json();
-  const records = body.records;
-  if (!Array.isArray(records) || records.length < 1 || records.length > 100) {
-    throw new Error("records 必须是包含 1 到 100 条图片记录的数组");
-  }
-  const now = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const saved = [];
-  for (const item of records) {
-    if (!item || typeof item !== "object") throw new Error("每条图片记录都必须是对象");
-    const caption = requiredText(item.caption, "caption", 4000);
-    const imagePath = requiredText(item.image_path, "image_path", 1000);
-    const pathMatch = imagePath.match(/^data\/image_library_finance\/([1-9]\d*)\.png$/);
-    if (!pathMatch) {
-      throw new Error(`image_path 格式不正确：${imagePath}`);
-    }
-    const imageId = Number(pathMatch[1]);
-    const occupied = await env.DB.prepare(
-      "SELECT id, image_path FROM finance_generated_images WHERE id = ? OR image_path = ? LIMIT 1",
-    ).bind(imageId, imagePath).first();
-    if (occupied && (Number(occupied.id) !== imageId || String(occupied.image_path) !== imagePath)) {
-      throw new Error(`图片编号 ${imageId} 已被其它路径占用，不能写入 ${imagePath}`);
-    }
-    const row = await env.DB.prepare(
-      `INSERT INTO finance_generated_images(id, line, caption, image_path, created_at, updated_at)
-       VALUES (?, 'finance_generated', ?, ?, ?, ?)
-       ON CONFLICT(image_path) DO UPDATE SET caption = excluded.caption, updated_at = excluded.updated_at
-       RETURNING id, caption, image_path`,
-    ).bind(imageId, caption, imagePath, now, now).first();
-    saved.push(row);
-  }
-  return jsonResponse({ records: saved }, 201);
-}
-
 function financeSourceAuthor(row) {
   return {
     sec_user_id: String(row.sec_user_id),
@@ -138,16 +97,17 @@ async function getDouyinResearchScriptStats(request, env) {
        COUNT(DISTINCT CASE WHEN u.aweme_id IS NULL AND NOT EXISTS (
          SELECT 1 FROM finance_editorial_drafts e WHERE e.aweme_id = c.aweme_id AND e.source_transcript = c.transcript_corrected
          AND json_extract(e.content_json, '$.storyboard') IS NOT NULL
-         AND COALESCE(json_extract(e.content_json, '$.storyboard_status'), 'ready') != 'pending'
+         AND json_extract(e.content_json, '$.source_kind') = 'rewrite'
+         AND json_extract(e.content_json, '$.cover_images.portrait.key') IS NOT NULL
+         AND json_extract(e.content_json, '$.cover_images.landscape.key') IS NOT NULL
        ) THEN c.aweme_id END) AS pending_editorial_count,
        COUNT(DISTINCT CASE WHEN u.status = 'reserved' THEN c.aweme_id END) AS reserved_count
      FROM douyin_research_contents c
      JOIN douyin_research_discoveries d ON d.aweme_id = c.aweme_id AND d.collection_code = ?
      LEFT JOIN douyin_research_script_usage u ON u.aweme_id = c.aweme_id AND u.workflow = ?
-     WHERE NOT EXISTS (
-       SELECT 1 FROM finance_editorial_drafts e WHERE e.aweme_id = c.aweme_id
-       AND e.source_transcript = c.transcript_corrected AND json_extract(e.content_json, '$.source_kind') = 'rewrite'
-     )`,
+     WHERE c.aweme_id NOT GLOB '*[^0-9]*'
+     AND NOT EXISTS (SELECT 1 FROM finance_editorial_drafts e WHERE e.aweme_id = c.aweme_id
+       AND COALESCE(json_extract(e.content_json, '$.source_kind'), '') <> 'rewrite')`,
   ).bind(collectionCode, workflow).first();
   const totalCount = Number(stats?.total_count || 0);
   const usedCount = Number(stats?.used_count || 0);
@@ -181,8 +141,9 @@ async function reserveDouyinResearchScript(request, env) {
      FROM douyin_research_contents c
      JOIN finance_editorial_drafts e ON e.aweme_id = c.aweme_id AND e.source_transcript = c.transcript_corrected
      AND json_extract(e.content_json, '$.storyboard') IS NOT NULL
-     AND COALESCE(json_extract(e.content_json, '$.storyboard_status'), 'ready') != 'pending'
-     AND (? != '' OR COALESCE(json_extract(e.content_json, '$.source_kind'), '') != 'rewrite')
+     AND json_extract(e.content_json, '$.source_kind') = 'rewrite'
+     AND json_extract(e.content_json, '$.cover_images.portrait.key') IS NOT NULL
+     AND json_extract(e.content_json, '$.cover_images.landscape.key') IS NOT NULL
      WHERE (? = '' OR c.aweme_id = ?)
      AND EXISTS (
        SELECT 1 FROM douyin_research_discoveries d
@@ -198,9 +159,9 @@ async function reserveDouyinResearchScript(request, env) {
        AND t.status IN ('reserved', 'completed', 'published', 'used')
        AND t.created_at >= datetime('now', '-30 days')
      )
-     ORDER BY RANDOM()
+     ORDER BY c.created_at, c.aweme_id
      LIMIT 20`,
-  ).bind(awemeId, awemeId, awemeId, collectionCode, workflow).all();
+  ).bind(awemeId, awemeId, collectionCode, workflow).all();
 
   for (const candidate of candidates.results || []) {
     const reservationToken = crypto.randomUUID();
@@ -233,37 +194,7 @@ async function reserveDouyinResearchScript(request, env) {
     });
   }
 
-  const stats = await env.DB.prepare(
-    `SELECT
-       COUNT(DISTINCT c.aweme_id) AS total_count,
-       COUNT(DISTINCT CASE WHEN u.status = 'used' THEN c.aweme_id END) AS used_count,
-       COUNT(DISTINCT CASE WHEN u.status = 'reserved' THEN c.aweme_id END) AS reserved_count
-     FROM douyin_research_contents c
-     JOIN douyin_research_discoveries d ON d.aweme_id = c.aweme_id AND d.collection_code = ?
-     LEFT JOIN douyin_research_script_usage u ON u.aweme_id = c.aweme_id AND u.workflow = ?`,
-  ).bind(collectionCode, workflow).first();
-  const totalCount = Number(stats?.total_count || 0);
-  const usedCount = Number(stats?.used_count || 0);
-  const reservedCount = Number(stats?.reserved_count || 0);
-  if (totalCount > 0 && usedCount >= totalCount) {
-    return errorResponse("DOUYIN_SCRIPTS_EXHAUSTED", "财经稿件库已全部使用", 409, {
-      collection_code: collectionCode,
-      total_count: totalCount,
-      used_count: usedCount,
-    });
-  }
-  if (reservedCount > 0) {
-    return errorResponse("DOUYIN_SCRIPTS_BUSY", "财经稿件库中未使用的稿件当前均已被占用", 409, {
-      collection_code: collectionCode,
-      total_count: totalCount,
-      used_count: usedCount,
-      reserved_count: reservedCount,
-    });
-  }
-  return errorResponse("DOUYIN_SCRIPTS_EMPTY", "财经稿件库没有可用稿件", 404, {
-    collection_code: collectionCode,
-    total_count: totalCount,
-  });
+  return errorResponse("DOUYIN_SCRIPTS_EMPTY", "没有可领取且两张封面齐全的财经整理稿", 404, { collection_code: collectionCode });
 }
 
 async function markDouyinResearchScriptUsed(request, env) {
@@ -391,4 +322,4 @@ async function commitDouyinResearch(request, env) {
   }, insertedCount || discoveryCount ? 201 : 200);
 }
 
-export { listFinanceGeneratedImages, commitFinanceGeneratedImages, listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch };
+export { listFinanceSourceAuthors, addFinanceSourceAuthor, removeFinanceSourceAuthor, listDouyinResearchIds, getDouyinResearchScriptStats, reserveDouyinResearchScript, markDouyinResearchScriptUsed, commitDouyinResearch };
