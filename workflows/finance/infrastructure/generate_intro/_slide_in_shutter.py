@@ -136,18 +136,19 @@ def _intro_camera_motion(motion: dict | None, duration: float, expand_end: float
 
 
 def slide_in_shutter(
-    image_path: str | Path,
+    source_path: str | Path,
     output_path: str | Path,
     *,
     duration: float,
+    is_video: bool = False,
     motion: dict | None = None,
 ) -> dict:
-    """将图片片头与后续运镜渲染为无音视频，音效在成片时叠加。"""
-    image_path = Path(image_path)
-    if not image_path.is_file():
+    """快门展开后继续播放实拍视频或图片运镜，音效在成片时叠加。"""
+    source_path = Path(source_path)
+    if not source_path.is_file():
         raise InvalidParameterError(
-            "image_path",
-            f"输入图片不存在：{image_path}，请确认路径是否正确",
+            "source_path",
+            f"首镜素材不存在：{source_path}",
         )
     try:
         duration = float(duration)
@@ -188,8 +189,8 @@ def slide_in_shutter(
     command = [
         ffmpeg, "-y", "-hide_banner", "-nostats", "-loglevel", "error",
         "-filter_complex_threads", "1",
-        "-loop", "1", "-framerate", str(FPS),
-        "-t", f"{duration:.6f}", "-i", str(image_path),
+        *([] if is_video else ["-loop", "1", "-framerate", str(FPS)]),
+        "-t", f"{duration:.6f}", "-i", str(source_path),
         "-filter_complex", ";".join(part for part in chains if part),
         "-map", "[video]", "-an",
         "-t", f"{duration:.6f}", "-r", str(FPS),

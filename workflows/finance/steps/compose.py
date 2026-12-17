@@ -137,7 +137,7 @@ def finish_finance_video(
     segment_dir.mkdir(parents=True, exist_ok=True)
     first_shot = shots[0]
     opening_sfx = []
-    if "image_path" in first_shot:
+    if "image_path" in first_shot or settings["intro"] == "slide_in_shutter":
         first_segment = segment_dir / f"{first_shot['id']}.mp4"
         first_shot["cache_hit"], opening_sfx = _render_first_shot_cached(
             settings["intro"], settings["intro_sfx_path"], shots, first_shot,

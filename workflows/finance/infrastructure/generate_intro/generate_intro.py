@@ -32,6 +32,7 @@ def generate_intro(
     *,
     duration: float,
     image_path: str | Path | None = None,
+    video_path: str | Path | None = None,
     image_paths: list[str | Path] | None = None,
     sfx_path: str | Path | None = None,
     motion: dict | None = None,
@@ -54,11 +55,12 @@ def generate_intro(
             sfx_path,
             duration=duration,
         )
-    if image_path is None:
-        raise InvalidParameterError("image_path", "slide_in_shutter 必须传入 image_path")
+    if image_path is None and video_path is None:
+        raise InvalidParameterError("image_path", "滑入快门片头需要首镜图片或视频")
     return slide_in_shutter(
-        image_path,
+        image_path or video_path,
         output_path,
         duration=duration,
+        is_video=image_path is None,
         motion=motion,
     )
