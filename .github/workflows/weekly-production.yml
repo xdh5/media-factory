@@ -99,7 +99,7 @@ jobs:
             test -n "${!name}" || { echo "缺少 GitHub 配置：$name" >&2; exit 1; }
           done
 
-      - name: 每天生产一篇财经视频
+      - name: 补齐每天两档财经视频
         if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
         run: python -m github_actions finance_produce_day --publish-date "${{ matrix.publish_date }}"
 

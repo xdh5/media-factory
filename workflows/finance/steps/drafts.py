@@ -6,6 +6,7 @@ import json, re
 from pathlib import Path
 from workflows.finance.parameters import (
     AUTOMATION_DAILY_OUTPUT_COUNT,
+    FINANCE_PUBLICATION_TIMES,
     normalize_publish_date,
     MCP_ID,
     DEFAULT_PRODUCTION_CONFIG,
@@ -93,6 +94,7 @@ def finance_get_automation_plan(publish_date: str) -> dict:
             "output_count": len(records),
             "desired_output_count": AUTOMATION_DAILY_OUTPUT_COUNT,
             "pending_content_parts": pending_parts,
+            "publication_times": dict(enumerate(FINANCE_PUBLICATION_TIMES, 1)),
             "skip_reason": "" if pending_parts else f"该计划发布日期已有 {len(existing_parts)} 条财经成片记录，已达到每日目标",
         }
     except Exception as exc:
