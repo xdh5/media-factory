@@ -47,7 +47,7 @@ SUBTITLE_PAGE_LENGTH = 15
 # 财经生产参数由 workflow 统一维护。
 DEFAULT_PRODUCTION_CONFIG = {
     "tts_config": {
-        "voice": "fish:28df7fe4d3ec45f692af03d0a372805b",
+        "voice": "fish:bc9e47fd83a04010ad6617ed54b92ee3",
         "rate": "+10%",
     },
     "production_config": {
