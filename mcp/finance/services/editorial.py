@@ -53,9 +53,13 @@ def validate_editorial(source_text: str, editorial: dict, caption: str = "", pre
     unchanged = previous and previous.get("article") == article["article"] and previous.get("storyboard")
     if unchanged and "subtitle_pages" in previous:
         editorial.setdefault("subtitle_pages", previous["subtitle_pages"])
-    if len(shots) != len(narration) or any(len(row.split("|")) != 2 or
-            not all(field.strip() for field in row.split("|")) for row in shots):
-        raise WorkflowStepError("每行正文须对应一条画面描述和搜索关键词")
+    if unchanged:
+        shots = [row.rsplit("|", 1)[-1].strip() for row in shots]
+    if len(shots) != len(narration) or any(
+        not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+){1,4}", row.strip()) for row in shots
+    ):
+        raise WorkflowStepError("每行正文对应一组搜索词，每组只填 2～5 个英文单词")
+    storyboard = "\n".join(row.strip() for row in shots)
     return {**article, **metadata, "source_kind": "rewrite", "topic": original_title,
             "storyboard": storyboard, "db_source_hook": original_hook,
             "subtitle_pages": editorial.get("subtitle_pages", {}),

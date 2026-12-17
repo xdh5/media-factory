@@ -19,8 +19,8 @@ function editorialRecord(record, source, caption) {
   }
   const shots = (draft.storyboard || '').split(/\r?\n/).filter(row => row.trim());
   if (shots.length !== draft.article.split(/\r?\n/).filter(row => row.trim()).length ||
-      shots.some(row => row.split('|').length !== 2 || row.split('|').some(field => !field.trim()))) {
-    throw new Error('整理稿每行正文须对应一条画面描述和搜索关键词');
+      shots.some(row => !/^[A-Za-z]+(?: [A-Za-z]+){1,4}$/.test(row.trim()))) {
+    throw new Error('整理稿每行正文对应一组搜索词，每组只填 2～5 个英文单词');
   }
   return JSON.stringify(draft);
 }

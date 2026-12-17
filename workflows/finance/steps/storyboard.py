@@ -130,14 +130,15 @@ def parse_storyboard(value: str, timeline: list[dict]) -> list[dict]:
         raise AgentOutputFormatError("分镜行数必须与定稿正文行数一致")
     shots = []
     for row, line in zip(rows, timeline):
-        description, keywords = (field.strip() for field in row.split("|", 1))
+        # 旧定稿带竖线时，只读取右侧搜索词。
+        keywords = row.rsplit("|", 1)[-1].strip()
         selected = [line]
         line_ids = [line["id"]]
         start, end = selected[0]["start"], selected[-1]["end"]
         shots.append({
             "id": f"shot-{len(shots) + 1:03d}", "line_ids": line_ids,
             "audio_start": start, "audio_end": end, "duration": round(end - start, 6),
-            "description": description, "keywords": keywords,
+            "keywords": keywords,
             "subtitle": "".join(row["text"] for row in selected),
             "subtitle_lines": [{"text": row["text"], "start": round(row["start"] - start, 6),
                                 "end": round(row["end"] - start, 6),
