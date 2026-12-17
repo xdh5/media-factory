@@ -10,7 +10,12 @@ from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.parameters import SUBTITLE_PAGE_LENGTH
 
 
-_PAIRS = {'“': '”', '‘': '’', '「': '」', '『': '』', '（': '）', '(': ')', '《': '》', '〈': '〉', '"': '"'}
+_PAIRS = {
+    '“': '”', '‘': '’', '「': '」', '『': '』', '"': '"',
+    '《': '》', '〈': '〉',
+    '（': '）', '(': ')', '{': '}', '｛': '｝',
+    '[': ']', '［': '］', '〔': '〕', '〖': '〗', '〘': '〙', '〚': '〛',
+}
 _PAIR_SYMBOLS = set(_PAIRS) | set(_PAIRS.values())
 _COMMAS = {'，', ','}
 
