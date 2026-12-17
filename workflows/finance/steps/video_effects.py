@@ -23,9 +23,9 @@ from workflows.finance.infrastructure.generate_intro import (
 )
 
 
-def _with_display_text(shots: list[dict]) -> list[dict]:
+def _with_display_text(shots: list[dict], subtitle_pages: dict | None = None) -> list[dict]:
     prepared: list[dict] = []
-    for shot in shots:
+    for index, shot in enumerate(shots, 1):
         item = dict(shot)
         if item.get("subtitle") is not None:
             item["subtitle"] = display_subtitle_text(str(item.get("subtitle") or ""))
@@ -35,7 +35,8 @@ def _with_display_text(shots: list[dict]) -> list[dict]:
             for line in lines:
                 row = dict(line)
                 cleaned.extend({**row, **page} for page in paginate_subtitle(
-                    str(row.get("text") or ""), float(row["start"]), float(row["end"])))
+                    str(row.get("text") or ""), float(row["start"]), float(row["end"]),
+                    (subtitle_pages or {}).get(str(index))))
             item["subtitle_lines"] = cleaned
         prepared.append(item)
     return prepared

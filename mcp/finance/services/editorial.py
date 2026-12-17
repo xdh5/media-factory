@@ -5,6 +5,7 @@ import re
 
 from workflows.finance.parameters import ARTICLE_MAX_LINE_LENGTH
 from workflows.finance.errors.exceptions import WorkflowStepError
+from workflows.finance.steps.subtitle_pages import validate_subtitle_pages
 from workflows.finance.steps.drafts import bare_text, validate_metadata, _cover_lines, _cover_highlights, _SERIAL_REFERENCE_PATTERN
 from workflows.finance.infrastructure.scripts import list_editorial_drafts
 from media_factory_mcp.finance.infrastructure.collection import write_editorial_drafts
@@ -35,7 +36,7 @@ def validate_cover(title: str, editorial: dict) -> dict:
     return {"cover_lines": lines, "cover_highlights": highlights}
 
 
-def validate_editorial(source_text: str, editorial: dict, caption: str = "") -> dict:
+def validate_editorial(source_text: str, editorial: dict, caption: str = "", previous: dict | None = None) -> dict:
     """检查正文、黄金钩子、标题标签及封面定稿。"""
     if not isinstance(editorial, dict):
         raise WorkflowStepError("正常稿件必须提供 editorial 定稿对象")
@@ -65,6 +66,12 @@ def validate_editorial(source_text: str, editorial: dict, caption: str = "") -> 
     storyboard = str(editorial.get("storyboard") or "").strip()
     shots = [row for row in storyboard.splitlines() if row.strip()]
     narration = [row for row in article["article"].splitlines() if row.strip()]
+    # 旧稿补登记封面时沿用已保存的分屏，不要求重做正文。
+    unchanged = previous and previous.get("article") == article["article"] and previous.get("storyboard")
+    if unchanged and "subtitle_pages" in previous:
+        editorial.setdefault("subtitle_pages", previous["subtitle_pages"])
+    if "subtitle_pages" in editorial or (not unchanged and editorial.get("storyboard_status") != "pending"):
+        validate_subtitle_pages(narration, editorial.get("subtitle_pages", {}))
     selection = editorial.get('youtube_short_selection')
     if selection is not None:
         if not 1 <= selection['start_line'] <= selection['end_line'] <= len(narration):
@@ -95,7 +102,8 @@ def save_editorial_drafts(records: list[dict]) -> dict:
         source = sources.get(str(record["aweme_id"]))
         if source is None:
             raise WorkflowStepError("只能定稿未使用的财经稿件")
-        content = validate_editorial(source["transcript_corrected"], record["editorial"], source["caption"])
+        content = validate_editorial(source["transcript_corrected"], record["editorial"], source["caption"],
+                                     source.get("editorial"))
         validated.append({"aweme_id": record["aweme_id"], "editorial": content})
     return write_editorial_drafts(validated)
 

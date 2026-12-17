@@ -33,7 +33,7 @@ def finance_get_config() -> dict:
 
 def finance_manage_drafts(action: str = "list", missing_only: bool = True,
                            records: list[dict] | None = None) -> dict:
-    """list 读取稿件，create 新增原创稿，save 保存已有来源。整理稿在 editorial 填写 source_kind="rewrite"，配套文案只需长短标题。"""
+    """list 读取稿件，create 新增原创稿，save 保存已有来源。超过15字的台词由宿主按语义分屏，editorial.subtitle_pages 按正文非空行号保存原文片段数组。整理稿填写 source_kind="rewrite"，配套文案只需长短标题。"""
     if action == "list":
         return {**e.finance_list_editorial_drafts(missing_only), **a.finance_get_topics()}
     if action == "save" and records is not None:

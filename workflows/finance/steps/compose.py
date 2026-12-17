@@ -33,6 +33,7 @@ from workflows.finance.parameters import (
     MCP_ID,
     TOPIC_DEDUPLICATION_DAYS,
     VIDEO_SIZE,
+    SUBTITLE_PAGE_LENGTH,
     publish_date_from_run_id,
 )
 from workflows.finance.steps.cover import restore_cover_image
@@ -70,9 +71,9 @@ def _production_config(config: dict) -> dict:
         raise WorkflowStepError("production_config.shot_stickers 必须是非空列表")
     subtitle_position = config.get("subtitle_position") or dict(DEFAULT_SUBTITLE_POSITION)
     subtitle_style = config.get("subtitle_style") or dict(DEFAULT_SUBTITLE_STYLE)
-    subtitle_style = {**subtitle_style, "max_lines": 1, "word_wrap_after": 20,
-                      "word_wrap_line_length": 20, "font_size": 98, "letter_spacing": 4,
-                      "border_style": 3, "outline": 14, "outline_color": "&H46282828",
+    subtitle_style = {**subtitle_style, "max_lines": 1, "word_wrap_after": SUBTITLE_PAGE_LENGTH,
+                      "word_wrap_line_length": SUBTITLE_PAGE_LENGTH, "font_size": 130, "letter_spacing": 6,
+                      "border_style": 1, "outline": 5, "outline_color": "#000000",
                       "shadow": 0}
     if not isinstance(subtitle_position, dict):
         raise WorkflowStepError("production_config.subtitle_position 必须是对象")
@@ -220,7 +221,7 @@ def finish_finance_video(
     filename = f"finance-{draft['source_aweme_id']}" if rewrite else safe_filename(metadata["title"])
     try:
         final_result = compose_finance_video(
-            _with_display_text(video_shots),
+            _with_display_text(video_shots, draft.get("subtitle_pages")),
             output_root / f"{filename}.mp4",
             cache_root / "shot-cache",
             size=VIDEO_SIZE,

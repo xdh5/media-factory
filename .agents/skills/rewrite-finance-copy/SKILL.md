@@ -24,7 +24,7 @@ description: 财经原稿整理。从作者库各账号的最新抖音作品中�
 
 1. 口播正文。按完整句意分行，每行最多 60 字，不改动台词。
 2. 长标题 `title` 沿用抖音作品原标题（候选的 `title`，入库后的 `caption`），仅去掉末尾话题标签和首尾空白。保留原有措辞、标点，不限长，不改写。短标题 `short_title` 从原标题连续截取 6～16 字，不足 6 字时使用完整原标题。自动选稿时跳过没有可用标题的作品，用户指定稿件缺标题时说明缺项，不另拟标题。
-3. [文字分镜](../../../mcp/finance/prompts/editorial-storyboard.md)。每个非空行对应一条 `画面描述|搜索关键词`，搜索关键词用 2～5 个英文单词。只交付文字，不生成或上传分镜图。
+3. [文字分镜与字幕分屏](../../../mcp/finance/prompts/editorial-storyboard.md)。每个非空行对应一条 `画面描述|搜索关键词`，搜索关键词用 2～5 个英文单词。超过 15 字的台词由宿主按语义拆屏，另存到定稿的 `subtitle_pages`，不增加镜头。只交付文字，不生成或上传分镜图。
 4. [两张封面](../../../mcp/finance/prompts/rewrite-cover-image.md)。定稿保存后调用 `finance_manage_cover`，查看并使用任务返回的[写实摄影样图](../../../mcp/finance/resources/rewrite-cover-style-reference.png)。中上部用白色超大字展示短标题，下方用金黄色大字展示完整原标题。只生成、检查并提交 3:4 竖版（portrait）和 4:3 横版（landscape）。
 
 不生成标签、摘要、YouTube 文案、短视频选段、头条号文章或微头条。预制在两张封面登记后结束。用户另行要求制作长视频时，用原作品编号调用 `finance_start_production`，缺图镜头由工作流按搜索词下载 Pexels 实拍视频。用户要求暂不保存时只展示结果，不入库、不上传。

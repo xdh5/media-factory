@@ -42,6 +42,7 @@ AUTOMATION_DAILY_OUTPUT_COUNT = 1
 # 但大结构与信息量必须与原稿一致；
 # 正文每行对应一个分镜，字幕显示层按词边界换行。
 ARTICLE_MAX_LINE_LENGTH = 60
+SUBTITLE_PAGE_LENGTH = 15
 
 # 财经生产参数由 workflow 统一维护。
 DEFAULT_PRODUCTION_CONFIG = {
