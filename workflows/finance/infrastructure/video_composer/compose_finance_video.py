@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from .stickers import generate_brand_footer
+from .stickers import generate_brand_footer, generate_rec_sticker
 from tools.video.subtitle import generate_subtitles
 
 from ._compose_shots import compose_shots, _hash_file
@@ -107,9 +107,12 @@ def _sticker_overlays(names: list[str] | tuple[str, ...] | None, cache_root: Pat
         sticker = str(name or "").strip()
         if not sticker:
             continue
-        if sticker != "brand_footer":
+        if sticker == "rec":
+            overlays.append(generate_rec_sticker(cache_root / "sticker-rec.mov", height))
+        elif sticker == "brand_footer":
+            overlays.append(generate_brand_footer(cache_root, width, height, tts_path))
+        else:
             raise InvalidParameterError("stickers", f"财经工作流不支持贴纸 {sticker!r}")
-        overlays.append(generate_brand_footer(cache_root, width, height, tts_path))
     return overlays
 
 

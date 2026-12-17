@@ -54,7 +54,7 @@ DEFAULT_PRODUCTION_CONFIG = {
         "bgm_path": "tools/video/static/bgm/nothing_to_fare.mp3",
         "bgm_gain": 0.168,
         "intro": "slide_in_shutter",
-        "shot_stickers": ["brand_footer"],
+        "shot_stickers": ["rec", "brand_footer"],
     },
 }
 
