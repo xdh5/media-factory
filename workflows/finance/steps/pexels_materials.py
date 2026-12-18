@@ -1,4 +1,4 @@
-"""按缺图镜头的搜索词选取实拍素材，生成与图片镜头一致的无声视频片段。"""
+"""按镜头关键词选取实拍素材，生成无声视频片段。"""
 
 import hashlib
 import json
@@ -11,6 +11,9 @@ from tools.video.download_material.pexels import search_pexels
 from tools.video.image_to_video._constants import SHOT_CODEC, SHOT_CRF, SHOT_FPS, SHOT_PRESET
 from workflows.finance.errors.exceptions import WorkflowStepError
 from workflows.finance.parameters import PEXELS_FROST_OPACITY, VIDEO_SIZE
+
+
+PEXELS_RESULTS_PER_SEARCH = 80
 
 
 def _prepare_clip(directory: Path, shot: dict, video: dict) -> dict:
@@ -42,32 +45,27 @@ def _prepare_clip(directory: Path, shot: dict, video: dict) -> dict:
 
 
 def prepare_pexels_materials(shots: list[dict], cache_root: Path, progress=None) -> dict:
-    """优先选时长充足且未使用过的素材，精确搜索无结果时逐步缩短关键词。"""
+    """每镜只查一个词，按搜索顺序选第一条未使用的素材。"""
     directory = cache_root / "stock-videos"
     directory.mkdir(parents=True, exist_ok=True)
     used = set()
     tasks = {}
     with ThreadPoolExecutor(max_workers=3) as pool:
         for index, shot in enumerate(shots, 1):
-            words = shot["keywords"].split()
+            query = shot["keywords"].split()[0].lower()
             if progress:
-                progress(f"搜索 Pexels 视频 {index}/{len(shots)}：{shot['keywords']}")
-            for end in range(len(words), 0, -1):
-                query = " ".join(words[:end])
-                key = hashlib.sha256(query.encode()).hexdigest()
-                path = directory / f"{key}.json"
-                if path.is_file():
-                    results = json.loads(path.read_text(encoding="utf-8"))
-                else:
-                    results = search_pexels(query, target_size=VIDEO_SIZE)
-                    if results:
-                        path.write_text(json.dumps(results, ensure_ascii=False), encoding="utf-8")
-                available = [row for row in results if row["id"] not in used]
-                if available:
-                    video = next((row for row in available if row["duration"] >= shot["duration"]), available[0])
-                    used.add(video["id"])
-                    tasks[shot["id"]] = pool.submit(_prepare_clip, directory, shot, video)
-                    break
+                progress(f"搜索 Pexels 视频 {index}/{len(shots)}：{query}")
+            key = hashlib.sha256(f"{query}:{PEXELS_RESULTS_PER_SEARCH}".encode()).hexdigest()
+            path = directory / f"{key}.json"
+            if path.is_file():
+                results = json.loads(path.read_text(encoding="utf-8"))
             else:
-                raise WorkflowStepError(f"{shot['id']} 没有可用的 Pexels 视频：{shot['keywords']}")
+                results = search_pexels(query, limit=PEXELS_RESULTS_PER_SEARCH, target_size=VIDEO_SIZE)
+                if results:
+                    path.write_text(json.dumps(results, ensure_ascii=False), encoding="utf-8")
+            video = next((row for row in results if row["id"] not in used), None)
+            if video is None:
+                raise WorkflowStepError(f"{shot['id']} 没有未使用的 Pexels 视频：{query}")
+            used.add(video["id"])
+            tasks[shot["id"]] = pool.submit(_prepare_clip, directory, shot, video)
     return {shot_id: task.result() for shot_id, task in tasks.items()}
