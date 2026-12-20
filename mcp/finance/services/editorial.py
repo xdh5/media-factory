@@ -62,10 +62,15 @@ def validate_editorial(source_text: str, editorial: dict, caption: str = "", pre
         editorial.setdefault("subtitle_pages", previous["subtitle_pages"])
     if unchanged:
         shots = [row.rsplit("|", 1)[-1].strip() for row in shots]
+        keyword_pattern = r"[A-Za-z]+(?: [A-Za-z]+){0,4}"
+        keyword_error = "旧分镜每行正文须对应 1～5 个空格分隔的英文搜索词"
+    else:
+        keyword_pattern = r"[A-Za-z]+(?: [A-Za-z]+){2}"
+        keyword_error = "每行正文须对应 3 个空格分隔的英文搜索词（如 library desk notebook）"
     if len(shots) != len(narration) or any(
-        not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+){0,4}", row.strip()) for row in shots
+        not re.fullmatch(keyword_pattern, row.strip()) for row in shots
     ):
-        raise WorkflowStepError("每行正文对应一个英文搜索词，兼容最多 5 个英文单词的旧分镜")
+        raise WorkflowStepError(keyword_error)
     storyboard = "\n".join(row.strip() for row in shots)
     return {**article, **metadata, "source_kind": "rewrite", "topic": original_title,
             "storyboard": storyboard, "db_source_hook": original_hook,
