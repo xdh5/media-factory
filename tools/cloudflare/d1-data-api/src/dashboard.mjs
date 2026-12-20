@@ -195,9 +195,6 @@ async function dashboardRecords(request, env) {
     item.platforms = platformsByGroup.get(groupName)
       || (lineGroups.length === 1 ? platformsByGroup.get(lineGroups[0]) : [])
       || [];
-    if (groupName === "korean" && !item.platforms.includes("xiaohongshu")) {
-      item.platforms = [...item.platforms, "xiaohongshu"];
-    }
     if (!dates.has(item.publish_date)) dates.set(item.publish_date, []);
     dates.get(item.publish_date).push(item);
   }

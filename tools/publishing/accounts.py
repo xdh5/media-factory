@@ -139,7 +139,7 @@ def list_account_groups(account_group: str | None = None, platforms: list[str] |
     """按 D1 启用的账号组和成员展开发布目标。"""
     data = list_publishing_account_groups()
     requested = account_group.strip().casefold() if account_group else None
-    wanted = {resolve_platform(value).code for value in platforms} if platforms else None
+    wanted = {value if value == "xiaohongshu" else resolve_platform(value).code for value in platforms} if platforms else None
     groups = []
     for group in data["groups"]:
         name = group["name"]
@@ -148,6 +148,11 @@ def list_account_groups(account_group: str | None = None, platforms: list[str] |
         members = []
         for row in data["members"]:
             if row["group_code"] != group["code"] or not row["enabled"]:
+                continue
+            if row["connector"] == "userscript":
+                if wanted is None or row["platform"] in wanted:
+                    members.append({**row, "account_group": name, "account_id": None,
+                                    "identity_required": False})
                 continue
             spec = resolve_platform(row["platform"])
             targets = ["toutiao", "toutiao_article", "toutiao_micro"] if spec.code == "toutiao" else [spec.code]
