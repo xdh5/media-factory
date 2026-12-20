@@ -37,16 +37,22 @@ def validate_editorial(source_text: str, editorial: dict, caption: str = "", pre
         raise WorkflowStepError("定稿正文不能包含连载指涉")
     if editorial.get("source_kind") != "rewrite":
         raise WorkflowStepError("财经只接受整理稿")
-    title, short_title = editorial.get("title") or "", editorial.get("short_title") or ""
+    title, short_title = str(editorial.get("title") or "").strip(), editorial.get("short_title") or ""
     original_title = re.sub(r"(?:#[^#\s]+\s*)+$", "", caption).strip()
     if not original_title or original_title == "无文案":
         raise WorkflowStepError("原作品没有可用标题")
-    if title and title != original_title:
-        raise WorkflowStepError("整理稿须沿用原作品标题")
+    if len(original_title) <= 30:
+        if title and title != original_title:
+            raise WorkflowStepError("原作品标题不超过 30 字时，整理稿须沿用原作品标题")
+        final_title = original_title
+    else:
+        if not title or not re.fullmatch(r"[^\r\n]{1,30}", title):
+            raise WorkflowStepError("原作品标题超过 30 字，整理稿须提供一行不超过 30 字的精简标题")
+        final_title = title
     if not isinstance(short_title, str) or not re.fullmatch(r"[^\r\n|]{6,16}", short_title.strip()):
         raise WorkflowStepError("短标题须用一行 6～16 个字符概括原标题")
     short_title = short_title.strip()
-    metadata = {"title": original_title, "short_title": short_title}
+    metadata = {"title": final_title, "short_title": short_title}
     storyboard = str(editorial.get("storyboard") or "").strip()
     shots = [row for row in storyboard.splitlines() if row.strip()]
     narration = [row for row in article["article"].splitlines() if row.strip()]
