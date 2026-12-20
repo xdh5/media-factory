@@ -11,7 +11,12 @@ function editorialRecord(record, source, caption) {
   if (draft.source_kind !== 'rewrite') throw new Error('财经只接受整理稿');
   if (!/^\d+$/.test(record.aweme_id)) throw new Error('整理稿必须使用抖音作品标识');
   const title = caption.replace(/(?:#[^#\s]+\s*)+$/u, '').trim();
-  if (title === '无文案' || draft.title !== title) throw new Error('整理稿须沿用原作品标题');
+  if (!title || title === '无文案') throw new Error('原作品没有可用标题');
+  if ([...title].length <= 30) {
+    if (draft.title !== title) throw new Error('原标题不超过 30 字时须沿用原标题');
+  } else if (/[\r\n]/.test(draft.title) || [...draft.title].length > 30) {
+    throw new Error('原标题超过 30 字时须提供一行不超过 30 字的精简标题');
+  }
   const shortLength = [...draft.short_title.trim()].length;
   if (/[\r\n|]/.test(draft.short_title.trim()) || shortLength < 6 || shortLength > 16) {
     throw new Error('短标题须用一行 6～16 个字符概括原标题');
